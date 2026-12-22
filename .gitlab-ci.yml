@@ -1,0 +1,101 @@
+include:
+  - component: $CI_SERVER_FQDN/CMDS/ci-components/conda-publish@v1.0.2
+    inputs:
+      package_name: aether
+      noarch: false
+
+variables:
+  ORD_SOUMET_W: "45"
+  ORD_SOUMET_CPUS: "4"
+  ORD_SOUMET_M: "8G"
+  ORD_SOUMET_TMPFS: "3999"
+  # Path roots (CMC_PUBLISH_DIR, PIXI_SSM, CMC_ORDENV_PROFILE, CMC_CI_SECRETS_FILE,
+  # CMC_MAMBA_DOT, SSM_DEPLOY_SSH_TARGET, AETHER_SSM_ROOT, AETHER_PUBLISH_SSH_TARGET)
+  # must be set as CI/CD variables or via a runner site.local.yaml — no absolute defaults here.
+  AETHER_TEST_ENV: "aether-test-${CI_JOB_ID}"
+  AETHER_PYTHON_VERSIONS: "3.12 3.13 3.14"
+  CONDA_OVERRIDE_ARCHSPEC: "x86_64"
+  CONDA_OVERRIDE_CUDA: ""
+  PIXI_HOME: "${CI_PROJECT_DIR}/.pixi-home"
+  XDG_CACHE_HOME: "${CI_PROJECT_DIR}/.cache"
+
+stages:
+  - conda_build
+  - conda_test
+  - conda_publish
+  - ssm_deploy
+
+.rules_conda_jobs:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+
+.setup_pixi_u3:
+  before_script:
+    - export http_proxy="${http_proxy:-${HTTP_PROXY:-}}"
+    - export https_proxy="${https_proxy:-${HTTPS_PROXY:-}}"
+    - export HTTP_PROXY="${HTTP_PROXY:-${http_proxy:-}}"
+    - export HTTPS_PROXY="${HTTPS_PROXY:-${https_proxy:-}}"
+    - export PIXI_HOME="${CI_PROJECT_DIR}/.pixi-home"
+    - export XDG_CACHE_HOME="${CI_PROJECT_DIR}/.cache"
+    - cd "${CI_PROJECT_DIR}"
+    - . ./scripts/site_env.sh
+    - . r.load.dot "${PIXI_SSM:?set PIXI_SSM or pixi_ssm in site.local.yaml}"
+    - pixi install -e packaging
+
+conda-build:
+  extends: .rules_conda_jobs
+  stage: conda_build
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
+    - !reference [.setup_pixi_u3, before_script]
+    - git fetch --tags --unshallow 2>/dev/null || git fetch --tags origin 2>/dev/null || true
+  script:
+    - make conda-build
+  artifacts:
+    paths:
+      - build/channel/
+    expire_in: 1 week
+
+conda-test:
+  extends: .rules_conda_jobs
+  stage: conda_test
+  needs:
+    - job: conda-build
+      artifacts: true
+  before_script:
+    - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
+    - !reference [.setup_pixi_u3, before_script]
+  script:
+    - make conda-test
+  artifacts:
+    when: on_failure
+    paths:
+      - build/channel/
+    expire_in: 3 days
+
+# Publishing jobs (conda-publish-internal, conda-publish-fortiers, conda-publish-dev)
+# are provided by CMDS/ci-components/conda-publish@v1.0.2.
+
+ssm-deploy-release:
+  stage: ssm_deploy
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
+  variables:
+    GIT_DEPTH: "0"
+    SSM_DEPLOY_CI: "1"
+  before_script:
+    - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
+    - !reference [.setup_pixi_u3, before_script]
+    - git fetch --tags --unshallow 2>/dev/null || git fetch --tags origin 2>/dev/null || true
+  script:
+    - bash scripts/conda/assert_release_version.sh
+    - test -n "${SSM_DEPLOY_SSH_TARGET:-}" || { echo "set SSM_DEPLOY_SSH_TARGET" >&2; exit 1; }
+    - test -n "${AETHER_SSM_ROOT:-}" || { echo "set AETHER_SSM_ROOT" >&2; exit 1; }
+    - make ssm-deploy

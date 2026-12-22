@@ -1,0 +1,272 @@
+[project]
+name = "aether"
+dynamic = ["version"]
+description = "Mojo-accelerated xarray regridder for CMC and CF grids (horizontal)"
+authors = [{ name = "Environment and Climate Change Canada" }]
+requires-python = ">=3.12"
+readme = "README.md"
+license = "LGPL-3.0-or-later"
+dependencies = [
+  "numpy>=1.26",
+  "xarray>=2024.1",
+  "pyarrow>=14.0",
+  "scipy>=1.11",
+]
+
+[project.urls]
+Homepage = "https://github.com/ECCC-MSC/aether"
+"Bug Tracker" = "https://github.com/ECCC-MSC/aether/issues"
+
+[project.scripts]
+aether-regrid = "aether.cli:main"
+aether-maps = "aether.maps_cli:main"
+aether-coverage = "aether.coverage_cli:main"
+aether-gallery = "aether.gallery_cli:main"
+
+[build-system]
+build-backend = "hatchling.build"
+requires = ["hatchling", "hatch-vcs"]
+
+[tool.hatch.version]
+source = "vcs"
+scheme = "calver"
+pattern = "v{year}.{month}.{build}"
+raw-options = { root = ".", git_describe_command = "git describe --dirty --tags --long --match 'v20*'" }
+fallback-version = "2026.10.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aether"]
+
+# Mojo kernels live beside aether so installed packages resolve
+# Path(__file__).parents[1] == site-packages (same as editable src/).
+[tool.hatch.build.targets.wheel.force-include]
+"src/aether_mojo" = "aether_mojo"
+"src/aether_kernels.mojo" = "aether_kernels.mojo"
+"src/aether_kernel_parts" = "aether_kernel_parts"
+"src/aether/data/gribtable" = "aether/data/gribtable"
+
+# Wheel/sdist: compile + ship aether_kernels.so. Editable installs skip (mojo.importer fallback).
+[tool.hatch.build.hooks.custom]
+path = "scripts/hatch_mojo_hook.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/aether",
+  "src/aether_mojo",
+  "src/aether_kernels.mojo",
+  "src/aether_kernel_parts",
+  "scripts/hatch_mojo_hook.py",
+  "scripts/build_mojo_extensions.sh",
+  "scripts/lib_mojo_isa.sh",
+  "README.md",
+  "docs/implementation/DEV_LOG.md",
+  "docs/implementation/checklist.md",
+  "pyproject.toml",
+  "LICENSE",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "h0: always-on horizontal property / Mojo self-checks (no oracle SSM)",
+  "v0: always-on vertical property / Mojo self-checks (no Interp1D SSM)",
+  "site7: tests that require local-path operational FST data",
+  "georef: tests that require SSM georef + rmn Python bindings (H2 field parity)",
+  "georef_vertical: tests that require libgeoref ZRefInterp (horizontal georef SSM)",
+  "vertical: tests that require SSM librmn Interp1D (rmn 20.0.16)",
+  "rmn_grid: tests that require librmn ezscint gdll geometry (H1)",
+  "ezscint: tests that require librmn gdllsval field oracle (H3)",
+  "live: optional live FST fixtures (skip if path missing)",
+]
+
+[tool.pixi.workspace]
+# Optional institutional channel: set CMC_CONDA_CHANNEL / conda_channel in site.local.yaml.
+channels = [
+  "https://conda.modular.com/max-nightly",
+  "fortiers",
+  "conda-forge",
+]
+# osx-arm64: dev/build on Apple Silicon (mojo/max nightlies exist there).
+# Published conda artifacts remain linux-64 until a macOS runner builds them.
+platforms = ["linux-64", "osx-arm64"]
+channel-priority = "disabled"
+
+[tool.pixi.dependencies]
+# Keep in lock-step with boreal-postproc / boreal-io (max-nightly + matching mojo).
+max = "==26.8.0.dev2026111105"
+mojo = "==1.3.0.dev2026111105"
+python = ">=3.12,<3.15"
+numpy = ">=1.26"
+xarray = ">=2024.1"
+pyarrow = ">=14.0"
+scipy = ">=1.11"
+
+# Editable tree for local development (test-publish installs the conda package instead).
+[tool.pixi.feature.local.pypi-dependencies]
+aether = { path = ".", editable = true }
+
+[tool.pixi.feature.dev.dependencies]
+pytest = ">=8.0"
+matplotlib = ">=3.8"
+cartopy = ">=0.22"
+pandas = ">=2.2"
+dask = ">=2024.1"
+netcdf4 = "*"
+zarr = ">=3.3.0,<4"
+tqdm = ">=4.70.0,<5"
+cfgrib = ">=0.9.15.1,<0.10"
+eccodes = ">=2.48.0,<3"
+
+# linux-64 only: patchelf is ELF-only; boreal-io stable artifacts are linux-64
+# (osx-arm64: use the noarch JIT alpha from fortiers/label/alpha).
+[tool.pixi.feature.dev.target.linux-64.dependencies]
+patchelf = "*"
+boreal-io = ">=2026.10.6"
+
+# Lint / typecheck (Astral). Prefer env-local installs so ty sees pixi site-packages.
+[tool.pixi.feature.dev.pypi-dependencies]
+ruff = ">=0.16.2,<0.17"
+ty = ">=0.0.69,<0.0.70"
+
+[tool.pixi.feature.packaging.dependencies]
+hatch = "*"
+hatchling = "*"
+hatch-vcs = "*"
+jinja2 = "*"
+rattler-build = "*"
+pyyaml = "*"
+tomli = ">=2.0.1"
+
+# patchelf is ELF-only; macOS rpath handling uses install_name_tool.
+[tool.pixi.feature.packaging.target.linux-64.dependencies]
+patchelf = "*"
+
+[tool.pixi.environments]
+default = { features = ["local"], solve-group = "default" }
+packaging = { features = ["local", "packaging"], solve-group = "default" }
+
+[tool.pixi.environments.dev]
+features = ["local", "dev"]
+solve-group = "default"
+
+[tool.pixi.tasks]
+mojo-check = "python -c \"import aether._mojo; print('mojo ok', aether._mojo.available())\""
+
+[tool.pixi.feature.dev.tasks]
+lint = "ruff check src/aether tests"
+lint-fix = "ruff check src/aether tests --fix"
+lint-format = "ruff format --check src/aether tests"
+typecheck = "ty check"
+test = "python scripts/aether_test.py h0v0"
+test-synthetic = "python scripts/aether_test.py h0v0"
+test-h0 = "python scripts/aether_test.py h0"
+test-v0 = "python scripts/aether_test.py v0"
+test-h = "python scripts/aether_test.py h"
+test-v = "python scripts/aether_test.py v"
+test-all = "python scripts/aether_test.py pytest-all"
+aether-test = "python scripts/aether_test.py"
+test-gdps = "pytest -q tests/horizontal/test_gdps_g1.py tests/horizontal/test_gallery.py -m site7"
+test-georef = "pytest -q tests/horizontal/test_georef_parity.py -m georef"
+test-georef-vertical = "pytest -q tests/vertical/test_zref_parity.py -m georef_vertical"
+test-vertical = "pytest -q tests/vertical/test_vertical_parity.py tests/vertical/test_vertical_v2_cubes.py tests/vertical/test_vertical_v1_visint.py -m vertical"
+test-ezscint = "pytest -q tests/horizontal/test_ezscint_parity.py -m ezscint"
+test-horizontal = "python scripts/aether_test.py h"
+test-parity = "bash scripts/run_parity_compute.sh"
+test-parity-site7 = "bash scripts/run_parity_compute.sh --site7"
+gallery = "aether-gallery --out-dir out/regrid_gallery"
+gallery-synth = "aether-gallery --synthetic --out-dir out/regrid_gallery_synth"
+gallery-types = "aether-gallery --type-matrix --out-dir out/regrid_gallery --coverage-md out/grid_coverage_types.md"
+gallery-uv = "python scripts/uv_quiver_gallery.py --out-dir out/uv_quiver_gallery"
+gallery-conservative = "python scripts/conservative_gallery.py --out-dir out/regrid_gallery"
+perf = "python scripts/perf_suite.py"
+perf-render = "python scripts/perf_suite.py --render-only"
+publish-regrid-gallery = { cmd = "bash scripts/publish_regrid_gallery.sh", description = "Publish out/regrid_gallery to ~/public_html (Apache / web.science)" }
+dev-test = "pytest -q"
+dev-maps = "python -m aether.maps_cli --help"
+dev-gallery = "aether-gallery --out-dir out/regrid_gallery --force"
+coverage-matrix = "python -m aether.coverage_cli --parquet inspiration/fst-classifier-mojo/all_unique.parquet --out out/grid_coverage.md"
+coverage-types = "python -m aether.coverage_cli --type-matrix --gallery-dir out/regrid_gallery --out out/grid_coverage_types.md"
+
+[tool.pixi.feature.packaging.tasks]
+generate-recipe = "python scripts/generate_recipe.py"
+build-mojo-ext = { cmd = "bash scripts/build_mojo_extensions.sh", description = "Build aether_kernels.so for packaging" }
+conda-build = "bash scripts/conda/build.sh"
+conda-test = "bash scripts/conda/test_package.sh"
+test-publish = "bash scripts/conda/test_publish.sh"
+publish = "bash scripts/conda/publish.sh"
+publish-ssh = "bash scripts/conda/publish_ssh.sh"
+publish-fortiers = "bash scripts/conda/upload_fortiers.sh"
+index-channel = "bash scripts/conda/index_channel.sh"
+reindex-channel = "bash scripts/conda/reindex_channel.sh"
+ssm-package = "python ssm/make_ssm_package.py"
+ssm-deploy = "python ssm/deploy_ssm_package.py"
+
+[tool.aether]
+conda_output = "build/channel"
+# Absolute publish path lives in CMC_PUBLISH_DIR / site.local.yaml publish_dir only.
+publish_dir = ""
+publish_group = ""
+fortiers_owner = "fortiers"
+fortiers_channel = ""
+
+# --- Ruff (https://docs.astral.sh/ruff/) ------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+# Small always-on gate; expand (I/UP/B) once the tree is cleaned.
+select = [
+  "E4",
+  "E7",
+  "E9",
+  "F",   # pyflakes
+]
+ignore = [
+  "E501", # line length — formatter / scientific tables
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E402", "E741", "F401", "F841"]  # bootstrap + test fixtures
+"**/__init__.py" = ["F401"]  # re-export modules
+"src/aether/vertical/_api.py" = ["F401"]  # re-exports Visint types for package API
+"src/aether/build.py" = ["F401"]  # re-exports build_m / build_rg for registry
+"src/aether/gallery/**" = ["E402"]
+"src/aether/ops_catalog/**" = ["E402"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# --- ty (https://docs.astral.sh/ty/configuration/) -------------------------
+# Scoped to the public surface + GridHandler protocol; handlers lag annotations.
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = [
+  "src/aether/__init__.py",
+  "src/aether/errors.py",
+  "src/aether/methods.py",
+  "src/aether/constants.py",
+  "src/aether/bary.py",
+  "src/aether/points.py",
+  "src/aether/grid.py",
+  "src/aether/grids/protocol.py",
+]
+exclude = [
+  "inspiration/**",
+  "out/**",
+  "build/**",
+  ".pixi/**",
+]
+
+[tool.ty.rules]
+# Gradual adoption — tighten as handler annotations catch up.
+unresolved-import = "warn"
+possibly-missing-attribute = "warn"
+invalid-argument-type = "warn"
+invalid-assignment = "warn"
+invalid-return-type = "warn"
+not-subscriptable = "warn"

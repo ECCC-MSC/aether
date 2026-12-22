@@ -1,0 +1,21 @@
+__pycache__/
+.pixi/
+*.egg-info/
+dist/
+build/
+out/
+__mojocache__/
+.pytest_cache/
+*.parquet.meta.json
+.coverage
+htmlcov/
+*.so
+# Large GESPS interp_forcings parity fixtures (keep README.md)
+tests/data/gesps_*/*
+!tests/data/gesps_*/README.md
+*.parquet
+site.local.yaml
+inspiration/
+
+# Local OSS scrub playbook (site paths / names)
+CLEANUP_GUIDE.md

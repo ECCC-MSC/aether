@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" width="900" height="320">
+
+  <style>
+    .bg { fill: #FCFBF7; }
+    .title { font-family: 'DejaVu Serif', Georgia, serif; font-size: 16px; font-weight: bold; fill: #1E293B; }
+    .subtitle { font-family: 'DejaVu Serif', Georgia, serif; font-size: 12.5px; font-weight: bold; fill: #1E293B; }
+    .label { font-family: 'DejaVu Sans', Helvetica, sans-serif; font-size: 11px; fill: #1E293B; }
+    .small { font-family: 'DejaVu Sans', Helvetica, sans-serif; font-size: 9.5px; fill: #64748B; }
+    .math { font-family: 'DejaVu Serif', Georgia, serif; font-style: italic; font-size: 11.5px; fill: #1E293B; }
+    .caption { font-family: 'DejaVu Serif', Georgia, serif; font-size: 10.5px; fill: #64748B; }
+    .panel { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.2; rx: 8; }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="900" height="320" rx="10"/>
+<text class="title" x="450" y="28" text-anchor="middle">Figure 5 — Vertical Column Interpolation, Extrapolation &amp; Depth Overlap</text>
+<rect class="panel" x="20" y="45" width="460" height="255"/>
+<text class="subtitle" x="35" y="68">(a) Linear vs. Cubic Hermite &amp; Boundary Extrapolation</text>
+<line x1="65" y1="265" x2="315" y2="265" stroke="#1E293B" stroke-width="1.4"/>
+<line x1="65" y1="265" x2="65" y2="90" stroke="#1E293B" stroke-width="1.4"/>
+<text class="small" x="190" y="283" text-anchor="middle">State variable f(v)</text>
+<text class="small" x="55" y="84" text-anchor="middle">z / −ln p</text>
+<polyline points="120.0,226.5 235.0,186.2 170.0,142.5 255.0,111.0" fill="none" stroke="#1D4E89" stroke-width="1.8" stroke-dasharray="5,3"/>
+<polyline points="120.0,226.5 128.0,223.8 136.7,221.1 145.9,218.4 155.4,215.8 165.1,213.1 174.7,210.4 184.2,207.7 193.4,205.0 202.1,202.3 210.2,199.7 217.4,197.0 223.7,194.3 228.8,191.6 232.6,188.9 235.0,186.2 235.0,186.2 235.6,183.3 234.3,180.4 231.2,177.5 226.7,174.6 221.1,171.7 214.8,168.8 207.9,165.8 200.7,162.9 193.7,160.0 187.1,157.1 181.1,154.2 176.1,151.2 172.4,148.3 170.3,145.4 170.0,142.5 170.0,142.5 171.2,140.4 173.7,138.3 177.2,136.2 181.7,134.1 187.0,132.0 193.0,129.9 199.5,127.8 206.4,125.7 213.6,123.6 221.0,121.5 228.3,119.4 235.5,117.3 242.5,115.2 249.0,113.1 255.0,111.0" fill="none" stroke="#0D9488" stroke-width="2.4"/>
+<line x1="120.0" y1="226.5" x2="120.0" y2="265" stroke="#64748B" stroke-width="1.8" stroke-dasharray="3,2"/>
+<line x1="120.0" y1="226.5" x2="158.0" y2="265" stroke="#C2410C" stroke-width="2" stroke-dasharray="4,2"/>
+<circle cx="120.0" cy="226.5" r="4.2" fill="#1E293B"/>
+<circle cx="235.0" cy="186.2" r="4.2" fill="#1E293B"/>
+<circle cx="170.0" cy="142.5" r="4.2" fill="#1E293B"/>
+<circle cx="255.0" cy="111.0" r="4.2" fill="#1E293B"/>
+<line x1="330" y1="112" x2="354" y2="112" stroke="#1D4E89" stroke-width="1.8" stroke-dasharray="5,3"/>
+<text class="small" x="360" y="116">Linear (C⁰)</text>
+<line x1="330" y1="134" x2="354" y2="134" stroke="#0D9488" stroke-width="2.4"/>
+<text class="small" x="360" y="138">Cubic Hermite (C¹)</text>
+<line x1="330" y1="156" x2="354" y2="156" stroke="#64748B" stroke-width="1.8" stroke-dasharray="3,2"/>
+<text class="small" x="360" y="160">Clamped extrap.</text>
+<line x1="330" y1="178" x2="354" y2="178" stroke="#C2410C" stroke-width="2" stroke-dasharray="4,2"/>
+<text class="small" x="360" y="182">Lapse-rate (Γ)</text>
+<text class="small" x="330" y="214">Bracket: O(log N_s)</text>
+<text class="small" x="330" y="232">Tie: strict &lt; picks upper</text>
+<rect class="panel" x="500" y="45" width="380" height="255"/>
+<text class="subtitle" x="515" y="68">(b) Ocean Conservative Depth-Layer Overlap</text>
+<rect x="535" y="95" width="68" height="35" fill="#DBEAFE" fill-opacity="0.55" stroke="#1D4E89" stroke-width="1.5"/>
+<text class="small" x="569" y="116" text-anchor="middle">s_1</text>
+<rect x="535" y="130" width="68" height="48" fill="#DBEAFE" fill-opacity="0.55" stroke="#1D4E89" stroke-width="1.5"/>
+<text class="small" x="569" y="158" text-anchor="middle">s_2</text>
+<rect x="535" y="178" width="68" height="54" fill="#DBEAFE" fill-opacity="0.55" stroke="#1D4E89" stroke-width="1.5"/>
+<text class="small" x="569" y="209" text-anchor="middle">s_3</text>
+<rect x="535" y="232" width="68" height="46" fill="#DBEAFE" fill-opacity="0.55" stroke="#1D4E89" stroke-width="1.5"/>
+<text class="small" x="569" y="259" text-anchor="middle">s_4</text>
+<rect x="635" y="118" width="68" height="82" fill="#FFEDD5" fill-opacity="0.5" stroke="#C2410C" stroke-width="2"/>
+<text class="label" x="669" y="163" text-anchor="middle" fill="#C2410C" font-weight="bold">d</text>
+<line x1="603" y1="118" x2="635" y2="118" stroke="#0D9488" stroke-dasharray="3,2" stroke-width="1.3"/>
+<line x1="603" y1="130" x2="635" y2="130" stroke="#0D9488" stroke-dasharray="3,2" stroke-width="1.3"/>
+<line x1="603" y1="178" x2="635" y2="178" stroke="#0D9488" stroke-dasharray="3,2" stroke-width="1.3"/>
+<line x1="603" y1="200" x2="635" y2="200" stroke="#0D9488" stroke-dasharray="3,2" stroke-width="1.3"/>
+<text class="small" x="569" y="88" text-anchor="middle">Source z-layers</text>
+<text class="small" x="669" y="110" text-anchor="middle">Target layer</text>
+<text class="label" x="722" y="135">Overlap Weight:</text>
+<text class="small" x="722" y="156">w_ds = Δz(d ∩ s) / Δz_d</text>
+<text class="small" x="722" y="182">Conserves column</text>
+<text class="small" x="722" y="198">heat &amp; salt integral:</text>
+<text class="small" x="722" y="216">∫ T dz preserved</text>
+<text class="small" x="722" y="242">Sweep: O(N_s + N_d)</text>
+</svg>

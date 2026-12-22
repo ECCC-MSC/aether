@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" width="900" height="540">
+
+  <style>
+    .bg { fill: #FCFBF7; }
+    .title { font-family: 'DejaVu Serif', Georgia, serif; font-size: 16px; font-weight: bold; fill: #1E293B; }
+    .subtitle { font-family: 'DejaVu Serif', Georgia, serif; font-size: 12.5px; font-weight: bold; fill: #1E293B; }
+    .label { font-family: 'DejaVu Sans', Helvetica, sans-serif; font-size: 11px; fill: #1E293B; }
+    .small { font-family: 'DejaVu Sans', Helvetica, sans-serif; font-size: 9.5px; fill: #64748B; }
+    .math { font-family: 'DejaVu Serif', Georgia, serif; font-style: italic; font-size: 11.5px; fill: #1E293B; }
+    .caption { font-family: 'DejaVu Serif', Georgia, serif; font-size: 10.5px; fill: #64748B; }
+    .panel { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.2; rx: 8; }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="900" height="540" rx="10"/>
+<text class="title" x="450" y="28" text-anchor="middle">Figure 1 — Spherical Map Projections &amp; Global Grid Families</text>
+<rect class="panel" x="20" y="45" width="420" height="235"/>
+<text class="subtitle" x="35" y="68">(a) Polar Stereographic Projection (Secant at 60°N)</text>
+<circle cx="155" cy="178" r="72" fill="#DBEAFE" fill-opacity="0.35" stroke="#1D4E89" stroke-width="1.8"/>
+<ellipse cx="155" cy="178" rx="72" ry="16" fill="none" stroke="#64748B" stroke-dasharray="4,3" stroke-width="1"/>
+<line x1="40" y1="115.6" x2="280" y2="115.6" stroke="#C2410C" stroke-width="2.2"/>
+<text class="small" x="283" y="119.6" fill="#C2410C">Secant plane (φ₀ = 60°N)</text>
+<line x1="155" y1="250" x2="224.9" y2="115.6" stroke="#0D9488" stroke-width="1.6" stroke-dasharray="5,3"/>
+<line x1="155" y1="88" x2="155" y2="262" stroke="#64748B" stroke-width="1"/>
+<circle cx="155" cy="250" r="3.5" fill="#1E293B"/>
+<circle cx="155" cy="106" r="3.5" fill="#1D4E89"/>
+<circle cx="214.0" cy="136.7" r="4" fill="#0D9488"/>
+<circle cx="224.9" cy="115.6" r="4" fill="#C2410C"/>
+<text class="small" x="161" y="100">N (90°N)</text>
+<text class="small" x="161" y="262">S (Projection pole)</text>
+<text class="math" x="221.0" y="140.7">P(φ, λ)</text>
+<text class="math" x="214.9" y="107.6">P′(r, θ)</text>
+<text class="label" x="260" y="165">k₆₀ = 1 + sin 60°</text>
+<text class="small" x="260" y="182">≈ 1.866025 (R = 6,371 km)</text>
+<text class="small" x="260" y="200">Conformal: angles preserved</text>
+<text class="small" x="260" y="216">r(φ) = k₆₀ R · tan((90°−φ)/2)</text>
+<rect class="panel" x="460" y="45" width="420" height="235"/>
+<text class="subtitle" x="475" y="68">(b) Lambert Conformal Conic Projection</text>
+<circle cx="595" cy="185" r="68" fill="#CCFBF1" fill-opacity="0.3" stroke="#0D9488" stroke-width="1.8"/>
+<line x1="595" y1="82" x2="499" y2="197" stroke="#C2410C" stroke-width="2"/>
+<line x1="595" y1="82" x2="691" y2="197" stroke="#C2410C" stroke-width="2"/>
+<line x1="559.0" y1="127.3" x2="631.0" y2="127.3" stroke="#1D4E89" stroke-width="1.5" stroke-dasharray="3,2"/>
+<text class="math" x="637.0" y="131.3">φ₂</text>
+<line x1="536.1" y1="151.0" x2="653.9" y2="151.0" stroke="#1D4E89" stroke-width="1.5" stroke-dasharray="3,2"/>
+<text class="math" x="659.9" y="155.0">φ₁</text>
+<circle cx="595" cy="82" r="3" fill="#C2410C"/>
+<text class="small" x="603" y="86">Cone apex</text>
+<text class="label" x="712" y="135">Cone constant n:</text>
+<text class="small" x="712" y="153">n = ln(cos φ₁ / cos φ₂)</text>
+<text class="small" x="712" y="168">    / ln(tan ψ₂ / tan ψ₁)</text>
+<text class="small" x="712" y="190">θ = n (λ − λ₀)</text>
+<text class="small" x="712" y="208">R = 6,370,997 m</text>
+<text class="small" x="712" y="226">Exact scale along φ₁, φ₂</text>
+<rect class="panel" x="20" y="295" width="420" height="225"/>
+<text class="subtitle" x="35" y="318">(c) Yin–Yang Overset Spherical Patches</text>
+<rect x="65" y="375" width="210" height="72" rx="14" fill="#DBEAFE" fill-opacity="0.7" stroke="#1D4E89" stroke-width="2"/>
+<line x1="95" y1="375" x2="95" y2="447" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="125" y1="375" x2="125" y2="447" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="155" y1="375" x2="155" y2="447" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="185" y1="375" x2="185" y2="447" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="215" y1="375" x2="215" y2="447" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="245" y1="375" x2="245" y2="447" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="65" y1="399" x2="275" y2="399" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<line x1="65" y1="423" x2="275" y2="423" stroke="#1D4E89" stroke-opacity="0.35" stroke-width="1"/>
+<rect x="134" y="332" width="72" height="162" rx="14" fill="#FFEDD5" fill-opacity="0.55" stroke="#C2410C" stroke-width="2"/>
+<line x1="158" y1="332" x2="158" y2="494" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<line x1="182" y1="332" x2="182" y2="494" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<line x1="134" y1="359" x2="206" y2="359" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<line x1="134" y1="386" x2="206" y2="386" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<line x1="134" y1="413" x2="206" y2="413" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<line x1="134" y1="440" x2="206" y2="440" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<line x1="134" y1="467" x2="206" y2="467" stroke="#C2410C" stroke-opacity="0.4" stroke-width="1"/>
+<text class="label" x="38" y="468" fill="#1D4E89" font-weight="bold">Yin (|φ| ≤ 45°, |λ| ≤ 135°)</text>
+<text class="label" x="215" y="348" fill="#C2410C" font-weight="bold">Yang (90° rotated)</text>
+<text class="small" x="292" y="395">No polar singularity</text>
+<text class="small" x="292" y="413">Quasi-uniform cell area</text>
+<text class="small" x="292" y="431">~6% overlap halo</text>
+<text class="small" x="292" y="449">(Kageyama &amp; Sato, 2004)</text>
+<rect class="panel" x="460" y="295" width="420" height="225"/>
+<text class="subtitle" x="475" y="318">(d) Reduced Gaussian Grid (Octahedral O-Grid)</text>
+<circle cx="590" cy="415" r="76" fill="#FEF3C7" fill-opacity="0.25" stroke="#B45309" stroke-width="1.6"/>
+<line x1="570.3" y1="341.6" x2="609.7" y2="341.6" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="575.2" cy="341.6" r="2.2" fill="#1D4E89"/>
+<circle cx="585.1" cy="341.6" r="2.2" fill="#1D4E89"/>
+<circle cx="594.9" cy="341.6" r="2.2" fill="#1D4E89"/>
+<circle cx="604.8" cy="341.6" r="2.2" fill="#1D4E89"/>
+<line x1="546.4" y1="352.7" x2="633.6" y2="352.7" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="551.9" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="562.8" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="573.7" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="584.6" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="595.4" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="606.3" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="617.2" cy="352.7" r="2.2" fill="#1D4E89"/>
+<circle cx="628.1" cy="352.7" r="2.2" fill="#1D4E89"/>
+<line x1="527.7" y1="371.4" x2="652.3" y2="371.4" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="532.9" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="543.3" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="553.7" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="564.1" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="574.4" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="584.8" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="595.2" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="605.6" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="615.9" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="626.3" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="636.7" cy="371.4" r="2.2" fill="#1D4E89"/>
+<circle cx="647.1" cy="371.4" r="2.2" fill="#1D4E89"/>
+<line x1="516.6" y1="395.3" x2="663.4" y2="395.3" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="521.2" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="530.4" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="539.5" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="548.7" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="557.9" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="567.1" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="576.2" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="585.4" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="594.6" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="603.8" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="612.9" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="622.1" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="631.3" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="640.5" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="649.6" cy="395.3" r="2.2" fill="#1D4E89"/>
+<circle cx="658.8" cy="395.3" r="2.2" fill="#1D4E89"/>
+<line x1="516.6" y1="434.7" x2="663.4" y2="434.7" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="521.2" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="530.4" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="539.5" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="548.7" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="557.9" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="567.1" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="576.2" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="585.4" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="594.6" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="603.8" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="612.9" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="622.1" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="631.3" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="640.5" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="649.6" cy="434.7" r="2.2" fill="#1D4E89"/>
+<circle cx="658.8" cy="434.7" r="2.2" fill="#1D4E89"/>
+<line x1="527.7" y1="458.6" x2="652.3" y2="458.6" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="532.9" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="543.3" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="553.7" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="564.1" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="574.4" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="584.8" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="595.2" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="605.6" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="615.9" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="626.3" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="636.7" cy="458.6" r="2.2" fill="#1D4E89"/>
+<circle cx="647.1" cy="458.6" r="2.2" fill="#1D4E89"/>
+<line x1="546.4" y1="477.3" x2="633.6" y2="477.3" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="551.9" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="562.8" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="573.7" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="584.6" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="595.4" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="606.3" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="617.2" cy="477.3" r="2.2" fill="#1D4E89"/>
+<circle cx="628.1" cy="477.3" r="2.2" fill="#1D4E89"/>
+<line x1="570.3" y1="488.4" x2="609.7" y2="488.4" stroke="#CBD5E1" stroke-width="1"/>
+<circle cx="575.2" cy="488.4" r="2.2" fill="#1D4E89"/>
+<circle cx="585.1" cy="488.4" r="2.2" fill="#1D4E89"/>
+<circle cx="594.9" cy="488.4" r="2.2" fill="#1D4E89"/>
+<circle cx="604.8" cy="488.4" r="2.2" fill="#1D4E89"/>
+<text class="label" x="692" y="370">Latitudes: Pₙ(sin φⱼ) = 0</text>
+<text class="small" x="692" y="390">Gauss–Legendre nodes</text>
+<text class="small" x="692" y="408">Octahedral ring count:</text>
+<text class="small" x="692" y="424">N_λ(j) = 4j + 16  (pole → eq.)</text>
+<text class="small" x="692" y="446">Avoids polar CFL clustering</text>
+<text class="small" x="692" y="464">(Malardel et al., 2016)</text>
+</svg>

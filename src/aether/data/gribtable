@@ -1,0 +1,5 @@
+# aether package gribtable (librmn qgblukig format)
+# gribcode center subcenter proj gtyout xlat00 xlon00 dx dy yaxislon latin1 latin2 ni nj xlatninj xlonninj [gds...]
+# Synthetic H Lambert matching tests/horizontal/test_grids.py explicit ! grid
+# (yaxislat = 0.5*(xlat11+xlatninj) = 45 when xlatninj=45)
+9001 0 0 1 H 45.0 -120.0 25.0 25.0 -100.0 50.0 70.0 40 30 45.0 -20.0 aether_synth_lambert

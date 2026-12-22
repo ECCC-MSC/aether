@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 310" width="900" height="310">
+
+  <style>
+    .bg { fill: #FCFBF7; }
+    .title { font-family: 'DejaVu Serif', Georgia, serif; font-size: 16px; font-weight: bold; fill: #1E293B; }
+    .subtitle { font-family: 'DejaVu Serif', Georgia, serif; font-size: 12.5px; font-weight: bold; fill: #1E293B; }
+    .label { font-family: 'DejaVu Sans', Helvetica, sans-serif; font-size: 11px; fill: #1E293B; }
+    .small { font-family: 'DejaVu Sans', Helvetica, sans-serif; font-size: 9.5px; fill: #64748B; }
+    .math { font-family: 'DejaVu Serif', Georgia, serif; font-style: italic; font-size: 11.5px; fill: #1E293B; }
+    .caption { font-family: 'DejaVu Serif', Georgia, serif; font-size: 10.5px; fill: #64748B; }
+    .panel { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.2; rx: 8; }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="900" height="310" rx="10"/>
+<text class="title" x="450" y="28" text-anchor="middle">Figure 3 — Local Tangent-Plane Wind Rotation &amp; Meteorological Azimuth</text>
+<rect class="panel" x="20" y="45" width="420" height="245"/>
+<text class="subtitle" x="35" y="68">(a) Grid Basis vs. Geographic Basis Rotation</text>
+<line x1="170" y1="215" x2="275" y2="215" stroke="#1D4E89" stroke-width="2"/>
+<line x1="170" y1="215" x2="170" y2="110" stroke="#1D4E89" stroke-width="2"/>
+<polygon points="275,215 267,211 267,219" fill="#1D4E89"/>
+<polygon points="170,110 166,118 174,118" fill="#1D4E89"/>
+<text class="math" x="281" y="219" fill="#1D4E89">ê_λ (East)</text>
+<text class="math" x="154" y="102" fill="#1D4E89">ê_φ (North)</text>
+<line x1="170" y1="215" x2="262.7" y2="165.7" stroke="#0D9488" stroke-width="2" stroke-dasharray="5,3"/>
+<line x1="170" y1="215" x2="120.7" y2="122.3" stroke="#0D9488" stroke-width="2" stroke-dasharray="5,3"/>
+<text class="math" x="268.7" y="167.7" fill="#0D9488">û_g</text>
+<text class="math" x="96.7" y="118.3" fill="#0D9488">v̂_g</text>
+<path d="M 214 215 A 44 44 0 0 0 208.8 194.3" fill="none" stroke="#B45309" stroke-width="2"/>
+<text class="math" x="220" y="205" fill="#B45309">θ</text>
+<line x1="170" y1="215" x2="224.8" y2="133.8" stroke="#C2410C" stroke-width="2.8"/>
+<circle cx="224.8" cy="133.8" r="3.5" fill="#C2410C"/>
+<text class="math" x="230.8" y="131.8" fill="#C2410C" font-weight="bold">V</text>
+<text class="small" x="285" y="105">u_geo = u_g cos θ − v_g sin θ</text>
+<text class="small" x="285" y="123">v_geo = u_g sin θ + v_g cos θ</text>
+<text class="small" x="285" y="148">Norm preserved:</text>
+<text class="small" x="285" y="164">‖V_geo‖ = ‖V_g‖</text>
+<rect class="panel" x="460" y="45" width="420" height="245"/>
+<text class="subtitle" x="475" y="68">(b) Meteorological Azimuth &amp; WMO Wind Barbs</text>
+<circle cx="565" cy="175" r="62" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+<line x1="495" y1="175" x2="635" y2="175" stroke="#CBD5E1" stroke-width="1"/>
+<line x1="565" y1="105" x2="565" y2="245" stroke="#CBD5E1" stroke-width="1"/>
+<text class="small" x="565" y="101" text-anchor="middle">N (0°/360°)</text>
+<text class="small" x="641" y="179">E (90°)</text>
+<text class="small" x="565" y="255" text-anchor="middle">S (180°)</text>
+<text class="small" x="471" y="179">W (270°)</text>
+<line x1="521.2" y1="218.8" x2="594.7" y2="145.3" stroke="#C2410C" stroke-width="2.4"/>
+<circle cx="565" cy="175" r="3.5" fill="#1E293B"/>
+<text class="small" x="497.2" y="232.8" fill="#C2410C">From 225°</text>
+<text class="label" x="688" y="102">WMO Speed Quantization</text>
+<text class="small" x="688" y="120">1 kt = 1852 / 3600 m s⁻¹</text>
+<line x1="695" y1="148" x2="737" y2="148" stroke="#1E293B" stroke-width="1.8"/>
+<line x1="729" y1="148" x2="733" y2="139" stroke="#1E293B" stroke-width="1.8"/>
+<text class="small" x="749" y="152">5 kt (half barb)</text>
+<line x1="695" y1="178" x2="737" y2="178" stroke="#1E293B" stroke-width="1.8"/>
+<line x1="737" y1="178" x2="744" y2="162" stroke="#1E293B" stroke-width="1.8"/>
+<text class="small" x="749" y="182">10 kt (full barb)</text>
+<line x1="695" y1="212" x2="737" y2="212" stroke="#1E293B" stroke-width="1.8"/>
+<polygon points="737,212 725,212 737,196" fill="#1E293B"/>
+<text class="small" x="749" y="216">50 kt (pennant)</text>
+<text class="small" x="688" y="252">α = (270° − atan2(v, u)) mod 360°</text>
+</svg>
