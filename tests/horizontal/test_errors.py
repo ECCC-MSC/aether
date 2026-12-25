@@ -14,13 +14,14 @@ from aether import (
     Regridder,
     WeightError,
     grids,
+    registry,
 )
-from aether import registry
 from aether.build import build_weights
 from aether.grid import Grid
 from aether.weights import Weights
 
 pytestmark = pytest.mark.h0
+
 
 def test_error_hierarchy():
     assert issubclass(GridError, AetherError)

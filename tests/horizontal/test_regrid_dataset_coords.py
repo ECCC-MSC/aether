@@ -14,12 +14,8 @@ pytestmark = pytest.mark.h0
 
 
 def _l_pair():
-    src = grids.global_latlon(
-        lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0
-    )
+    src = grids.global_latlon(lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0)
+    dst = grids.global_latlon(lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0)
     return src, dst
 
 
@@ -45,9 +41,7 @@ def test_rectilinear_dest_keeps_1d_lon_lat():
 
 def test_rectilinear_dest_from_1d_dataset_coords():
     """#36: dest Dataset with 1-D longitude/latitude keeps 1-D output coords."""
-    src = grids.global_latlon(
-        lon_min=-10.0, lon_max=10.0, lat_min=40.0, lat_max=50.0, dlon=2.0, dlat=2.0
-    )
+    src = grids.global_latlon(lon_min=-10.0, lon_max=10.0, lat_min=40.0, lat_max=50.0, dlon=2.0, dlat=2.0)
     lon1d = np.linspace(-8.0, 8.0, 9)
     lat1d = np.linspace(41.0, 49.0, 5)
     ds_dst = xr.Dataset(
@@ -68,9 +62,7 @@ def test_rectilinear_dest_from_1d_dataset_coords():
 
 def test_curvilinear_dest_keeps_2d_lon_lat():
     """Non-rectilinear dest still emits 2-D lon/lat."""
-    src = grids.global_latlon(
-        lon_min=-5.0, lon_max=5.0, lat_min=45.0, lat_max=50.0, dlon=1.0, dlat=1.0
-    )
+    src = grids.global_latlon(lon_min=-5.0, lon_max=5.0, lat_min=45.0, lat_max=50.0, dlon=1.0, dlat=1.0)
     lon = src.lon + 0.1 * np.sin(np.deg2rad(src.lat))
     lat = src.lat + 0.1 * np.cos(np.deg2rad(src.lon))
     dst = Grid(lon, lat, grtyp="Y")

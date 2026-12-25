@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional, Tuple
 
 import numpy as np
 
@@ -21,9 +20,9 @@ def build_stencil(
     extrap: str,
     *,
     periodic_lon: bool = False,
-    lon_period: Optional[int] = None,
+    lon_period: int | None = None,
     fast: bool = True,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build stencil COO in Mojo. Raises ``ExtrapAbort`` on abort.
 
     ``fast`` uses the span writeback kernel (preallocated numpy buffers);
@@ -64,9 +63,9 @@ def build_stencil(
 def build_aggregation(
     fx: np.ndarray,
     fy: np.ndarray,
-    wet: Optional[np.ndarray],
-    meta: Tuple,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    wet: np.ndarray | None,
+    meta: tuple,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Mojo index-box aggregation COO from reverse-located source indices."""
     mod = _load()
     if mod is None or not hasattr(mod, "build_aggregation_coo"):
@@ -99,7 +98,7 @@ def build_conservative(
     dst_lat_e: np.ndarray,
     periodic: bool,
     normalize: bool,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Mojo rectilinear conservative COO from cell-edge arrays."""
     mod = _load()
     if mod is None or not hasattr(mod, "build_conservative_weights"):
@@ -134,7 +133,7 @@ def build_polygon_conservative(
     dst_ok: np.ndarray,
     periodic: bool,
     normalize: bool,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Mojo polygon-overlap COO from precomputed quads / areas / bboxes."""
     mod = _load()
     if mod is None or not hasattr(mod, "build_polygon_conservative_weights"):
@@ -214,7 +213,11 @@ def apply_weights_csr(
     # Always accumulate in float64 so demoted f32 CSR cannot break partition-of-unity.
     flat = np.ascontiguousarray(flat, dtype=np.float64)
     indptr = np.ascontiguousarray(indptr, dtype=np.int64)
-    indices = np.ascontiguousarray(indices, dtype=np.int64)
+    indices_a = np.asarray(indices)
+    if indices_a.dtype == np.int32 and indices_a.flags["C_CONTIGUOUS"]:
+        indices = indices_a
+    else:
+        indices = np.ascontiguousarray(indices_a, dtype=np.int64)
     data = np.ascontiguousarray(data, dtype=np.float64)
     n_fields, _n_src = flat.shape
     n_dst = int(indptr.shape[0]) - 1
@@ -249,7 +252,7 @@ def apply_weights_gpu(
     weight: np.ndarray,
     n_dst: int,
     extrap_value: float,
-) -> Optional[np.ndarray]:
+) -> np.ndarray | None:
     """Experimental GPU path; returns None if accelerator unavailable."""
     mod = _load()
     if mod is None or not hasattr(mod, "apply_weights_gpu"):
@@ -279,7 +282,7 @@ def o_ll_to_xy(
     seeds: np.ndarray,
     *,
     bdy=None,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo GeoRef_LL2XY_O cell map; ``seeds`` shape ``(n_query, k)`` int64.
 
     Optional ``bdy`` (``OceanBdy`` or attrs-compatible) enables fold/halo
@@ -341,7 +344,7 @@ def o_xy_to_ll(
     lat_grid: np.ndarray,
     x: np.ndarray,
     y: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo GeoRef_XY2LL_O bilinear sample of 2D axes."""
     mod = _load()
     if mod is None or not hasattr(mod, "o_xy_to_ll"):
@@ -380,7 +383,7 @@ def geographic_to_rotated_egrid(
     xlon2: float,
     lat: np.ndarray,
     lon: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo geographic → rotated E-grid (rlat, rlon)."""
     mod = _load()
     if mod is None or not hasattr(mod, "geographic_to_rotated_egrid"):
@@ -413,7 +416,7 @@ def rotated_egrid_to_lonlat(
     xlon2: float,
     rlat: np.ndarray,
     rlon: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo rotated E → geographic (lat, lon). Mesh when both inputs are 1-D."""
     mod = _load()
     if mod is None or not hasattr(mod, "rotated_egrid_to_lonlat"):
@@ -460,7 +463,7 @@ def ps_ll_to_xy(
     d60: float,
     dlon: float,
     grtyp: str = "N",
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo geographic → polar-stereo 0-based fractional indices."""
     mod = _load()
     if mod is None or not hasattr(mod, "ps_ll_to_xy"):
@@ -495,7 +498,7 @@ def t_ll_to_xy(
     d60: float,
     ni: int,
     nj: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo geographic → T-grid 1-based fractional indices."""
     mod = _load()
     if mod is None or not hasattr(mod, "t_ll_to_xy"):
@@ -527,7 +530,7 @@ def lambert_ll_to_xy_m(
     latin2: float,
     yaxislat: float,
     yaxislon: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo geographic → Lambert metres."""
     mod = _load()
     if mod is None or not hasattr(mod, "lambert_ll_to_xy_m"):
@@ -559,7 +562,7 @@ def lambert_xy_m_to_ll(
     latin2: float,
     yaxislat: float,
     yaxislon: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo Lambert metres → geographic."""
     mod = _load()
     if mod is None or not hasattr(mod, "lambert_xy_m_to_ll"):
@@ -629,7 +632,7 @@ def o_uv2wd_compact(
     lat: np.ndarray,
     di: np.ndarray,
     dj: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo compact O UV2WD on 1-D samples."""
     mod = _load()
     if mod is None or not hasattr(mod, "o_uv2wd_compact"):
@@ -646,7 +649,7 @@ def o_wd2uv_compact(
     lat: np.ndarray,
     di: np.ndarray,
     dj: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo compact O WD2UV on 1-D samples."""
     mod = _load()
     if mod is None or not hasattr(mod, "o_wd2uv_compact"):
@@ -656,7 +659,7 @@ def o_wd2uv_compact(
     return mod.o_wd2uv_compact(spd, direction, lon, lat, di, dj)
 
 
-def extrema_flags(z: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def extrema_flags(z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """8-neighbour H/L uint8 masks, shape ``(ny, nx)``."""
     mod = _load()
     if mod is None or not hasattr(mod, "extrema_flags"):
@@ -678,7 +681,7 @@ def isolines_segments(
     z: np.ndarray,
     levels: np.ndarray,
     periodic: bool,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Marching-squares segments ``(i0, j0, i1, j1, level_idx)``."""
     mod = _load()
     if mod is None or not hasattr(mod, "isolines_segments"):
@@ -704,7 +707,7 @@ def barbs_batch(
     u: np.ndarray,
     v: np.ndarray,
     flip: np.ndarray,
-) -> Tuple[
+) -> tuple[
     np.ndarray,
     np.ndarray,
     np.ndarray,
@@ -764,8 +767,8 @@ def extrema_disk_stats(
     dj_row: np.ndarray,
     radius_m: float,
     periodic: bool,
-    earth_m: Optional[float] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    earth_m: float | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Geodesic-disk uniqueness (uint8) and prominence (float64) per candidate."""
     from aether._field2d import EARTH_RADIUS_M
 
@@ -810,7 +813,7 @@ def e_uv2wd_compact(
     rlon: np.ndarray,
     rlat: np.ndarray,
     rot: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo compact E UV2WD with cached rlat/rlon and 3×3 rot."""
     mod = _load()
     if mod is None or not hasattr(mod, "e_uv2wd_compact"):
@@ -824,7 +827,7 @@ def labg_uv2wd_compact(
     uu: np.ndarray,
     vv: np.ndarray,
     want_speed: bool = True,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo fused LABG UV2WD (hypot + meteorological direction)."""
     mod = _load()
     if mod is None or not hasattr(mod, "labg_uv2wd_compact"):
@@ -840,7 +843,7 @@ def n_uv2wd_compact(
     lon: np.ndarray,
     dgrw: float,
     want_speed: bool = True,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo fused N UV2WD."""
     mod = _load()
     if mod is None or not hasattr(mod, "n_uv2wd_compact"):
@@ -856,7 +859,7 @@ def s_uv2wd_compact(
     lon: np.ndarray,
     dgrw: float,
     want_speed: bool = True,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Mojo fused S UV2WD."""
     mod = _load()
     if mod is None or not hasattr(mod, "s_uv2wd_compact"):

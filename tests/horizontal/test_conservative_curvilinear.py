@@ -25,6 +25,7 @@ from aether.rpn_grids import rotated_egrid_to_lonlat, wrap_longitude
 
 pytestmark = pytest.mark.h0
 
+
 def _regional_l(nlon=11, nlat=7):
     lon = np.linspace(-40, 40, nlon)
     lat = np.linspace(-20, 20, nlat)
@@ -77,9 +78,7 @@ def test_sutherland_hodgman_overlap_full():
 
 def test_polygon_l_identity_matches_rectilinear():
     g = _regional_l(9, 5)
-    r1, c1, w1, _ = build_polygon_conservative_coo(
-        g, g, Method.NORMALIZED_CONSERVATIVE
-    )
+    r1, c1, w1, _ = build_polygon_conservative_coo(g, g, Method.NORMALIZED_CONSERVATIVE)
     r2, c2, w2, _ = build_conservative_coo(g, g, Method.NORMALIZED_CONSERVATIVE)
     m1 = {(int(r1[i]), int(c1[i])): float(w1[i]) for i in range(len(w1))}
     m2 = {(int(r2[i]), int(c2[i])): float(w2[i]) for i in range(len(w2))}
@@ -93,9 +92,7 @@ def test_mojo_polygon_conservative_matches_numpy():
     from aether import _mojo
     from aether.conservative_curvilinear import spherical_polygon_area
 
-    if not _mojo.available() or not hasattr(
-        _mojo._load(), "build_polygon_conservative_weights"
-    ):
+    if not _mojo.available() or not hasattr(_mojo._load(), "build_polygon_conservative_weights"):
         pytest.skip("Mojo polygon conservative kernel unavailable")
 
     src = _warped_z(12, 8)
@@ -114,9 +111,7 @@ def test_mojo_polygon_conservative_matches_numpy():
     ):
         r, c, w, meta = build_polygon_conservative_coo(src, dst, method)
         assert meta.get("backend") == "numpy_polygon_conservative"
-        rr, cc, ww = _mojo.build_polygon_conservative(
-            src_q, dst_q, src_area, src_bb, dst_ok, False, normalize
-        )
+        rr, cc, ww = _mojo.build_polygon_conservative(src_q, dst_q, src_area, src_bb, dst_ok, False, normalize)
         assert len(rr) == len(r)
         np_map = {(int(r[i]), int(c[i])): float(w[i]) for i in range(len(r))}
         mj_map = {(int(rr[i]), int(cc[i])): float(ww[i]) for i in range(len(rr))}
@@ -157,9 +152,7 @@ def test_z_to_l_normalized_constant():
     w = build_weights(src, dst, method="normalized_conservative", extrap="value")
     assert "approx" not in w.meta
     assert w.meta.get("geometry") == "curvilinear_spherical"
-    out = apply_weights(
-        np.full(src.shape, 5.0), w, out_shape=dst.shape, extrap_value=np.nan
-    )
+    out = apply_weights(np.full(src.shape, 5.0), w, out_shape=dst.shape, extrap_value=np.nan)
     both = np.isfinite(out)
     assert both.mean() > 0.5
     np.testing.assert_allclose(out[both], 5.0, atol=1e-8)
@@ -226,9 +219,7 @@ def test_z_to_z_coarsen_smoke():
     dst = Grid(lon2d, lat2d, grtyp="Z")
     w = build_weights(src, dst, method="normalized_conservative", extrap="value")
     assert "approx" not in w.meta
-    out = apply_weights(
-        np.ones(src.shape), w, out_shape=dst.shape, extrap_value=np.nan
-    )
+    out = apply_weights(np.ones(src.shape), w, out_shape=dst.shape, extrap_value=np.nan)
     assert np.isfinite(out).sum() > 0
 
 
@@ -249,9 +240,7 @@ def test_dateline_band_quads():
 
 def test_iv_conservative_alias_no_proxy():
     src = _warped_z()
-    dst = grids.global_latlon(
-        lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=48.0, dlon=6.0, dlat=6.0
-    )
+    dst = grids.global_latlon(lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=48.0, dlon=6.0, dlat=6.0)
     w = build_weights(src, dst, method="iv_conservative", extrap="value")
     assert w.method == "iv_conservative"
     assert "approx" not in w.meta
@@ -276,9 +265,7 @@ def test_o_like_smoke():
     # mild shear
     lon2d = lon2d + 0.2 * (lat2d - 40.0)
     src = Grid(lon2d, lat2d, grtyp="O")
-    dst = grids.global_latlon(
-        lon_min=-48.0, lon_max=-12.0, lat_min=32.0, lat_max=53.0, dlon=5.0, dlat=5.0
-    )
+    dst = grids.global_latlon(lon_min=-48.0, lon_max=-12.0, lat_min=32.0, lat_max=53.0, dlon=5.0, dlat=5.0)
     w = build_weights(src, dst, method="conservative", extrap="value")
     assert w.meta.get("geometry") == "curvilinear_spherical"
     assert w.nnz > 0

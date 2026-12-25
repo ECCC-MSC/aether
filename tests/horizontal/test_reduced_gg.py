@@ -90,9 +90,7 @@ def test_reduced_gg_bilinear_smooth_field():
 @pytest.mark.h0
 def test_reduced_gg_mojo_scipy_apply_parity():
     src = grids.reduced_gaussian("N16")
-    dst = grids.global_latlon(
-        lon_min=0.0, lon_max=360.0, lat_min=-80.0, lat_max=80.0, dlon=10.0, dlat=10.0
-    )
+    dst = grids.global_latlon(lon_min=0.0, lon_max=360.0, lat_min=-80.0, lat_max=80.0, dlon=10.0, dlat=10.0)
     rng = np.random.default_rng(0)
     fields = rng.standard_normal((8, src.size)).astype(np.float64)
     w = build_weights(src, dst, method="bilinear", extrap="value", extrap_value=0.0)
@@ -139,9 +137,7 @@ def test_interpolate_n320_helper_n16_smoke():
         {"tt": (("time", "values"), cube)},
         coords={"time": time},
     )
-    rg = ReducedGGRegridder.from_inventory(
-        "N16", dlon=10.0, dlat=10.0, method="bilinear", extrap="undef"
-    )
+    rg = ReducedGGRegridder.from_inventory("N16", dlon=10.0, dlat=10.0, method="bilinear", extrap="undef")
     out = rg(ds)
     assert "tt" in out
     assert out["tt"].dims == ("time", "lat", "lon")
@@ -162,9 +158,7 @@ def test_interpolate_n320_to_latlon_coords():
             )
         }
     )
-    out = interpolate_n320_to_latlon(
-        ds, grid="N16", dlon=20.0, dlat=20.0, method="nearest"
-    )
+    out = interpolate_n320_to_latlon(ds, grid="N16", dlon=20.0, dlat=20.0, method="nearest")
     assert float(out.lon.min()) == 0.0
     assert float(out.lon.max()) == 340.0
     assert float(out.lat.min()) == -90.0
@@ -183,4 +177,3 @@ def test_regridder_accepts_rg_source():
     rg = Regridder(src, dst, method="nearest", extrap="value")
     out = rg(field)
     assert out.shape == (dst.ny, dst.nx) or out.shape == dst.shape
-

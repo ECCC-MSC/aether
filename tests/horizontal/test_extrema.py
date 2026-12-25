@@ -14,7 +14,7 @@ pytestmark = pytest.mark.h0
 _SEP_M = 250e3
 
 
-def _l_field(z: np.ndarray) -> "object":
+def _l_field(z: np.ndarray) -> object:
     import xarray as xr
 
     ny, nx = z.shape
@@ -29,7 +29,7 @@ def _l_field(z: np.ndarray) -> "object":
     )
 
 
-def _periodic_l_field(z: np.ndarray) -> "object":
+def _periodic_l_field(z: np.ndarray) -> object:
     import xarray as xr
 
     ny, nx = z.shape
@@ -189,18 +189,12 @@ def test_extrema_disk_mojo_numpy_parity():
     lj, lo_i = np.nonzero(lo)
     cand_i = np.concatenate([hi_i, lo_i]).astype(np.int32)
     cand_j = np.concatenate([hj, lj]).astype(np.int32)
-    high = np.concatenate(
-        [np.ones(hi_i.size, dtype=np.uint8), np.zeros(lo_i.size, dtype=np.uint8)]
-    )
+    high = np.concatenate([np.ones(hi_i.size, dtype=np.uint8), np.zeros(lo_i.size, dtype=np.uint8)])
     if cand_i.size == 0:
         pytest.skip("no 8-neighbour seeds")
     di_row, dj_row = _row_spacing_m(lon2d, lat2d, periodic=False)
-    u_n, p_n = disk_stats_numpy(
-        z, lon2d, lat2d, cand_i, cand_j, high, 400e3, di_row, dj_row, periodic=False
-    )
-    u_m, p_m = _mojo.extrema_disk_stats(
-        z, lon2d, lat2d, cand_i, cand_j, high, di_row, dj_row, 400e3, False
-    )
+    u_n, p_n = disk_stats_numpy(z, lon2d, lat2d, cand_i, cand_j, high, 400e3, di_row, dj_row, periodic=False)
+    u_m, p_m = _mojo.extrema_disk_stats(z, lon2d, lat2d, cand_i, cand_j, high, di_row, dj_row, 400e3, False)
     np.testing.assert_array_equal(u_n, u_m)
     np.testing.assert_allclose(p_n, p_m, rtol=0.0, atol=1e-12)
 
@@ -277,11 +271,7 @@ def test_extrema_defaults_cut_noise_vs_400km():
     assert int(chart.sizes["n"]) < int(pepper.sizes["n"])
     assert int(chart.sizes["n"]) <= 40
     bowl = _l_field(
-        -10.0
-        * np.exp(
-            -((np.ogrid[:48, :48][1] - 24.0) ** 2 + (np.ogrid[:48, :48][0] - 24.0) ** 2)
-            / (2.0 * 8.0**2)
-        )
+        -10.0 * np.exp(-((np.ogrid[:48, :48][1] - 24.0) ** 2 + (np.ogrid[:48, :48][0] - 24.0) ** 2) / (2.0 * 8.0**2))
     )
     one = extrema(bowl, margin=3)
     lows = one.kind.values == -1
@@ -344,5 +334,3 @@ def test_extrema_plateau_centroids_match_ndimage_stats():
     np.testing.assert_array_equal(got[0], ref[0])
     np.testing.assert_array_equal(got[1], ref[1])
     np.testing.assert_allclose(got[2], ref[2], rtol=0.0, atol=1e-12)
-
-

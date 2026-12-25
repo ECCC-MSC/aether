@@ -14,8 +14,7 @@ from aether.ocean_bdy import OceanBdy
 pytestmark = [
     pytest.mark.h0,
     pytest.mark.skipif(
-        not _mojo.available()
-        or not hasattr(_mojo._load() or object(), "build_aggregation_coo"),
+        not _mojo.available() or not hasattr(_mojo._load() or object(), "build_aggregation_coo"),
         reason="Mojo aggregation kernel unavailable",
     ),
 ]
@@ -66,9 +65,7 @@ def test_mojo_aggregation_matches_numpy(monkeypatch):
 def test_mojo_aggregation_nwgt_naggrmax(monkeypatch):
     src = _l(np.linspace(-2, 2, 5), np.linspace(-2, 2, 5))
     dst = _l(np.linspace(-2, 2, 3), np.linspace(-2, 2, 3))
-    np_coo, mj_coo = _both_backends(
-        monkeypatch, src, dst, nwgt=2, naggrmax=3
-    )
+    np_coo, mj_coo = _both_backends(monkeypatch, src, dst, nwgt=2, naggrmax=3)
     _assert_coo_close(np_coo, mj_coo)
 
 
@@ -78,9 +75,7 @@ def test_mojo_aggregation_wet_mask(monkeypatch):
     wet = np.ones(src.shape, dtype=bool)
     wet[0, :] = False
     wet[:, 0] = False
-    np_coo, mj_coo = _both_backends(
-        monkeypatch, src, dst, nwgt=0, src_valid=wet
-    )
+    np_coo, mj_coo = _both_backends(monkeypatch, src, dst, nwgt=0, src_valid=wet)
     _assert_coo_close(np_coo, mj_coo)
 
 
@@ -88,9 +83,7 @@ def test_mojo_aggregation_ocean_bdy(monkeypatch):
     src = _l(np.linspace(0, 10, 6), np.linspace(-2, 2, 5))
     dst = _l(np.linspace(0, 10, 8), np.linspace(-2, 2, 6))
     bdy = OceanBdy(nbdy="T", webdy=True, nrepeat=1, werepeat=2)
-    np_coo, mj_coo = _both_backends(
-        monkeypatch, src, dst, nwgt=2, dst_bdy=bdy
-    )
+    np_coo, mj_coo = _both_backends(monkeypatch, src, dst, nwgt=2, dst_bdy=bdy)
     _assert_coo_close(np_coo, mj_coo)
 
 

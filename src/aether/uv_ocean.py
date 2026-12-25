@@ -6,7 +6,7 @@ Convert to meteorological speed/direction via EN projection + LABG UV2WD.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -22,7 +22,7 @@ _CACHE_KEY = "_dij_xyz"
 _DIJ_AT_LL_CACHE = "_dij_at_ll_cache"
 
 
-def _en_bases(lon: np.ndarray, lat: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _en_bases(lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Geographic east / north unit vectors, shape ``(ny, nx, 3)``."""
     lon_r = np.deg2rad(np.asarray(lon, dtype=np.float64))
     lat_r = np.deg2rad(np.asarray(lat, dtype=np.float64))
@@ -38,7 +38,7 @@ def _normalize(v: np.ndarray) -> np.ndarray:
     return np.where(n > _EPS, v / n, v)
 
 
-def mesh_bases_dij(grid: "Grid") -> Tuple[np.ndarray, np.ndarray]:
+def mesh_bases_dij(grid: Grid) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(di, dj)`` unit bases shaped ``(ny, nx, 3)``.
 
     Ports cstintrp ``get_delta_xyz``. Tiny or 1-D meshes fall back to EN.
@@ -105,7 +105,7 @@ def sample_dij(
     fy: np.ndarray,
     *,
     periodic_lon: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Bilinear sample of ``di``/``dj`` at fractional indices; re-normalize."""
     ny, nx = di.shape[:2]
     fx = np.asarray(fx, dtype=np.float64)
@@ -150,7 +150,7 @@ def sample_dij(
     return _blend(di), _blend(dj)
 
 
-def _is_grid_nodes(grid: "Grid", lat: np.ndarray, lon: np.ndarray) -> bool:
+def _is_grid_nodes(grid: Grid, lat: np.ndarray, lon: np.ndarray) -> bool:
     """True when ``lat``/``lon`` are this grid's cell-centre nodes."""
     glat = np.asarray(grid.lat, dtype=np.float64)
     glon = np.asarray(grid.lon, dtype=np.float64)
@@ -187,9 +187,7 @@ def _foreign_ll_cache_key(lat: np.ndarray, lon: np.ndarray) -> tuple:
     )
 
 
-def _dij_at_ll(
-    grid: "Grid", lat: np.ndarray, lon: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def _dij_at_ll(grid: Grid, lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Sample mesh bases at geographic points (via ``ll_to_xy``).
 
     When ``lat``/``lon`` are the grid's own nodes, return cell-centre bases
@@ -206,12 +204,7 @@ def _dij_at_ll(
     dest_key = _foreign_ll_cache_key(lat, lon)
     src_fp = grid.fingerprint()
     cached = grid.attrs.get(_DIJ_AT_LL_CACHE)
-    if (
-        cached is not None
-        and cached[0] == src_fp
-        and cached[1] == dest_key
-        and cached[2].shape == lat.shape + (3,)
-    ):
+    if cached is not None and cached[0] == src_fp and cached[1] == dest_key and cached[2].shape == lat.shape + (3,):
         return cached[2], cached[3]
 
     fx, fy = grid.ll_to_xy(lon, lat)
@@ -222,15 +215,15 @@ def _dij_at_ll(
 
 
 def o_uv2wd(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    di: Optional[np.ndarray] = None,
-    dj: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    di: np.ndarray | None = None,
+    dj: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """O/X grid UU/VV → meteorological speed / direction.
 
     Pass pre-sampled ``di``/``dj`` (same shape as ``lat``/``lon``) to skip
@@ -254,7 +247,7 @@ def o_uv2wd(
 
             if _mojo.available() and hasattr(_mojo, "o_uv2wd_compact"):
                 return _mojo.o_uv2wd_compact(uu, vv, lon, lat, di, dj)
-        except Exception:  # noqa: BLE001 — NumPy fallback
+        except Exception:
             pass
     xyz = uu[..., None] * di + vv[..., None] * dj
     ue, vn = _xyz_to_uv(xyz, lon, lat)
@@ -262,15 +255,15 @@ def o_uv2wd(
 
 
 def o_wd2uv(
-    grid: "Grid",
+    grid: Grid,
     spd: np.ndarray,
     direction: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    di: Optional[np.ndarray] = None,
-    dj: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    di: np.ndarray | None = None,
+    dj: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Meteorological speed / direction → O/X grid UU/VV.
 
     Pass pre-sampled ``di``/``dj`` to avoid re-locate on compact samples.
@@ -292,7 +285,7 @@ def o_wd2uv(
 
             if _mojo.available() and hasattr(_mojo, "o_wd2uv_compact"):
                 return _mojo.o_wd2uv_compact(spd, direction, lon, lat, di, dj)
-        except Exception:  # noqa: BLE001 — NumPy fallback
+        except Exception:
             pass
     ue, vn = _labg_wd2uv(spd, direction)
     xyz = _uv_to_xyz(ue, vn, lon, lat)

@@ -1,0 +1,53 @@
+# Example declarative matrix for `aether-weights build`.
+# Copy to a site-local path (never commit operational paths or secrets).
+
+methods:
+  - bilinear
+  - nearest
+
+extrap: undef
+far_gate: true
+uv_angles: false
+
+# Reusable target presets (built-in names or inline specs).
+targets:
+  latlon_0.25:
+    type: preset
+    name: latlon_0.25
+  latlon_0.10:
+    type: preset
+    name: latlon_0.10
+  polar_stereo_n_50km:
+    type: preset
+    name: polar_stereo_n_50km
+
+# Named source grids (resolved via ops_catalog, FST, NetCDF, Zarr, or preset).
+sources:
+  gdps_u:
+    type: ops_catalog
+    grtyp: U
+    nomvar: TT
+  rdps_e:
+    type: ops_catalog
+    grtyp: E
+    nomvar: TT
+  hrdps_z:
+    type: ops_catalog
+    grtyp: Z
+    nomvar: TT
+
+# Optional explicit pair overrides (if omitted, builds sources x targets).
+pairs:
+  - src: gdps_u
+    dst: latlon_0.25
+    methods: [bilinear, nearest]
+  - src: rdps_e
+    dst: latlon_0.25
+    methods: [bilinear, nearest]
+    uv_angles: true
+  - src: hrdps_z
+    dst: latlon_0.10
+    methods: [bilinear, nearest]
+  - src: gdps_u
+    dst: hrdps_z
+    methods: [nearest]

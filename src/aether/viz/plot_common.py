@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple, Union
+from typing import Union
 
 import numpy as np
 import xarray as xr
@@ -21,11 +21,11 @@ def _as_2d_field(field: Union[xr.DataArray, np.ndarray]) -> np.ndarray:
 
 
 def _lonlat_from_field_or_grid(
-    field: Optional[Union[xr.DataArray, np.ndarray]],
-    grid: Optional[Grid],
-    lon: Optional[np.ndarray] = None,
-    lat: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    field: Union[xr.DataArray, np.ndarray] | None,
+    grid: Grid | None,
+    lon: np.ndarray | None = None,
+    lat: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     if lon is None and isinstance(field, xr.DataArray):
         if "lon" in field.coords:
             lon = np.asarray(field["lon"].values)

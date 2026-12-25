@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 from pathlib import Path
 
 import numpy as np
@@ -10,10 +9,12 @@ import pytest
 
 from aether.grid import Grid
 from aether.rpn_grids import wrap_longitude
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
 
 pytestmark = pytest.mark.rmn_grid
 
-CI = Path((site_get('georef_ci_grids') or ".cmc-no-site-root"))
+CI = Path(site_get("georef_ci_grids") or ".cmc-no-site-root")
 
 
 def _ci(name: str) -> Path:
@@ -95,9 +96,7 @@ def test_georef_getll_synth_b():
     ni, nj = 24, 13
     base = Path(tempfile.mkdtemp(prefix="aether_b_getll_"))
     src = write_grid_fst(base / "b.fst", grtyp="B", ni=ni, nj=nj)
-    refin, _refout, _rec, _grid, _fin, _fgrid = open_georef_pair(
-        src, src, src_prefer_grid=True
-    )
+    refin, _refout, _rec, _grid, _fin, _fgrid = open_georef_pair(src, src, src_prefer_grid=True)
     lat, lon = refin.getll()
     lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
     lat = np.asarray(lat, dtype=np.float64)
@@ -234,9 +233,7 @@ def test_gdll_ci_u_matches_georef_getll():
                 break
         if rec is None:
             pytest.skip("U.fstd has no data record")
-        ref = georef.GeoRef(
-            rec.ni, rec.nj, rec.grtyp, rec.ig1, rec.ig2, rec.ig3, rec.ig4, fin
-        )
+        ref = georef.GeoRef(rec.ni, rec.nj, rec.grtyp, rec.ig1, rec.ig2, rec.ig3, rec.ig4, fin)
         lat, lon = ref.getll()
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)

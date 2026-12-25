@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Iterator, Optional, Tuple
 
 import numpy as np
 import xarray as xr
@@ -22,9 +22,7 @@ from aether.errors import GridError
 from aether.rpn_grids import wrap_longitude
 
 # Override for ``kd_far_gate()`` (Regridder / build_weights ``far_gate=``).
-_KD_FAR_GATE_OVERRIDE: ContextVar[Optional[bool]] = ContextVar(
-    "aether_kd_far_gate_override", default=None
-)
+_KD_FAR_GATE_OVERRIDE: ContextVar[bool | None] = ContextVar("aether_kd_far_gate_override", default=None)
 
 
 def lon_seam_repeated(lon: np.ndarray) -> bool:
@@ -32,9 +30,7 @@ def lon_seam_repeated(lon: np.ndarray) -> bool:
     lon_a = np.asarray(lon, dtype=np.float64)
     if lon_a.ndim != 2 or lon_a.shape[1] < 2:
         return False
-    dlon = abs(
-        ((float(lon_a[0, -1]) - float(lon_a[0, 0]) + 180.0) % 360.0) - 180.0
-    )
+    dlon = abs(((float(lon_a[0, -1]) - float(lon_a[0, 0]) + 180.0) % 360.0) - 180.0)
     return dlon < 1.0e-4
 
 
@@ -97,8 +93,8 @@ def _as_f64_contig(values: np.ndarray) -> np.ndarray:
 def _pick_coord(
     ds: xr.Dataset,
     *,
-    name: Optional[str],
-    aliases: Tuple[str, ...],
+    name: str | None,
+    aliases: tuple[str, ...],
     cf_key: str,
 ) -> np.ndarray:
     """Resolve a lon/lat array from an explicit name, common aliases, or CF."""
@@ -118,9 +114,9 @@ def _pick_coord(
 def extract_lon_lat(
     ds: xr.Dataset,
     *,
-    lon_name: Optional[str] = None,
-    lat_name: Optional[str] = None,
-) -> Tuple[np.ndarray, np.ndarray, Optional[np.ndarray], Optional[np.ndarray]]:
+    lon_name: str | None = None,
+    lat_name: str | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]:
     lon = _pick_coord(ds, name=lon_name, aliases=_LON_ALIASES, cf_key="longitude")
     lat = _pick_coord(ds, name=lat_name, aliases=_LAT_ALIASES, cf_key="latitude")
 
@@ -210,7 +206,7 @@ def rectilinear_ll_to_xy(
     y_axis: np.ndarray,
     *,
     periodic: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Map lon/lat → fractional indices on rectilinear axes.
 
     Lon axes may be stored as ``0…360`` (CMC rlon) while queries use
@@ -288,9 +284,7 @@ def _lonlat_to_xyz(lo: np.ndarray, la: np.ndarray) -> np.ndarray:
     return np.column_stack([cl * np.cos(lo_r), cl * np.sin(lo_r), np.sin(la_r)])
 
 
-def build_curvilinear_kdtree(
-    lon_grid: np.ndarray, lat_grid: np.ndarray
-):
+def build_curvilinear_kdtree(lon_grid: np.ndarray, lat_grid: np.ndarray):
     """Build a unit-sphere ``cKDTree`` for curvilinear nearest ``ll_to_xy``."""
     from scipy.spatial import cKDTree
 
@@ -306,10 +300,10 @@ def curvilinear_nearest_xy(
     lon: np.ndarray,
     lat: np.ndarray,
     *,
-    far_gate: Optional[bool] = None,
+    far_gate: bool | None = None,
     tree=None,
-    gxyz: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    gxyz: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Nearest grid index; far queries return NaN when the far-gate is on.
 
     With ``far_gate`` True (default via :func:`kd_far_gate`), queries farther
@@ -328,9 +322,7 @@ def curvilinear_nearest_xy(
         tree, gxyz = build_curvilinear_kdtree(lon_grid, lat_grid)
     n_src = int(gxyz.shape[0])
     k = min(int(KD_TIE_K), n_src)
-    dist, idx = tree.query(
-        _lonlat_to_xyz(lon.ravel(), lat.ravel()), k=k, workers=kd_workers()
-    )
+    dist, idx = tree.query(_lonlat_to_xyz(lon.ravel(), lat.ravel()), k=k, workers=kd_workers())
     # SciPy returns 1-D arrays when k==1; normalize to (n_q, k).
     if k == 1:
         dist = np.asarray(dist, dtype=np.float64).reshape(-1, 1)
@@ -376,11 +368,7 @@ def curvilinear_nearest_xy(
             ]
         )
         spacing = spacing[np.isfinite(spacing) & (spacing > 0)]
-        max_d = (
-            float(np.nanpercentile(spacing, KD_FAR_PERCENTILE) * KD_FAR_SPACING_FACTOR)
-            if spacing.size
-            else 0.0
-        )
+        max_d = float(np.nanpercentile(spacing, KD_FAR_PERCENTILE) * KD_FAR_SPACING_FACTOR) if spacing.size else 0.0
         if max_d > 0.0:
             # Use true nearest distance (column 0) for the far-gate.
             far = d_min > max_d
@@ -435,7 +423,7 @@ _POS_Y_ALIASES = ("^^", "ay", "tac")
 
 def extract_fst_positional_axes(
     ds: xr.Dataset,
-) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+) -> tuple[np.ndarray | None, np.ndarray | None]:
     """Pull FST ``>>``/``^^`` (or ``ax``/``ay``) axes when CF lon/lat are absent.
 
     boreal-io may leave positional records as data_vars without attaching CF
@@ -462,8 +450,8 @@ def extract_fst_positional_axes(
 
 
 def extract_fst_axis_e_ig(
-    ds: "xr.Dataset",
-) -> Optional[Tuple[int, int, int, int]]:
+    ds: xr.Dataset,
+) -> tuple[int, int, int, int] | None:
     """E-grid ig1..ig4 from positional ``>>``/``^^`` tip-tac records.
 
     Spooki Z fields link to ``>>``/``^^`` via tip-tac ``ig1``/``ig2``. The axis

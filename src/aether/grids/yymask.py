@@ -10,8 +10,6 @@ core edge and would mark the MaskYY outside as yin (#22).
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.errors import GridError
@@ -22,9 +20,7 @@ _AX0, _AX1 = 45.0, 315.0
 _AY0, _AY1 = -45.0, 45.0
 
 
-def maskyy_define_window(
-    ax: np.ndarray, ay: np.ndarray
-) -> Optional[Tuple[int, int, int, int]]:
+def maskyy_define_window(ax: np.ndarray, ay: np.ndarray) -> tuple[int, int, int, int] | None:
     """Return ``(i0, i1, j0, j1)`` inclusive indices of the yin MaskYY core.
 
     Axes are wrapped to ``[0, 360)`` for AX before the window test (CMC stores

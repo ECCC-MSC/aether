@@ -13,6 +13,7 @@ from aether.grid import Grid
 
 pytestmark = pytest.mark.h0
 
+
 def _regional_l(nlon=21, nlat=11):
     lon = np.linspace(-40, 40, nlon)
     lat = np.linspace(-20, 20, nlat)
@@ -53,9 +54,7 @@ def test_conservative_identity_ab(grtyp):
         out = apply_weights(field, w, out_shape=src.shape, extrap_value=np.nan)
         both = np.isfinite(out) & np.isfinite(field)
         assert both.mean() >= 0.90, f"{grtyp}/{method} finite frac={both.mean():.3f}"
-        np.testing.assert_allclose(
-            out[both], field[both], atol=1e-8, err_msg=f"{grtyp}/{method}"
-        )
+        np.testing.assert_allclose(out[both], field[both], atol=1e-8, err_msg=f"{grtyp}/{method}")
 
 
 def test_normalized_conservative_constant_field():
@@ -130,7 +129,7 @@ def test_proxy_methods_still_approx():
 
 def test_mojo_conservative_matches_numpy():
     from aether import _mojo
-    from aether.conservative import cell_edges_1d, build_conservative_coo
+    from aether.conservative import build_conservative_coo, cell_edges_1d
     from aether.methods import Method
 
     if not _mojo.available() or not hasattr(_mojo._load(), "build_conservative_weights"):

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from aether.site_config import join as site_join
 import os
 from pathlib import Path
-from typing import Tuple
+
+from aether.site_config import join as site_join
 
 DEFAULT_CATALOG = Path(
     os.environ.get(
@@ -27,7 +27,7 @@ DEFAULT_OUT_SUITES = Path(
 )
 
 # Prefer modest grids for gallery / tests (still real ops products).
-PREFERRED_PAIRS: Tuple[Tuple[str, str, str], ...] = (
+PREFERRED_PAIRS: tuple[tuple[str, str, str], ...] = (
     # (role, product_key, nomvar)
     ("U", "gewps_20260317_forecast_gridpt_prog_wave", "WH"),
     ("Z", "gewps_20260317_forecast_gridpt_usr_prog_wave", "WH"),

@@ -38,9 +38,7 @@ def _import_aether_kernels() -> Any:
     local_so = _SRC_DIR / "aether_kernels.so"
     if local_so.is_file():
         try:
-            spec = importlib.util.spec_from_file_location(
-                "aether_kernels", local_so
-            )
+            spec = importlib.util.spec_from_file_location("aether_kernels", local_so)
             if spec is not None and spec.loader is not None:
                 mod = importlib.util.module_from_spec(spec)
                 sys.modules["aether_kernels"] = mod

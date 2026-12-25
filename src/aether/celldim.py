@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from aether.errors import MethodError
 
 _NO_CONSERVATIVE_DEST = frozenset({"M", "U", "Y"})
@@ -11,7 +9,7 @@ _NO_CONSERVATIVE_DEST = frozenset({"M", "U", "Y"})
 
 def method_for_celldim(
     celldim: int,
-    dst: Optional[object] = None,
+    dst: object | None = None,
 ) -> str:
     """Map GenPhysX ``-celldim`` to an aether ``Regridder`` method.
 

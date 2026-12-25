@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from collections.abc import Sequence
+from typing import Any, Union
 
 import numpy as np
 import xarray as xr
@@ -10,14 +11,18 @@ import xarray as xr
 from aether.errors import MethodError
 from aether.vertical._axis import (
     Axis,
+    _ptop_from_dataset,
     find_vertical_dim,
     ptop_pa_from_value,
-    _ptop_from_dataset,
 )
 from aether.vertical._levels_ns import levels as levels_ns
 from aether.vertical._normalize import (
     normalize_vertical_extrap as normalize_extrap,
+)
+from aether.vertical._normalize import (
     normalize_vertical_method as normalize_method,
+)
+from aether.vertical._normalize import (
     to_zref_extrap,
     to_zref_method,
 )
@@ -26,13 +31,11 @@ _SPATIAL_PAIRS = (("y", "x"), ("rlat", "rlon"), ("lat", "lon"))
 _HEIGHT_KINDS = ("height_asl", "height_agl")
 # Visint lnP family (pressure / hybrid / sigma / eta vcodes).
 _PRESSURE_FAMILY = ("pressure", "hybrid", "sigma", "eta")
-_DAM_UNITS = frozenset(
-    {"dam", "decametre", "decameters", "decametres", "decameter"}
-)
+_DAM_UNITS = frozenset({"dam", "decametre", "decameters", "decametres", "decameter"})
 _METRE_UNITS = frozenset({"m", "metre", "metres", "meter", "meters"})
 
 
-def _spatial_dims(da: xr.DataArray) -> List[str]:
+def _spatial_dims(da: xr.DataArray) -> list[str]:
     for pair in _SPATIAL_PAIRS:
         if all(p in da.dims for p in pair):
             return list(pair)
@@ -51,9 +54,7 @@ def _coerce_src_axis(src: Union[Axis, Sequence[float], np.ndarray]) -> Axis:
     return levels_ns.pressure_hpa(src)
 
 
-def _pair_guides(
-    above: Optional[float], below: Optional[float]
-) -> Tuple[float, float]:
+def _pair_guides(above: float | None, below: float | None) -> tuple[float, float]:
     if above is None and below is None:
         nan = float("nan")
         return nan, nan
@@ -68,7 +69,7 @@ def _pair_guides(
 
 def _to_metres(
     arr: np.ndarray,
-    units: Optional[str],
+    units: str | None,
     dest_m: np.ndarray,
 ) -> np.ndarray:
     """Convert GZ / height values to metres.
@@ -99,29 +100,25 @@ def _to_metres(
     return out
 
 
-def _default_gz_units(da: Optional[xr.DataArray], units: Optional[str]) -> Optional[str]:
+def _default_gz_units(da: xr.DataArray | None, units: str | None) -> str | None:
     """RPN GZ without units is dam (open_fst often omits ``units``)."""
     if units is not None and str(units).strip():
         return units
     if da is None:
         return "dam"
-    nom = str(
-        da.attrs.get("fst_nomvar") or da.attrs.get("nomvar") or da.name or ""
-    ).strip().upper()
+    nom = str(da.attrs.get("fst_nomvar") or da.attrs.get("nomvar") or da.name or "").strip().upper()
     if nom == "GZ" or nom.startswith("GZ"):
         return "dam"
     return units
 
 
-def _as_da_or_array(raw: Any) -> Tuple[np.ndarray, Optional[str]]:
+def _as_da_or_array(raw: Any) -> tuple[np.ndarray, str | None]:
     if isinstance(raw, xr.DataArray):
         return np.asarray(raw.values), raw.attrs.get("units")
     return np.asarray(raw), None
 
 
-def _lookup_named(
-    context: Union[xr.Dataset, xr.DataArray], name: str
-) -> Optional[xr.DataArray]:
+def _lookup_named(context: Union[xr.Dataset, xr.DataArray], name: str) -> xr.DataArray | None:
     if not isinstance(context, xr.Dataset):
         return None
     if name in context:
@@ -169,18 +166,18 @@ def _reshape_lev_yx(
 def _resolve_gz_cube(
     *,
     surface: Any,
-    companions: Dict[str, Any],
+    companions: dict[str, Any],
     context: Union[xr.Dataset, xr.DataArray],
     n_src: int,
     n_leading: int,
     ny: int,
     nx: int,
     dest_m: np.ndarray,
-) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+) -> tuple[np.ndarray, np.ndarray | None]:
     """Return ``(gz_m (n_ij, n_src), gz_sfc_m or None)`` in metres."""
     raw = None
     units = None
-    gz_da: Optional[xr.DataArray] = None
+    gz_da: xr.DataArray | None = None
     if companions.get("gz") is not None:
         raw, units = _as_da_or_array(companions["gz"])
         if isinstance(companions["gz"], xr.DataArray):
@@ -208,9 +205,7 @@ def _resolve_gz_cube(
         )
     units = _default_gz_units(gz_da, units)
     gz = _to_metres(raw, units, dest_m)
-    cube = _reshape_lev_yx(
-        gz, n_src=n_src, n_leading=n_leading, ny=ny, nx=nx
-    )
+    cube = _reshape_lev_yx(gz, n_src=n_src, n_leading=n_leading, ny=ny, nx=nx)
 
     sfc = None
     sfc_units = units
@@ -219,7 +214,7 @@ def _resolve_gz_cube(
         if isinstance(companions["gz_sfc"], xr.DataArray):
             sfc_units = companions["gz_sfc"].attrs.get("units")
     n_ij = n_leading * ny * nx
-    sfc_m: Optional[np.ndarray] = None
+    sfc_m: np.ndarray | None = None
     if sfc is not None:
         sfc_m = _to_metres(sfc, sfc_units, dest_m).reshape(-1)
         if sfc_m.size == 1:
@@ -234,7 +229,7 @@ def _resolve_gz_cube(
     return cube, sfc_m
 
 
-def _p0_to_mb(p0: np.ndarray, units: Optional[str] = None) -> np.ndarray:
+def _p0_to_mb(p0: np.ndarray, units: str | None = None) -> np.ndarray:
     arr = np.ascontiguousarray(np.asarray(p0, dtype=np.float64).reshape(-1))
     if arr.size < 1:
         raise ValueError("P0 must be non-empty")
@@ -252,12 +247,12 @@ def _p0_to_mb(p0: np.ndarray, units: Optional[str] = None) -> np.ndarray:
 def _resolve_p0_mb(
     *,
     surface: Any,
-    companions: Optional[Dict[str, Any]],
+    companions: dict[str, Any] | None,
     context: Union[xr.Dataset, xr.DataArray],
     n_ij: int,
     ny: int,
     nx: int,
-    leading_shape: Tuple[int, ...],
+    leading_shape: tuple[int, ...],
 ) -> np.ndarray:
     raw = None
     units = None
@@ -274,15 +269,12 @@ def _resolve_p0_mb(
                     break
         if raw is None:
             raise MethodError(
-                "pressure↔hybrid/sigma remapping needs surface pressure; "
-                "pass surface='P0' or companions={'p0': ...}"
+                "pressure↔hybrid/sigma remapping needs surface pressure; pass surface='P0' or companions={'p0': ...}"
             )
 
     if isinstance(raw, str):
         if not isinstance(context, xr.Dataset):
-            raise MethodError(
-                f"surface={raw!r} requires a Dataset apply (or pass a DataArray P0)"
-            )
+            raise MethodError(f"surface={raw!r} requires a Dataset apply (or pass a DataArray P0)")
         if raw not in context:
             raise MethodError(f"surface pressure variable {raw!r} not in Dataset")
         da = context[raw]
@@ -309,21 +301,20 @@ def _resolve_p0_mb(
     except Exception:
         pass
     raise MethodError(
-        f"P0 size {flat.size} incompatible with n_ij={n_ij} "
-        f"(expected 1, n_ij, or leading×ny×nx)",
+        f"P0 size {flat.size} incompatible with n_ij={n_ij} (expected 1, n_ij, or leading×ny×nx)",
         shape=vals.shape,
     )
 
 
 def _resolve_optional_p0_ls_mb(
     *,
-    companions: Optional[Dict[str, Any]],
+    companions: dict[str, Any] | None,
     context: Union[xr.Dataset, xr.DataArray],
     n_ij: int,
     ny: int,
     nx: int,
-    leading_shape: Tuple[int, ...],
-) -> Optional[np.ndarray]:
+    leading_shape: tuple[int, ...],
+) -> np.ndarray | None:
     """SLEVE LS surface pressure from ``companions['p0_ls']`` / ``P0LS``; else None."""
     raw = None
     if companions and companions.get("p0_ls") is not None:
@@ -348,9 +339,9 @@ def _resolve_optional_p0_ls_mb(
 
 def _resolve_ptop_pa(
     *,
-    companions: Optional[Dict[str, Any]],
+    companions: dict[str, Any] | None,
     context: Union[xr.Dataset, xr.DataArray],
-) -> Optional[float]:
+) -> float | None:
     """ETA top pressure (Pa) from companions / Dataset ``PT`` (vgrid ``ptop_8``)."""
     if companions:
         for key in ("ptop", "pt", "PT", "ptop_pa", "ptop_hpa"):
@@ -375,7 +366,7 @@ def _resolve_ptop_pa(
     return None
 
 
-def _upgrade_sigma_to_eta(axis: Axis, ptop_pa: Optional[float]) -> Axis:
+def _upgrade_sigma_to_eta(axis: Axis, ptop_pa: float | None) -> Axis:
     """boreal-io ``SIGMA_1001`` + Spooki ``PT`` → vgrid ETA 1002."""
     if ptop_pa is None or axis.kind != "sigma":
         return axis
@@ -392,13 +383,13 @@ class VerticalRemapper:
         method: str = "linear",
         extrap: str = "clamp",
         surface: Any = None,
-        companions: Optional[Dict[str, Any]] = None,
-        vertical_dim: Optional[str] = None,
-        extrap_value_above: Optional[float] = None,
-        extrap_value_below: Optional[float] = None,
+        companions: dict[str, Any] | None = None,
+        vertical_dim: str | None = None,
+        extrap_value_above: float | None = None,
+        extrap_value_below: float | None = None,
     ) -> None:
         if len(axes) == 1:
-            self._src: Optional[Axis] = None
+            self._src: Axis | None = None
             self._dst = _coerce_dst_axis(axes[0])
         elif len(axes) == 2:
             self._src = _coerce_src_axis(axes[0])
@@ -413,17 +404,13 @@ class VerticalRemapper:
         self.surface = surface
         self.companions = dict(companions) if companions else {}
         self.vertical_dim = vertical_dim
-        self.extrap_value_above, self.extrap_value_below = _pair_guides(
-            extrap_value_above, extrap_value_below
-        )
-        self._cache: Dict[Tuple[Any, ...], Any] = {}
+        self.extrap_value_above, self.extrap_value_below = _pair_guides(extrap_value_above, extrap_value_below)
+        self._cache: dict[tuple[Any, ...], Any] = {}
 
         if self._src is not None and self._src.requires_surface_pressure:
             if self._dst.kind in _PRESSURE_FAMILY:
                 if self.surface is None and "p0" not in self.companions:
-                    raise MethodError(
-                        "hybrid/sigma source requires surface='P0' or companions={'p0': ...}"
-                    )
+                    raise MethodError("hybrid/sigma source requires surface='P0' or companions={'p0': ...}")
             elif self._dst.kind not in _HEIGHT_KINDS:
                 raise MethodError(
                     f"Tier-1/2 only supports hybrid/sigma → pressure-family or height "
@@ -436,7 +423,7 @@ class VerticalRemapper:
         indata: Union[xr.Dataset, xr.DataArray],
         *,
         keep_attrs: bool = True,
-        variables: Optional[Sequence[str]] = None,
+        variables: Sequence[str] | None = None,
     ) -> Union[xr.Dataset, xr.DataArray]:
         if isinstance(indata, xr.DataArray):
             return self._remap_da(indata, keep_attrs=keep_attrs, context=indata)
@@ -449,7 +436,7 @@ class VerticalRemapper:
         ds: xr.Dataset,
         *,
         keep_attrs: bool,
-        variables: Optional[Sequence[str]],
+        variables: Sequence[str] | None,
     ) -> xr.Dataset:
         if variables is not None:
             names = list(variables)
@@ -466,9 +453,7 @@ class VerticalRemapper:
         if not names:
             raise MethodError("no data variables with a vertical dimension to remap")
 
-        out_vars = {
-            n: self._remap_da(ds[n], keep_attrs=keep_attrs, context=ds) for n in names
-        }
+        out_vars = {n: self._remap_da(ds[n], keep_attrs=keep_attrs, context=ds) for n in names}
         # Pass through non-vertical vars unchanged
         for n, da in ds.data_vars.items():
             if n not in out_vars:
@@ -531,9 +516,14 @@ class VerticalRemapper:
             src = _upgrade_sigma_to_eta(src, ptop_pa)
         dst = _upgrade_sigma_to_eta(self._dst, ptop_pa)
 
-        if src.same_as(dst) and src.kind == dst.kind and src.kind in (
-            "pressure",
-            *_HEIGHT_KINDS,
+        if (
+            src.same_as(dst)
+            and src.kind == dst.kind
+            and src.kind
+            in (
+                "pressure",
+                *_HEIGHT_KINDS,
+            )
         ):
             out = da.transpose(*ordered) if tuple(da.dims) != ordered else da
             # Ensure dest coord name matches dst.dim_name preference
@@ -637,7 +627,7 @@ class VerticalRemapper:
             )
 
         out_dim = dst.dim_name or vdim
-        coords: Dict[str, Any] = {d: da.coords[d] for d in leading if d in da.coords}
+        coords: dict[str, Any] = {d: da.coords[d] for d in leading if d in da.coords}
         coords[out_dim] = (out_dim, self._dst_coord_values())
         for s in spatial:
             if s in da.coords:
@@ -681,9 +671,7 @@ class VerticalRemapper:
             out[vdim].attrs.setdefault("positive", "down")
         elif vdim in out.coords and dst.kind == "hybrid":
             out[vdim].attrs.setdefault("units", "1")
-            out[vdim].attrs.setdefault(
-                "standard_name", "atmosphere_hybrid_sigma_pressure_coordinate"
-            )
+            out[vdim].attrs.setdefault("standard_name", "atmosphere_hybrid_sigma_pressure_coordinate")
             out[vdim].attrs.setdefault("positive", "down")
             if dst.vcode is not None:
                 out[vdim].attrs.setdefault("fst_vcode", int(dst.vcode))
@@ -781,17 +769,11 @@ class VerticalRemapper:
 
         arr_c = np.ascontiguousarray(arr)
         n_ij = n_leading * ny * nx
-        state = np.moveaxis(arr_c.reshape(n_leading, n_src, ny, nx), 1, -1).reshape(
-            n_ij, n_src
-        )
+        state = np.moveaxis(arr_c.reshape(n_leading, n_src, ny, nx), 1, -1).reshape(n_ij, n_src)
         out_cols = zr.interp(state)
         if isinstance(out_cols, tuple):
             out_cols = out_cols[0]
-        out = (
-            np.asarray(out_cols, dtype=np.float64)
-            .reshape(n_leading, ny, nx, n_dst)
-            .transpose(0, 3, 1, 2)
-        )
+        out = np.asarray(out_cols, dtype=np.float64).reshape(n_leading, ny, nx, n_dst).transpose(0, 3, 1, 2)
         if not leading:
             out = out[0]
         return _cast_like(out, arr.dtype)
@@ -808,7 +790,7 @@ class VerticalRemapper:
         ny: int,
         nx: int,
         leading: bool,
-        p0_ls_mb: Optional[np.ndarray] = None,
+        p0_ls_mb: np.ndarray | None = None,
     ) -> np.ndarray:
         """Visint remap for hybrid/sigma ↔ pressure (and the former hybrid→pressure path)."""
         from aether.vertical._visint import VerticalInterpolator
@@ -850,9 +832,7 @@ class VerticalRemapper:
             self._cache[cache_key] = vi
 
         arr_c = np.ascontiguousarray(arr)
-        state = np.moveaxis(arr_c.reshape(n_leading, n_src, ny, nx), 1, -1).reshape(
-            n_ij, n_src
-        )
+        state = np.moveaxis(arr_c.reshape(n_leading, n_src, ny, nx), 1, -1).reshape(n_ij, n_src)
         # FIXED / LAPSERATE guides (Spooki --valueAbove/--valueBelow); default 0
         # in visint would zero-fill extrapolated levels (boreal-postproc IV/41).
         out_cols = vi.visint(
@@ -862,11 +842,7 @@ class VerticalRemapper:
         )
         if isinstance(out_cols, tuple):
             out_cols = out_cols[0]
-        out = (
-            np.asarray(out_cols, dtype=np.float64)
-            .reshape(n_leading, ny, nx, n_dst)
-            .transpose(0, 3, 1, 2)
-        )
+        out = np.asarray(out_cols, dtype=np.float64).reshape(n_leading, ny, nx, n_dst).transpose(0, 3, 1, 2)
         if not leading:
             out = out[0]
         return _cast_like(out, arr.dtype)
@@ -929,9 +905,7 @@ class VerticalRemapper:
                 shape=v_src.shape,
             )
         arr_c = np.ascontiguousarray(arr)
-        state = np.moveaxis(arr_c.reshape(n_leading, n_src, ny, nx), 1, -1).reshape(
-            n_ij, n_src
-        )
+        state = np.moveaxis(arr_c.reshape(n_leading, n_src, ny, nx), 1, -1).reshape(n_ij, n_src)
         v_dst = np.broadcast_to(dest_m.reshape(1, -1), (n_ij, n_dst)).copy()
         v_src_c = np.ascontiguousarray(v_src, dtype=np.float64)
         posn = find_pos(v_src_c, v_dst)
@@ -958,15 +932,10 @@ class VerticalRemapper:
             out_cols = interp_cubic_lagrange(v_src_c, state, v_dst, posn, **kw)
         else:
             raise MethodError(
-                f"height remap method {self.method!r} not supported on Tier 1 "
-                f"(use linear or nearest)",
+                f"height remap method {self.method!r} not supported on Tier 1 (use linear or nearest)",
                 method=self.method,
             )
-        out = (
-            np.asarray(out_cols, dtype=np.float64)
-            .reshape(n_leading, ny, nx, n_dst)
-            .transpose(0, 3, 1, 2)
-        )
+        out = np.asarray(out_cols, dtype=np.float64).reshape(n_leading, ny, nx, n_dst).transpose(0, 3, 1, 2)
         if not leading:
             out = out[0]
         return _cast_like(out, arr.dtype)
@@ -986,12 +955,12 @@ def vinterp(
     method: str = "linear",
     extrap: str = "clamp",
     surface: Any = None,
-    companions: Optional[Dict[str, Any]] = None,
-    vertical_dim: Optional[str] = None,
-    variables: Optional[Sequence[str]] = None,
+    companions: dict[str, Any] | None = None,
+    vertical_dim: str | None = None,
+    variables: Sequence[str] | None = None,
     keep_attrs: bool = True,
-    extrap_value_above: Optional[float] = None,
-    extrap_value_below: Optional[float] = None,
+    extrap_value_above: float | None = None,
+    extrap_value_below: float | None = None,
 ) -> Union[xr.Dataset, xr.DataArray]:
     """Interpolate ``indata`` onto destination levels (Tier-1 one-liner)."""
     vr = VerticalRemapper(
@@ -1014,17 +983,15 @@ def to_pressure(
     method: str = "linear",
     extrap: str = "clamp",
     surface: Any = None,
-    companions: Optional[Dict[str, Any]] = None,
-    vertical_dim: Optional[str] = None,
-    variables: Optional[Sequence[str]] = None,
+    companions: dict[str, Any] | None = None,
+    vertical_dim: str | None = None,
+    variables: Sequence[str] | None = None,
     keep_attrs: bool = True,
 ) -> Union[xr.Dataset, xr.DataArray]:
     """Remap onto pressure levels (hPa array or ``Axis.pressure``)."""
     dst = levels if isinstance(levels, Axis) else levels_ns.pressure_hpa(levels)
     if dst.kind != "pressure":
-        raise MethodError(
-            f"to_pressure requires a pressure destination (got kind={dst.kind!r})"
-        )
+        raise MethodError(f"to_pressure requires a pressure destination (got kind={dst.kind!r})")
     return vinterp(
         indata,
         to=dst,

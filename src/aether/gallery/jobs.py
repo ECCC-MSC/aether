@@ -2,22 +2,24 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 
 def default_gdps_jobs(
     *,
     methods: Sequence[str] = ("nearest", "bilinear", "cubic"),
-    dest_specs: Optional[Sequence[Mapping[str, Any]]] = None,
+    dest_specs: Sequence[Mapping[str, Any]] | None = None,
     suite: str = "gdps_g1",
     var: str = "TT",
-) -> List[dict]:
+) -> list[dict]:
     """Build default GDPS → global-L triptych job list."""
     if dest_specs is None:
         dest_specs = (
             {"id": "L1deg", "dlon": 1.0, "dlat": 1.0},
             {"id": "L2deg", "dlon": 2.0, "dlat": 2.0},
         )
-    jobs: List[dict] = []
+    jobs: list[dict] = []
     for method in methods:
         for dest in dest_specs:
             did = str(dest["id"])
@@ -38,7 +40,7 @@ def default_gdps_jobs(
 def default_cross_jobs(
     *,
     methods: Sequence[str] = ("bilinear",),
-) -> List[dict]:
+) -> list[dict]:
     """Operational remaps from catalog: U↔Z, U→L, Z→L."""
     kinds = (
         ("U_to_Z", "u_to_z", "U", "Z"),
@@ -46,7 +48,7 @@ def default_cross_jobs(
         ("U_to_L", "u_to_l", "U", "L"),
         ("Z_to_L", "z_to_l", "Z", "L"),
     )
-    jobs: List[dict] = []
+    jobs: list[dict] = []
     for method in methods:
         for label, kind, src_g, dst_g in kinds:
             jobs.append(
@@ -64,7 +66,7 @@ def default_cross_jobs(
 def default_synthetic_cross_jobs(
     *,
     methods: Sequence[str] = ("bilinear", "nearest"),
-) -> List[dict]:
+) -> list[dict]:
     """Synthetic rotated E ↔ L and U ↔ L (no site7)."""
     kinds = (
         ("E_to_L", "e_to_l"),
@@ -72,7 +74,7 @@ def default_synthetic_cross_jobs(
         ("U_to_L", "u_to_l"),
         ("L_to_U", "l_to_u"),
     )
-    jobs: List[dict] = []
+    jobs: list[dict] = []
     for method in methods:
         for label, kind in kinds:
             jobs.append(
@@ -85,16 +87,17 @@ def default_synthetic_cross_jobs(
             )
     return jobs
 
+
 def default_type_matrix_jobs(
     *,
     methods: Sequence[str] = ("bilinear",),
-    type_ids: Optional[Sequence[str]] = None,
-) -> List[dict]:
+    type_ids: Sequence[str] | None = None,
+) -> list[dict]:
     """Full cross product of type reps (src != dst), bilinear by default."""
     from aether.ops_catalog import TYPE_REP_IDS
 
     ids = list(type_ids) if type_ids is not None else list(TYPE_REP_IDS)
-    jobs: List[dict] = []
+    jobs: list[dict] = []
     for method in methods:
         for src_id in ids:
             for dst_id in ids:

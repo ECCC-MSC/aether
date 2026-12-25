@@ -10,7 +10,6 @@ from __future__ import annotations
 import ctypes
 
 import numpy as np
-
 from georef.shared_lib import libgeoref
 
 

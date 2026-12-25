@@ -12,7 +12,7 @@ Scalar loop kept for debugging / parity tests.
 from __future__ import annotations
 
 import os
-from typing import List, Optional, Tuple, Union
+from typing import Union
 
 import numpy as np
 
@@ -40,9 +40,7 @@ def _validate_celldim(celldim: int) -> int:
     return dim
 
 
-def _src_sample_xy(
-    i: int, j: int, *, celldim: int
-) -> Tuple[np.ndarray, np.ndarray]:
+def _src_sample_xy(i: int, j: int, *, celldim: int) -> tuple[np.ndarray, np.ndarray]:
     """Source sample indices for GeoScan (0-based aether).
 
     celldim 1 → cell centre ``(i, j)``.
@@ -50,12 +48,8 @@ def _src_sample_xy(
     """
     if celldim == 1:
         return np.asarray([float(i)]), np.asarray([float(j)])
-    xs = np.asarray(
-        [i - 0.5, i + 0.5, i - 0.5, i + 0.5], dtype=np.float64
-    )
-    ys = np.asarray(
-        [j - 0.5, j - 0.5, j + 0.5, j + 0.5], dtype=np.float64
-    )
+    xs = np.asarray([i - 0.5, i + 0.5, i - 0.5, i + 0.5], dtype=np.float64)
+    ys = np.asarray([j - 0.5, j - 0.5, j + 0.5, j + 0.5], dtype=np.float64)
     return xs, ys
 
 
@@ -64,7 +58,7 @@ def _dest_aabb(
     dj: np.ndarray,
     *,
     celldim: int,
-) -> Optional[Tuple[int, int, int, int]]:
+) -> tuple[int, int, int, int] | None:
     """ROUND dest AABB from projected sample indices; None if all non-finite."""
     di = np.asarray(di, dtype=np.float64).ravel()
     dj = np.asarray(dj, dtype=np.float64).ravel()
@@ -96,7 +90,7 @@ def _iter_dest_cells(
     nx: int,
     ny: int,
     wrap: bool,
-) -> List[Tuple[int, int]]:
+) -> list[tuple[int, int]]:
     """Clamp / wrap dest AABB → list of ``(i, j)`` cells (Def.c ~2178–2202)."""
     if di0 >= nx or dj0 >= ny or di1 < 0 or dj1 < 0:
         return []
@@ -117,7 +111,7 @@ def _iter_dest_cells(
     if wrap and di0 < n2 and di1 > n2 and (di1 - di0) > n2:
         di0, di1 = di1, di0 + nx
 
-    out: List[Tuple[int, int]] = []
+    out: list[tuple[int, int]] = []
     for jd in range(dj0, dj1 + 1):
         for id_ in range(di0, di1 + 1):
             ii = id_ - nx if id_ >= nx else id_
@@ -137,14 +131,14 @@ def _wet_u8(
     n: int,
     ny_s: int,
     nx_s: int,
-    src_valid: Optional[np.ndarray],
+    src_valid: np.ndarray | None,
 ) -> np.ndarray:
     if src_valid is None:
         return np.ones(n, dtype=np.uint8)
     return np.asarray(src_valid, dtype=np.uint8).reshape(ny_s, nx_s).ravel()
 
 
-def _project_centres(src: Grid, dst: Grid) -> Tuple[np.ndarray, np.ndarray]:
+def _project_centres(src: Grid, dst: Grid) -> tuple[np.ndarray, np.ndarray]:
     ny_s, nx_s = int(src.ny), int(src.nx)
     ii, jj = np.meshgrid(
         np.arange(nx_s, dtype=np.float64),
@@ -155,9 +149,7 @@ def _project_centres(src: Grid, dst: Grid) -> Tuple[np.ndarray, np.ndarray]:
     return dst.ll_to_xy(lon, lat)
 
 
-def _project_corner_aabb(
-    src: Grid, dst: Grid
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def _project_corner_aabb(src: Grid, dst: Grid) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Per-source ROUND AABB ``(di0, dj0, di1, dj1)`` from four corners."""
     ny_s, nx_s = int(src.ny), int(src.nx)
     ii, jj = np.meshgrid(
@@ -216,19 +208,19 @@ def source_dest_pairs(
     dst: Grid,
     *,
     celldim: int = 1,
-    src_valid: Optional[np.ndarray] = None,
-) -> List[Tuple[int, int]]:
+    src_valid: np.ndarray | None = None,
+) -> list[tuple[int, int]]:
     """Return ``(dst_flat, src_flat)`` scatter pairs (equal count weights)."""
     celldim = _validate_celldim(celldim)
     ny_s, nx_s = int(src.ny), int(src.nx)
     ny_d, nx_d = int(dst.ny), int(dst.nx)
     wrap = bool(dst.lon_periodic())
 
-    wet: Optional[np.ndarray] = None
+    wet: np.ndarray | None = None
     if src_valid is not None:
         wet = np.asarray(src_valid, dtype=np.bool_).reshape(ny_s, nx_s)
 
-    pairs: List[Tuple[int, int]] = []
+    pairs: list[tuple[int, int]] = []
     for js in range(ny_s):
         for is_ in range(nx_s):
             if wet is not None and not wet[js, is_]:
@@ -240,9 +232,7 @@ def source_dest_pairs(
             if box is None:
                 continue
             di0, dj0, di1, dj1 = box
-            cells = _iter_dest_cells(
-                di0, dj0, di1, dj1, nx=nx_d, ny=ny_d, wrap=wrap
-            )
+            cells = _iter_dest_cells(di0, dj0, di1, dj1, nx=nx_d, ny=ny_d, wrap=wrap)
             src_flat = js * nx_s + is_
             for ii, jj in cells:
                 pairs.append((jj * nx_d + ii, src_flat))
@@ -254,8 +244,8 @@ def build_spi_average_coo(
     dst: Grid,
     *,
     celldim: int = 1,
-    src_valid: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    src_valid: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Equal-count COO for one source grid (row-normalized)."""
     pairs = source_dest_pairs(src, dst, celldim=celldim, src_valid=src_valid)
     n_dst = int(dst.size)
@@ -263,9 +253,9 @@ def build_spi_average_coo(
     for dst_flat, _ in pairs:
         counts[dst_flat] += 1
 
-    rows: List[int] = []
-    cols: List[int] = []
-    wts: List[float] = []
+    rows: list[int] = []
+    cols: list[int] = []
+    wts: list[float] = []
     for dst_flat, src_flat in pairs:
         c = counts[dst_flat]
         if c <= 0:
@@ -281,9 +271,7 @@ def build_spi_average_coo(
     )
 
 
-def _zero_nodata_at(
-    buffer: np.ndarray, idx: np.ndarray, nodata: float
-) -> None:
+def _zero_nodata_at(buffer: np.ndarray, idx: np.ndarray, nodata: float) -> None:
     """Set nodata slots at ``idx`` to 0 before ``add.at``."""
     if idx.size == 0:
         return
@@ -306,7 +294,7 @@ def _scatter_accumulate_numpy(
     *,
     celldim: int,
     nodata: float,
-    src_valid: Optional[np.ndarray],
+    src_valid: np.ndarray | None,
 ) -> None:
     """Vectorized NumPy scatter (batch project + ``np.add.at`` / AABB paint)."""
     ny_s, nx_s = int(src.ny), int(src.nx)
@@ -323,15 +311,7 @@ def _scatter_accumulate_numpy(
         dj = np.asarray(dj, dtype=np.float64).ravel()
         ii = spi_round_arr(di)
         jj = spi_round_arr(dj)
-        ok = (
-            use
-            & np.isfinite(di)
-            & np.isfinite(dj)
-            & (ii >= 0)
-            & (ii < nx_d)
-            & (jj >= 0)
-            & (jj < ny_d)
-        )
+        ok = use & np.isfinite(di) & np.isfinite(dj) & (ii >= 0) & (ii < nx_d) & (jj >= 0) & (jj < ny_d)
         if not np.any(ok):
             return
         idx = (jj[ok] * nx_d + ii[ok]).astype(np.int64)
@@ -373,16 +353,14 @@ def _scatter_accumulate_mojo(
     *,
     celldim: int,
     nodata: float,
-    src_valid: Optional[np.ndarray],
+    src_valid: np.ndarray | None,
 ) -> None:
     from aether import _mojo
 
     ny_s, nx_s = int(src.ny), int(src.nx)
     nx_d, ny_d = int(dst.nx), int(dst.ny)
     wrap = bool(dst.lon_periodic())
-    fld = np.ascontiguousarray(
-        np.asarray(field, dtype=np.float64).reshape(ny_s, nx_s).ravel().copy()
-    )
+    fld = np.ascontiguousarray(np.asarray(field, dtype=np.float64).reshape(ny_s, nx_s).ravel().copy())
     wet = _wet_u8(int(fld.size), ny_s, nx_s, src_valid).astype(bool)
     # Encode wet=0 as nodata so the Mojo kernel stays arity-friendly.
     fld[~wet] = nodata
@@ -428,7 +406,7 @@ def scatter_accumulate_scalar(
     *,
     celldim: int = 1,
     nodata: float = np.nan,
-    src_valid: Optional[np.ndarray] = None,
+    src_valid: np.ndarray | None = None,
 ) -> None:
     """Pure-Python per-pixel scatter (reference / debug)."""
     celldim = _validate_celldim(celldim)
@@ -440,7 +418,7 @@ def scatter_accumulate_scalar(
     buf = buffer.reshape(ny_d, nx_d)
     acc = accum.reshape(ny_d, nx_d)
 
-    wet: Optional[np.ndarray] = None
+    wet: np.ndarray | None = None
     if src_valid is not None:
         wet = np.asarray(src_valid, dtype=np.bool_).reshape(ny_s, nx_s)
 
@@ -465,9 +443,7 @@ def scatter_accumulate_scalar(
             if box is None:
                 continue
             di0, dj0, di1, dj1 = box
-            for ii, jj in _iter_dest_cells(
-                di0, dj0, di1, dj1, nx=nx_d, ny=ny_d, wrap=wrap
-            ):
+            for ii, jj in _iter_dest_cells(di0, dj0, di1, dj1, nx=nx_d, ny=ny_d, wrap=wrap):
                 cur = float(buf[jj, ii])
                 if _is_nodata(cur):
                     buf[jj, ii] = 0.0
@@ -484,7 +460,7 @@ def scatter_accumulate(
     *,
     celldim: int = 1,
     nodata: float = np.nan,
-    src_valid: Optional[np.ndarray] = None,
+    src_valid: np.ndarray | None = None,
 ) -> None:
     """In-place SPI AVERAGE scatter (``Final=False``)."""
     celldim = _validate_celldim(celldim)
@@ -505,9 +481,7 @@ def scatter_accumulate(
         try:
             from aether import _mojo
 
-            if _mojo.available() and getattr(
-                _mojo, "spi_scatter_celldim1", None
-            ) is not None:
+            if _mojo.available() and getattr(_mojo, "spi_scatter_celldim1", None) is not None:
                 _scatter_accumulate_mojo(
                     buffer,
                     accum,
@@ -520,9 +494,7 @@ def scatter_accumulate(
                 )
                 return
             if choice == "mojo":
-                raise MethodError(
-                    "AETHER_SPI_AVERAGE_BACKEND=mojo but Mojo scatter unavailable"
-                )
+                raise MethodError("AETHER_SPI_AVERAGE_BACKEND=mojo but Mojo scatter unavailable")
         except MethodError:
             raise
         except Exception:
@@ -579,10 +551,10 @@ class SpiAverageAccumulator:
     def accumulate(
         self,
         src: Union[Grid, np.ndarray],
-        field: Optional[np.ndarray] = None,
+        field: np.ndarray | None = None,
         *,
-        src_valid: Optional[np.ndarray] = None,
-    ) -> "SpiAverageAccumulator":
+        src_valid: np.ndarray | None = None,
+    ) -> SpiAverageAccumulator:
         """Scatter one source tile into Buffer/Accum (``Final=False``)."""
         if self._finalized:
             raise MethodError("SpiAverageAccumulator already finalized")

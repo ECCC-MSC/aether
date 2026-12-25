@@ -20,16 +20,12 @@ pytestmark = pytest.mark.h0
 
 
 def test_parse_wgt_filename_yy_and_orca():
-    yy = parse_wgt_filename(
-        "wgt_U_39172_97738_1_0_1249_834_O_1001_1002_1003_0_4322_3606_1_1"
-    )
+    yy = parse_wgt_filename("wgt_U_39172_97738_1_0_1249_834_O_1001_1002_1003_0_4322_3606_1_1")
     assert yy["src_ni"] == 1249 and yy["src_nj"] == 834
     assert yy["dst_ni"] == 4322 and yy["dst_nj"] == 3606
     assert yy["panel"] == 1
     assert yy.get("prefix") == "wgt"
-    orca = parse_wgt_filename(
-        "wgta_O_1001_1002_1003_0_1442_1021_O_1001_1002_1003_0_4322_3606_10081245_1_1"
-    )
+    orca = parse_wgt_filename("wgta_O_1001_1002_1003_0_1442_1021_O_1001_1002_1003_0_4322_3606_10081245_1_1")
     assert orca["src_ni"] == 1442 and orca["src_nj"] == 1021
     assert orca["dst_ni"] == 4322 and orca["dst_nj"] == 3606
     assert orca["ip1"] == 10081245
@@ -53,12 +49,8 @@ def test_cstintrp_wgt_roundtrip_apply(tmp_path: Path):
         method="mixt",
     )
     path = tmp_path / "wgt_U_0_0_0_0_4_3_O_0_0_0_0_4_3_1_1"
-    write_cstintrp_wgt(
-        path, w, src_ni=src_ni, src_nj=src_nj, dst_ni=dst_ni, dst_nj=dst_nj
-    )
-    w2 = read_cstintrp_wgt(
-        path, src_ni=src_ni, src_nj=src_nj, dst_ni=dst_ni, dst_nj=dst_nj
-    )
+    write_cstintrp_wgt(path, w, src_ni=src_ni, src_nj=src_nj, dst_ni=dst_ni, dst_nj=dst_nj)
+    w2 = read_cstintrp_wgt(path, src_ni=src_ni, src_nj=src_nj, dst_ni=dst_ni, dst_nj=dst_nj)
     lon = np.linspace(0.0, 3.0, src_ni)
     lat = np.linspace(0.0, 2.0, src_nj)
     lon2d, lat2d = np.meshgrid(lon, lat, indexing="xy")
@@ -116,9 +108,7 @@ def test_uwgdir_yy_cache_inject(tmp_path: Path):
     assert cache.ready("nearest")
     uu = np.concatenate([np.ones(yin.shape), np.zeros(yang.shape)], axis=0)
     vv = np.zeros(uu.shape)
-    uo, vo = apply_uv_interpuv_yy(
-        stacked, dst, uu, vv, method="nearest", cache=cache
-    )
+    uo, vo = apply_uv_interpuv_yy(stacked, dst, uu, vv, method="nearest", cache=cache)
     assert uo.shape == dst.shape
     assert np.isfinite(uo).any()
 

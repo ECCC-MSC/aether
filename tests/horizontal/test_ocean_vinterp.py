@@ -33,9 +33,7 @@ def test_identity_overlap_same_edges():
 def test_apply_identity_column():
     ny, nx, nz = 3, 4, 5
     z = np.linspace(0.5, 9.5, nz)
-    field = np.broadcast_to(
-        z[:, None, None], (nz, ny, nx)
-    ).copy()
+    field = np.broadcast_to(z[:, None, None], (nz, ny, nx)).copy()
     out, wet = apply_ocean_vinterp(field, z, z)
     np.testing.assert_allclose(out, field)
     assert wet.all()
@@ -59,9 +57,7 @@ def test_nsprdh_then_column_remap():
     wet = np.ones((2, 3, 3), dtype=bool)
     wet[:, 1, 1] = False
     field[:, 1, 1] = np.nan
-    out, ow = apply_ocean_vinterp(
-        field, z, z, src_wet=wet, nsprdh=1
-    )
+    out, ow = apply_ocean_vinterp(field, z, z, src_wet=wet, nsprdh=1)
     assert ow[0, 1, 1]
     np.testing.assert_allclose(out[0, 1, 1], 1.0)
 

@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 import xarray as xr
 
 from aether.errors import GridError
 from aether.grid import Grid
 
-XY_PAIRS: Tuple[Tuple[str, str], ...] = (
+XY_PAIRS: tuple[tuple[str, str], ...] = (
     ("rlon", "rlat"),
     ("x", "y"),
     ("lon", "lat"),
@@ -30,9 +28,9 @@ def grtyp(da: xr.DataArray) -> str:
 
 def horizontal_dims(
     da: xr.DataArray,
-    x_dim: Optional[str] = None,
-    y_dim: Optional[str] = None,
-) -> Tuple[str, str]:
+    x_dim: str | None = None,
+    y_dim: str | None = None,
+) -> tuple[str, str]:
     if x_dim is not None and y_dim is not None:
         if x_dim not in da.dims or y_dim not in da.dims:
             raise GridError(
@@ -43,9 +41,7 @@ def horizontal_dims(
     dims = set(da.dims)
     for xd, yd in XY_PAIRS:
         if xd in dims and yd in dims:
-            return xd if x_dim is None else str(x_dim), yd if y_dim is None else str(
-                y_dim
-            )
+            return xd if x_dim is None else str(x_dim), yd if y_dim is None else str(y_dim)
     raise GridError(
         "need horizontal dims rlon/rlat, x/y, or lon/lat",
         shape=tuple(da.dims),
@@ -79,9 +75,7 @@ def field_yx(
             "expected a 2-D field (caller must squeeze extra dims)",
             shape=tuple(squeezed.dims),
         )
-    return np.ascontiguousarray(
-        squeezed.transpose(y_dim, x_dim).values, dtype=np.float64
-    )
+    return np.ascontiguousarray(squeezed.transpose(y_dim, x_dim).values, dtype=np.float64)
 
 
 def lonlat_to_xyz(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:

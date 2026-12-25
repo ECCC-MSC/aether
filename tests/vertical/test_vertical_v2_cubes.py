@@ -5,7 +5,7 @@
     . r.load.dot main/opt/intelcomp/master/inteloneapi-compiler_2025.3.1_amd64-64
     . r.load.dot rpn/libs/20250306/rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64
     . r.load.dot rpn/libs/20250306/vgrid_6.9.6.1-inteloneapi-2025.0.4_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-vertical
 """
 
@@ -150,9 +150,7 @@ def test_v2_5100_vs_cvgd(in_log):
         ni=3,
         nj=1,
     )
-    got = levels(
-        5100, a=a, b=b, c=c, p0=p0, p0_ls=p0_ls, pref=pref, in_log=in_log
-    )
+    got = levels(5100, a=a, b=b, c=c, p0=p0, p0_ls=p0_ls, pref=pref, in_log=in_log)
     np.testing.assert_allclose(got, ref, rtol=0, atol=_ATOL)
 
 
@@ -193,9 +191,7 @@ def test_v2_21001_vs_cvgd():
     )
     zs = np.array([100.0, 150.0])
     zls = np.array([40.0, 55.0])
-    ref = rmn_levels_21001(
-        a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, ip1_list, zs, zls, ni=2, nj=1
-    )
+    ref = rmn_levels_21001(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, ip1_list, zs, zls, ni=2, nj=1)
     got = levels(21001, a=a, b=b, c=c, p0=zs, p0_ls=zls, in_log=False)
     np.testing.assert_allclose(got, ref, rtol=0, atol=_ATOL)
 

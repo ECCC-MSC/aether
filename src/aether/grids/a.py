@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -58,20 +58,16 @@ class _ABHandler(BaseGridHandler):
                     ig3=int(attrs.get("ig3") or 0),
                     ig4=int(attrs.get("ig4") or 0),
                 )
-        return super().from_dataset(
-            obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis
-        )
+        return super().from_dataset(obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis)
 
     def lon_periodic(self, grid) -> bool:
         return True
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)
         if grid.x_axis is not None and grid.y_axis is not None:
-            return rectilinear_ll_to_xy(
-                lon, lat, grid.x_axis, grid.y_axis, periodic=True
-            )
+            return rectilinear_ll_to_xy(lon, lat, grid.x_axis, grid.y_axis, periodic=True)
         return super().ll_to_xy(grid, lon, lat)
 
 

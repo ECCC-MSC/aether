@@ -61,8 +61,7 @@ def sl_state_value(
             fh[j] = _BETA * (
                 lzz0t
                 + min(
-                    _psi(z[j] + z0t[j], ilmo[j], hi)
-                    - _psi(z0t[j], ilmo[j], hi),
+                    _psi(z[j] + z0t[j], ilmo[j], hi) - _psi(z0t[j], ilmo[j], hi),
                     float(_ASX_TQ * _BETA * ilmo[j] * z[j]),
                 )
             )
@@ -94,11 +93,7 @@ def sl_flux_gradient(
     ft = (ttop64 - tsurf64) / fh
     dtdz = np.empty_like(ft)
     for j in range(ft.size):
-        dtdz[j] = (
-            ft[j]
-            * float(_phih(ztop32[j], ilmo32[j], h32[j]))
-            / (ztop64[j] + z0t64[j])
-        )
+        dtdz[j] = ft[j] * float(_phih(ztop32[j], ilmo32[j], h32[j])) / (ztop64[j] + z0t64[j])
     return ft, dtdz
 
 
@@ -161,9 +156,7 @@ def sl_flux_gradient_wind(
     angtop = np.empty(n, dtype=np.float32)
     for j in range(n):
         speed = np.sqrt(utop[j] ** 2 + vtop[j] ** 2)
-        angtop[j] = np.arctan2(
-            vtop[j], np.copysign(np.abs(utop[j]) + np.float32(1.0e-5), utop[j])
-        )
+        angtop[j] = np.arctan2(vtop[j], np.copysign(np.abs(utop[j]) + np.float32(1.0e-5), utop[j]))
         nss[j] = speed / fm[j]
         ph = _phim_w(ztop[j], ilmo[j], h[j])
         dudz[j] = (
@@ -203,10 +196,7 @@ def _psi(z: float, ilmo: float, hi: float) -> float:
     b = d - 2.0 * hi
     a = np.sqrt(1.0 + b * z - c * z**2)
     return 0.5 * (
-        a
-        - z * hi
-        - np.log(1.0 + b * z * 0.5 + a)
-        - b / (2.0 * np.sqrt(c)) * np.arcsin((b - 2.0 * c * z) / d)
+        a - z * hi - np.log(1.0 + b * z * 0.5 + a) - b / (2.0 * np.sqrt(c)) * np.arcsin((b - 2.0 * c * z) / d)
     )
 
 
@@ -216,21 +206,23 @@ def _fhi_tq(z: float, z0t: float, ilmo: float, lzz0t: float) -> np.float32:
     return _BETA * (
         lzz0t
         + 1.5 * np.log((y0**2 + y0 + 1.0) / (y**2 + y + 1.0))
-        + float(_RAC3)
-        * np.arctan(float(_RAC3) * 2.0 * (y - y0) / ((2.0 * y0 + 1.0) * (2.0 * y + 1.0) + 3.0))
+        + float(_RAC3) * np.arctan(float(_RAC3) * 2.0 * (y - y0) / ((2.0 * y0 + 1.0) * (2.0 * y + 1.0) + 3.0))
     )
 
 
 def _fmi_w(z: float, z0: float, ilmo: float, lzz0: float) -> np.float32:
     x = (1.0 - float(_CI) * z * float(_BETA) * ilmo) ** (1.0 / 6.0)
     x0 = (1.0 - float(_CI) * z0 * float(_BETA) * ilmo) ** (1.0 / 6.0)
-    return lzz0 + np.log(
-        (x0 + 1.0) ** 2
-        * np.sqrt(x0**2 - x0 + 1.0)
-        * (x0**2 + x0 + 1.0) ** 1.5
-        / ((x + 1.0) ** 2 * np.sqrt(x**2 - x + 1.0) * (x**2 + x + 1.0) ** 1.5)
-    ) + float(_RAC3) * np.arctan(
-        float(_RAC3)
-        * ((x**2 - 1.0) * x0 - (x0**2 - 1.0) * x)
-        / ((x0**2 - 1.0) * (x**2 - 1.0) + 3.0 * x * x0)
+    return (
+        lzz0
+        + np.log(
+            (x0 + 1.0) ** 2
+            * np.sqrt(x0**2 - x0 + 1.0)
+            * (x0**2 + x0 + 1.0) ** 1.5
+            / ((x + 1.0) ** 2 * np.sqrt(x**2 - x + 1.0) * (x**2 + x + 1.0) ** 1.5)
+        )
+        + float(_RAC3)
+        * np.arctan(
+            float(_RAC3) * ((x**2 - 1.0) * x0 - (x0**2 - 1.0) * x) / ((x0**2 - 1.0) * (x**2 - 1.0) + 3.0 * x * x0)
+        )
     )

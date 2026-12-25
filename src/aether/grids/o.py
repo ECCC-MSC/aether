@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
 from aether.errors import GridError
+from aether.grids._common import store_positional_axes
 from aether.grids._o_math import (
     build_o_kdtree,
     nearest_seeds,
     o_ll_to_xy_from_seeds,
     o_xy_to_ll,
 )
-from aether.grids._common import store_positional_axes
 from aether.grids.protocol import BaseGridHandler
 from aether.registry import register
 from aether.rpn_grids import wrap_longitude
@@ -30,9 +30,7 @@ class OHandler(BaseGridHandler):
         ax = kwargs.get("ax")
         ay = kwargs.get("ay")
         if ax is None or ay is None:
-            raise GridError(
-                "O-grid requires 2D lon (ax/>>) and lat (ay/^^) arrays", grtyp="O"
-            )
+            raise GridError("O-grid requires 2D lon (ax/>>) and lat (ay/^^) arrays", grtyp="O")
         lon = wrap_longitude(np.asarray(ax, dtype=np.float64))
         lat = np.asarray(ay, dtype=np.float64)
         if lon.ndim == 1 and lat.ndim == 1 and lon.size == ni * nj:
@@ -74,9 +72,7 @@ class OHandler(BaseGridHandler):
         if super().lon_periodic(grid):
             return True
         lat = np.asarray(grid.lat, dtype=np.float64)
-        if lat.size and (
-            float(np.nanmax(lat)) >= 89.0 or float(np.nanmin(lat)) <= -89.0
-        ):
+        if lat.size and (float(np.nanmax(lat)) >= 89.0 or float(np.nanmin(lat)) <= -89.0):
             return True
         return False
 
@@ -88,7 +84,7 @@ class OHandler(BaseGridHandler):
             object.__setattr__(grid, "_o_kdtree", tree)
         return tree
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon_g = np.asarray(grid.lon, dtype=np.float64)
         lat_g = np.asarray(grid.lat, dtype=np.float64)
         lon_a = wrap_longitude(np.asarray(lon, dtype=np.float64))
@@ -102,14 +98,12 @@ class OHandler(BaseGridHandler):
             from aether import _mojo
 
             if _mojo.available():
-                return _mojo.o_ll_to_xy(
-                    lon_g, lat_g, lon_a, lat_a, seeds, bdy=bdy
-                )
+                return _mojo.o_ll_to_xy(lon_g, lat_g, lon_a, lat_a, seeds, bdy=bdy)
         except Exception:
             pass
         return o_ll_to_xy_from_seeds(lon_g, lat_g, lon_a, lat_a, seeds, bdy=bdy)
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         lon_g = np.asarray(grid.lon, dtype=np.float64)
         lat_g = np.asarray(grid.lat, dtype=np.float64)
         try:

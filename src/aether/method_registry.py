@@ -7,8 +7,9 @@ and weight builders copy that into ``Weights.meta["approx"]``.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Dict, Literal, Optional
+from typing import Literal
 
 from aether.errors import MethodError
 from aether.grid import Grid
@@ -56,23 +57,21 @@ _CONSERVATIVE_METHODS = {
 class MethodHandler:
     method: Method
     kind: Kind
-    build: Optional[Builder]
-    approx: Optional[str] = None
+    build: Builder | None
+    approx: str | None = None
 
 
-_REGISTRY: Dict[Method, MethodHandler] = {}
+_REGISTRY: dict[Method, MethodHandler] = {}
 
 
 def register_method(
     method: Method,
     *,
     kind: Kind,
-    builder: Optional[Builder] = None,
-    approx: Optional[str] = None,
+    builder: Builder | None = None,
+    approx: str | None = None,
 ) -> None:
-    _REGISTRY[method] = MethodHandler(
-        method=method, kind=kind, build=builder, approx=approx
-    )
+    _REGISTRY[method] = MethodHandler(method=method, kind=kind, build=builder, approx=approx)
 
 
 def get_method(method: str | Method) -> MethodHandler:
@@ -107,16 +106,12 @@ def _bootstrap() -> None:
     ) -> Weights:
         grtyp = str(src.grtyp).strip().upper()
         if grtyp == "M":
-            return build_mod._build_m_weights(
-                src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs
-            )
+            return build_mod._build_m_weights(src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs)
         if grtyp == "RG":
             return build_mod._build_reduced_gg_weights(
                 src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs
             )
-        return build_mod._build_stencil_weights(
-            src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs
-        )
+        return build_mod._build_stencil_weights(src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs)
 
     def proxy_builder(
         src: Grid,
@@ -127,9 +122,7 @@ def _bootstrap() -> None:
         extrap_value: float,
         **kwargs,
     ) -> Weights:
-        return build_mod._build_proxy_weights(
-            src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs
-        )
+        return build_mod._build_proxy_weights(src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs)
 
     def conservative_builder(
         src: Grid,
@@ -179,9 +172,7 @@ def _bootstrap() -> None:
         extrap_value: float,
         **kwargs,
     ) -> Weights:
-        return build_mod._build_mixt_weights(
-            src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs
-        )
+        return build_mod._build_mixt_weights(src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs)
 
     for m in STENCIL_METHODS:
         # BILINEAR normalizes to LINEAR; still register LINEAR path only once

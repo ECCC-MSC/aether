@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import struct
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Union
 
 import numpy as np
 
@@ -38,7 +38,7 @@ def _read_marker(fh, endian: str) -> int:
     return int(struct.unpack(endian + "i", raw)[0])
 
 
-def read_fortran_record(fh, *, endian: str, dtype: np.dtype, shape: Tuple[int, ...]):
+def read_fortran_record(fh, *, endian: str, dtype: np.dtype, shape: tuple[int, ...]):
     """Read one sequential-unformatted record into a Fortran-order array."""
     n = _read_marker(fh, endian)
     payload = fh.read(n)
@@ -72,10 +72,10 @@ def detect_uwgdir_endian(path: Union[str, Path]) -> str:
     raise WeightError(f"unrecognised Fortran record marker in {path}: be={be} le={le}")
 
 
-def parse_wgt_filename(name: str) -> Dict[str, int]:
+def parse_wgt_filename(name: str) -> dict[str, int]:
     """Extract ni/nj and panel index from a ``wgt_*`` / ``wgta_*`` basename."""
     parts = Path(name).name.split("_")
-    blocks: List[Dict[str, Any]] = []
+    blocks: list[dict[str, Any]] = []
     i = 0
     while i < len(parts):
         if parts[i] in {"U", "O"} and i + 7 <= len(parts):
@@ -98,7 +98,7 @@ def parse_wgt_filename(name: str) -> Dict[str, int]:
     if len(blocks) < 2:
         raise WeightError(f"cannot parse src/dst grids from {name}")
     src, dst = blocks[0], blocks[-1]
-    trail: List[int] = []
+    trail: list[int] = []
     for p in parts[dst["end"] :]:
         try:
             trail.append(int(p))
@@ -134,7 +134,7 @@ def read_cstintrp_wgt(
     src_nj: int,
     dst_ni: int,
     dst_nj: int,
-    endian: Optional[str] = None,
+    endian: str | None = None,
 ) -> Weights:
     """Parse one ``wgt_*`` file into dest-major COO ``Weights``.
 
@@ -147,21 +147,11 @@ def read_cstintrp_wgt(
     with open(path, "rb") as fh:
         numwgt_a = read_fortran_record(fh, endian=end, dtype=i32, shape=(1,))
         numwgt = int(numwgt_a[0])
-        nwgt = read_fortran_record(
-            fh, endian=end, dtype=i32, shape=(dst_ni, dst_nj)
-        )
-        wgt = read_fortran_record(
-            fh, endian=end, dtype=f64, shape=(numwgt, dst_ni, dst_nj)
-        )
-        iwgt = read_fortran_record(
-            fh, endian=end, dtype=i32, shape=(numwgt, dst_ni, dst_nj)
-        )
-        jwgt = read_fortran_record(
-            fh, endian=end, dtype=i32, shape=(numwgt, dst_ni, dst_nj)
-        )
-        mwgt = read_fortran_record(
-            fh, endian=end, dtype=i32, shape=(dst_ni, dst_nj)
-        )
+        nwgt = read_fortran_record(fh, endian=end, dtype=i32, shape=(dst_ni, dst_nj))
+        wgt = read_fortran_record(fh, endian=end, dtype=f64, shape=(numwgt, dst_ni, dst_nj))
+        iwgt = read_fortran_record(fh, endian=end, dtype=i32, shape=(numwgt, dst_ni, dst_nj))
+        jwgt = read_fortran_record(fh, endian=end, dtype=i32, shape=(numwgt, dst_ni, dst_nj))
+        mwgt = read_fortran_record(fh, endian=end, dtype=i32, shape=(dst_ni, dst_nj))
     # Dest C-order (ny, nx) = (dst_nj, dst_ni); src same.
     n_src = int(src_ni) * int(src_nj)
     n_dst = int(dst_ni) * int(dst_nj)
@@ -170,9 +160,9 @@ def read_cstintrp_wgt(
     dest = j_idx * dst_ni + i_idx
     wet = np.asarray(mwgt, dtype=np.int32) != 0
     nw = np.asarray(nwgt, dtype=np.int32)
-    row_parts: List[np.ndarray] = []
-    col_parts: List[np.ndarray] = []
-    val_parts: List[np.ndarray] = []
+    row_parts: list[np.ndarray] = []
+    col_parts: list[np.ndarray] = []
+    val_parts: list[np.ndarray] = []
     for k in range(numwgt):
         ok = wet & (nw > k)
         is_ = np.asarray(iwgt[k], dtype=np.int64) - 1
@@ -216,7 +206,7 @@ def write_cstintrp_wgt(
     dst_ni: int,
     dst_nj: int,
     endian: str = ">",
-    numwgt: Optional[int] = None,
+    numwgt: int | None = None,
 ) -> None:
     """Write COO weights as a cstintrp ``uwgdir`` file (tests / round-trip)."""
     n_src = src_ni * src_nj
@@ -227,9 +217,7 @@ def write_cstintrp_wgt(
             n_src=weights.n_src,
             n_dst=weights.n_dst,
         )
-    counts = np.bincount(weights.row, minlength=n_dst) if weights.row.size else np.zeros(
-        n_dst, dtype=np.int64
-    )
+    counts = np.bincount(weights.row, minlength=n_dst) if weights.row.size else np.zeros(n_dst, dtype=np.int64)
     nw_max = int(numwgt) if numwgt is not None else int(counts.max() if counts.size else 1)
     nw_max = max(nw_max, 1)
     nwgt = np.zeros((dst_ni, dst_nj), dtype=np.int32, order="F")
@@ -264,7 +252,7 @@ def write_cstintrp_wgt(
     Path(path).write_bytes(bytes(buf))
 
 
-def list_uwgdir_files(uwgdir: Union[str, Path]) -> List[Path]:
+def list_uwgdir_files(uwgdir: Union[str, Path]) -> list[Path]:
     d = Path(uwgdir)
     if not d.is_dir():
         raise WeightError(f"uwgdir is not a directory: {uwgdir}")
@@ -278,12 +266,12 @@ def match_uwgdir_panels(
     src_nj: int,
     dst_ni: int,
     dst_nj: int,
-    src_grtyp: Optional[str] = None,
-    dst_grtyp: Optional[str] = None,
-    prefer_prefix: Optional[str] = None,
-) -> Dict[int, Path]:
+    src_grtyp: str | None = None,
+    dst_grtyp: str | None = None,
+    prefer_prefix: str | None = None,
+) -> dict[int, Path]:
     """Map panel index (1=yin, 2=yang, …) → weight file."""
-    found: Dict[int, Path] = {}
+    found: dict[int, Path] = {}
     for p in list_uwgdir_files(uwgdir):
         try:
             meta = parse_wgt_filename(p.name)
@@ -360,10 +348,7 @@ def match_uwgdir_file(
             dst_nj=dst_nj,
         )
     if not found:
-        raise WeightError(
-            f"uwgdir {uwgdir} has no wgt file for "
-            f"src {src_ni}x{src_nj} dest {dst_ni}x{dst_nj}"
-        )
+        raise WeightError(f"uwgdir {uwgdir} has no wgt file for src {src_ni}x{src_nj} dest {dst_ni}x{dst_nj}")
     return found.get(1) or found[min(found)]
 
 
@@ -427,10 +412,10 @@ def load_yy_uv_cache_from_uwgdir(
         (int(yin.nx), int(yin.ny)),
     ]
     dst_ni, dst_nj = int(grid_out.nx), int(grid_out.ny)
-    yin_files: Dict[int, Path] = {}
-    yang_files: Dict[int, Path] = {}
+    yin_files: dict[int, Path] = {}
+    yang_files: dict[int, Path] = {}
     for sni, snj in stacked_candidates:
-        by_stem: Dict[str, Dict[int, Path]] = {}
+        by_stem: dict[str, dict[int, Path]] = {}
         for path in list_uwgdir_files(uwgdir):
             try:
                 meta = parse_wgt_filename(path.name)
@@ -438,22 +423,13 @@ def load_yy_uv_cache_from_uwgdir(
                 continue
             if meta.get("src_grtyp") != "U":
                 continue
-            if (
-                meta["src_ni"] != sni
-                or meta["src_nj"] != snj
-                or meta["dst_ni"] != dst_ni
-                or meta["dst_nj"] != dst_nj
-            ):
+            if meta["src_ni"] != sni or meta["src_nj"] != snj or meta["dst_ni"] != dst_ni or meta["dst_nj"] != dst_nj:
                 continue
             parts = path.name.rsplit("_", 2)
             stem = parts[0] if len(parts) >= 3 else path.name
             by_stem.setdefault(stem, {})[int(meta["panel"])] = path
         # Prefer full mixt ``wgt_`` dumps over ``wgta_`` location arrays.
-        pairs = [
-            m
-            for _stem, m in by_stem.items()
-            if 1 in m and 2 in m and Path(m[1]).name.startswith("wgt_")
-        ]
+        pairs = [m for _stem, m in by_stem.items() if 1 in m and 2 in m and Path(m[1]).name.startswith("wgt_")]
         if not pairs:
             pairs = [m for m in by_stem.values() if 1 in m and 2 in m]
         if pairs:
@@ -472,20 +448,14 @@ def load_yy_uv_cache_from_uwgdir(
     cache.method = str(method)
     cache.yin = yin
     cache.yang = yang
-    cache.mask_yin = panel_footprint_mask(
-        yin.lon, yin.lat, grid_out.lon, grid_out.lat, yin_pole
-    )
-    cache.mask_yang = panel_footprint_mask(
-        yang.lon, yang.lat, grid_out.lon, grid_out.lat, yang_pole
-    )
+    cache.mask_yin = panel_footprint_mask(yin.lon, yin.lat, grid_out.lon, grid_out.lat, yin_pole)
+    cache.mask_yang = panel_footprint_mask(yang.lon, yang.lat, grid_out.lon, grid_out.lat, yang_pole)
     from aether.grids.u import footprint_restrict_regridder
 
     rg_yin_full = regridder_from_uwgdir_file(yin, grid_out, f_yin, method=method)
     rg_yang_full = regridder_from_uwgdir_file(yang, grid_out, f_yang, method=method)
     cache.rg_yin = footprint_restrict_regridder(rg_yin_full, grid_out, cache.mask_yin)
-    cache.rg_yang = footprint_restrict_regridder(
-        rg_yang_full, grid_out, cache.mask_yang
-    )
+    cache.rg_yang = footprint_restrict_regridder(rg_yang_full, grid_out, cache.mask_yang)
     cache.yin_ny = yin_ny
     lon = np.asarray(grid_out.lon, dtype=np.float64)
     lat = np.asarray(grid_out.lat, dtype=np.float64)

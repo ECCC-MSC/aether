@@ -1,6 +1,10 @@
 """Aether — Mojo-accelerated xarray horizontal + vertical remapping."""
 
+from aether import store as weights_store
 from aether._version import __version__
+from aether.barbs import barbs
+from aether.celldim import method_for_celldim
+from aether.cut import cut
 from aether.errors import (
     AetherError,
     ExtrapAbort,
@@ -8,16 +12,17 @@ from aether.errors import (
     MethodError,
     WeightError,
 )
-from aether.celldim import method_for_celldim
-from aether.cut import cut
-from aether.merge import merge_grids
+from aether.extrema import extrema
+from aether.filter import stenfilt
 from aether.fst_io import (
+    HashTile,
+    grid_from_hash_window,
     grids_from_fst,
     grids_from_fst_hash_tiles,
-    grid_from_hash_window,
-    HashTile,
 )
 from aether.grid import Grid, grids
+from aether.isoline import isolines
+from aether.merge import merge_grids
 from aether.ocean_vinterp import apply_ocean_vinterp
 from aether.points import transform_points
 from aether.reduced_gg import (
@@ -26,13 +31,10 @@ from aether.reduced_gg import (
     interpolate_n320_to_latlon,
 )
 from aether.regridder import Regridder
-from aether.spi_average import SpiAverageAccumulator
-from aether.transect import bresenham_line, transect
-from aether.extrema import extrema
-from aether.barbs import barbs
-from aether.isoline import isolines
 from aether.spatial import spatial_weighted_average
-from aether.filter import stenfilt
+from aether.spi_average import SpiAverageAccumulator
+from aether.store.identity import WEIGHT_ALGO_EPOCH, grid_id
+from aether.transect import bresenham_line, transect
 from aether.vertical import (
     Axis,
     VerticalRemapper,
@@ -42,11 +44,13 @@ from aether.vertical import (
 )
 
 __all__ = [
+    "WEIGHT_ALGO_EPOCH",
     "AetherError",
     "Axis",
     "ExtrapAbort",
     "Grid",
     "GridError",
+    "HashTile",
     "MethodError",
     "MirMatrixRegridder",
     "ReducedGGRegridder",
@@ -54,26 +58,27 @@ __all__ = [
     "SpiAverageAccumulator",
     "VerticalRemapper",
     "WeightError",
+    "__version__",
     "apply_ocean_vinterp",
     "barbs",
     "bresenham_line",
     "cut",
     "extrema",
-    "merge_grids",
+    "grid_from_hash_window",
+    "grid_id",
     "grids",
     "grids_from_fst",
     "grids_from_fst_hash_tiles",
-    "grid_from_hash_window",
-    "HashTile",
     "interpolate_n320_to_latlon",
     "isolines",
-    "method_for_celldim",
     "levels",
+    "merge_grids",
+    "method_for_celldim",
+    "spatial_weighted_average",
+    "stenfilt",
     "to_pressure",
     "transect",
     "transform_points",
-    "spatial_weighted_average",
-    "stenfilt",
     "vinterp",
-    "__version__",
+    "weights_store",
 ]

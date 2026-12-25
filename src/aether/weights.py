@@ -7,7 +7,7 @@ import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Optional, Union
+from typing import TYPE_CHECKING, Any, Union
 
 import numpy as np
 
@@ -47,7 +47,7 @@ def _fp_values_match(a: Any, b: Any) -> bool:
     return a == b
 
 
-def _fingerprints_match(stored: Dict[str, Any], current: Dict[str, Any]) -> bool:
+def _fingerprints_match(stored: dict[str, Any], current: dict[str, Any]) -> bool:
     stored_rt = _json_roundtrip(stored)
     current_rt = _json_roundtrip(current)
     if not isinstance(stored_rt, dict) or not isinstance(current_rt, dict):
@@ -79,14 +79,16 @@ class Weights:
     n_src: int
     n_dst: int
     method: str = "linear"
-    meta: Dict[str, Any] = field(default_factory=dict)
-    cosa: Optional[np.ndarray] = None
-    sina: Optional[np.ndarray] = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    cosa: np.ndarray | None = None
+    sina: np.ndarray | None = None
     _csr: Any = field(default=None, init=False, repr=False, compare=False)
     _csr32: Any = field(default=None, init=False, repr=False, compare=False)
     _touched: Any = field(default=None, init=False, repr=False, compare=False)
     _csr_bufs: Any = field(default=None, init=False, repr=False, compare=False)
     _csr_bufs32: Any = field(default=None, init=False, repr=False, compare=False)
+    _csr_only: bool = field(default=False, init=False, repr=False, compare=False)
+    _keepalive: Any = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self.row = np.asarray(self.row, dtype=np.int64)
@@ -97,6 +99,8 @@ class Weights:
         self._touched = None
         self._csr_bufs = None
         self._csr_bufs32 = None
+        self._csr_only = False
+        self._keepalive = None
         n = self.row.size
         if self.col.size != n or self.weight.size != n:
             raise WeightError(
@@ -146,8 +150,32 @@ class Weights:
                         n_dst=self.n_dst,
                     )
 
-    def with_uv_angles(self, cosa: np.ndarray, sina: np.ndarray) -> "Weights":
+    def _ensure_coo(self) -> None:
+        """Materialize COO row/col/weight lazily when loaded via ``from_csr``."""
+        if not self._csr_only:
+            return
+        coo = self.csr(np.float64).tocoo(copy=False)
+        self.row = np.asarray(coo.row, dtype=np.int64)
+        self.col = np.asarray(coo.col, dtype=np.int64)
+        self.weight = np.asarray(coo.data, dtype=np.float64)
+        self._csr_only = False
+
+    def with_uv_angles(self, cosa: np.ndarray, sina: np.ndarray) -> Weights:
         """Return a copy with per-destination UV rotation angles attached."""
+        if self._csr_only and self._csr_bufs is not None:
+            indptr, indices, data = self._csr_bufs
+            return Weights.from_csr(
+                indptr,
+                indices,
+                data,
+                n_src=self.n_src,
+                n_dst=self.n_dst,
+                method=self.method,
+                meta=dict(self.meta),
+                cosa=cosa,
+                sina=sina,
+                keep_mmap_ref=self._keepalive,
+            )
         return Weights(
             row=self.row,
             col=self.col,
@@ -160,12 +188,13 @@ class Weights:
             sina=sina,
         )
 
-    def with_src_mask(self, valid: np.ndarray) -> "Weights":
+    def with_src_mask(self, valid: np.ndarray) -> Weights:
         """Drop dry source donors and renorm remaining weights per dest row.
 
         ``valid`` is wet=True (length ``n_src`` or broadcastable). Rows that lose
         all mass are omitted (destination stays untouched → extrap fill).
         """
+        self._ensure_coo()
         wet = np.asarray(valid, dtype=np.bool_).reshape(-1)
         if wet.size != self.n_src:
             raise WeightError(
@@ -228,6 +257,8 @@ class Weights:
 
     @property
     def nnz(self) -> int:
+        if self._csr_only and self._csr_bufs is not None:
+            return int(self._csr_bufs[2].size)
         return int(self.row.size)
 
     def csr(self, dtype=np.float64):
@@ -252,6 +283,17 @@ class Weights:
             )
         if self._csr is not None:
             return self._csr
+        if self._csr_only and self._csr_bufs is not None:
+            from scipy.sparse import csr_matrix
+
+            indptr, indices, data = self._csr_bufs
+            self._csr = csr_matrix(
+                (data, indices, indptr),
+                shape=(self.n_dst, self.n_src),
+                copy=False,
+            )
+            self._csr.has_canonical_format = True
+            return self._csr
         from scipy.sparse import coo_matrix
 
         if self.row.size == 0:
@@ -264,7 +306,12 @@ class Weights:
         return self._csr
 
     def csr_buffers(self, dtype=np.float64):
-        """Cached ``(indptr, indices, data)`` int64 / apply-dtype for Mojo CSR SpMV."""
+        """Cached ``(indptr, indices, data)`` for Mojo CSR SpMV.
+
+        COO-built weights yield ``(int64, int64, apply-dtype)``. Weights loaded
+        via :meth:`from_csr` preserve prebuilt ``indices`` dtype (``int32`` or
+        ``int64``) to keep mmap buffers zero-copy.
+        """
         dt = np.dtype(dtype)
         if dt == np.float32:
             if self._csr_bufs32 is not None:
@@ -296,9 +343,9 @@ class Weights:
 
     def assert_matches(
         self,
-        src: "Grid",
-        dst: "Grid",
-        method: Optional[str] = None,
+        src: Grid,
+        dst: Grid,
+        method: str | None = None,
         *,
         geometry: bool = True,
     ) -> None:
@@ -355,18 +402,120 @@ class Weights:
         """Cached bool mask of destination indices that receive any weight."""
         if self._touched is not None:
             return self._touched
+        if self._csr_only and self._csr_bufs is not None:
+            indptr = self._csr_bufs[0]
+            mask = np.asarray(indptr[1:] > indptr[:-1], dtype=np.bool_)
+            self._touched = mask
+            return mask
         mask = np.zeros(self.n_dst, dtype=np.bool_)
         if self.row.size:
             mask[self.row] = True
         self._touched = mask
         return mask
 
+    @classmethod
+    def from_csr(
+        cls,
+        indptr: np.ndarray,
+        indices: np.ndarray,
+        data: np.ndarray,
+        *,
+        n_src: int,
+        n_dst: int,
+        method: str = "linear",
+        meta: dict[str, Any] | None = None,
+        cosa: np.ndarray | None = None,
+        sina: np.ndarray | None = None,
+        keep_mmap_ref: Any = None,
+    ) -> Weights:
+        """Construct a CSR-backed ``Weights`` without materializing COO arrays.
+
+        Preserves ``indices`` as ``int32`` or ``int64`` and keeps ``keep_mmap_ref``
+        alive so zero-copy mmap views remain valid for the lifetime of this object.
+        """
+        indptr_a = np.asarray(indptr)
+        indices_a = np.asarray(indices)
+        data_a = np.asarray(data)
+        if indptr_a.dtype != np.int64 or not indptr_a.flags["C_CONTIGUOUS"]:
+            indptr_a = np.ascontiguousarray(indptr_a, dtype=np.int64)
+        if indices_a.dtype not in (np.int32, np.int64) or not indices_a.flags["C_CONTIGUOUS"]:
+            indices_a = np.ascontiguousarray(indices_a, dtype=np.int32 if int(n_src) < 2**31 else np.int64)
+        if data_a.dtype != np.float64 or not data_a.flags["C_CONTIGUOUS"]:
+            data_a = np.ascontiguousarray(data_a, dtype=np.float64)
+        n_dst_i = int(n_dst)
+        n_src_i = int(n_src)
+        if indptr_a.ndim != 1 or int(indptr_a.size) != n_dst_i + 1:
+            raise WeightError(
+                f"CSR indptr length {indptr_a.size} != n_dst + 1 ({n_dst_i + 1})",
+                n_src=n_src_i,
+                n_dst=n_dst_i,
+            )
+        if indices_a.ndim != 1 or data_a.ndim != 1 or int(indices_a.size) != int(data_a.size):
+            raise WeightError(
+                "CSR indices/data length mismatch",
+                n_src=n_src_i,
+                n_dst=n_dst_i,
+            )
+        empty_i = np.empty(0, dtype=np.int64)
+        empty_f = np.empty(0, dtype=np.float64)
+        obj = cls(
+            row=empty_i,
+            col=empty_i,
+            weight=empty_f,
+            n_src=n_src_i,
+            n_dst=n_dst_i,
+            method=str(method),
+            meta=dict(meta or {}),
+            cosa=cosa,
+            sina=sina,
+        )
+        obj._csr_only = True
+        obj._csr_bufs = (indptr_a, indices_a, data_a)
+        obj._keepalive = keep_mmap_ref
+        return obj
+
+    @classmethod
+    def from_nearest_idx_array(
+        cls,
+        col: np.ndarray,
+        *,
+        n_src: int,
+        method: str = "nearest",
+        meta: dict[str, Any] | None = None,
+        keep_mmap_ref: Any = None,
+    ) -> Weights:
+        """Build CSR-backed nearest weights from dense ``col[n_dst]`` (``-1`` = untouched)."""
+        col_a = np.asarray(col).reshape(-1)
+        n_dst_i = int(col_a.size)
+        n_src_i = int(n_src)
+        valid = col_a >= 0
+        indptr = np.empty(n_dst_i + 1, dtype=np.int64)
+        indptr[0] = 0
+        np.cumsum(valid, out=indptr[1:], dtype=np.int64)
+        indices = col_a[valid]
+        if indices.dtype not in (np.int32, np.int64):
+            indices = indices.astype(np.int32 if n_src_i < 2**31 else np.int64, copy=False)
+        else:
+            indices = np.ascontiguousarray(indices)
+        data = np.ones(int(indices.size), dtype=np.float64)
+        return cls.from_csr(
+            indptr,
+            indices,
+            data,
+            n_src=n_src_i,
+            n_dst=n_dst_i,
+            method=method,
+            meta=meta,
+            keep_mmap_ref=keep_mmap_ref,
+        )
+
     def to_parquet(self, path: Union[str, Path]) -> Path:
+        self._ensure_coo()
         if pq is None or pa is None:
             raise ImportError("pyarrow is required for weight Parquet I/O")
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        arrays: Dict[str, Any] = {
+        arrays: dict[str, Any] = {
             "row": self.row,
             "col": self.col,
             "weight": self.weight,
@@ -399,8 +548,8 @@ class Weights:
         *,
         n_src: int,
         method: str = "nearest",
-        meta: Optional[Dict[str, Any]] = None,
-    ) -> "Weights":
+        meta: dict[str, Any] | None = None,
+    ) -> Weights:
         """Build nearest weights from a dense flat source-index map (``col[n_dst]``).
 
         Locks remapping to an external nearest map (e.g. cached xESMF
@@ -425,7 +574,7 @@ class Weights:
                 n_src=n_src_i,
                 n_dst=n_dst,
             )
-        meta_out: Dict[str, Any] = dict(meta or {})
+        meta_out: dict[str, Any] = dict(meta or {})
         meta_out["nearest_src_idx_lock"] = True
         return cls(
             row=np.arange(n_dst, dtype=np.int64),
@@ -438,13 +587,13 @@ class Weights:
         )
 
     @classmethod
-    def from_parquet(cls, path: Union[str, Path]) -> "Weights":
+    def from_parquet(cls, path: Union[str, Path]) -> Weights:
         if pq is None:
             raise ImportError("pyarrow is required for weight Parquet I/O")
         path = Path(path)
         table = pq.read_table(path)
         cols = {name: table.column(name).to_numpy() for name in table.column_names}
-        meta: Dict[str, Any] = {}
+        meta: dict[str, Any] = {}
         raw = table.schema.metadata or {}
         if b"aether" in raw:
             meta = json.loads(raw[b"aether"].decode("utf-8"))
@@ -479,6 +628,7 @@ def assert_nearest_src_idx(
     ref = np.asarray(src_idx, dtype=np.int64).reshape(-1)
     if int(ref.size) != int(weights.n_dst):
         raise AssertionError(f"src_idx length {ref.size} != weights.n_dst {weights.n_dst}")
+    weights._ensure_coo()
     dense = np.full(weights.n_dst, -1, dtype=np.int64)
     if weights.row.size:
         # Last write wins if duplicate rows; nearest should be one per dest.

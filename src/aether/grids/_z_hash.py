@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
-from aether.errors import GridError
 from aether.constants import LON_SPAN_GLOBAL_DEG
-from aether.grids._rotated import rotated_egrid_ll_to_xy
+from aether.errors import GridError
 from aether.grids._common import lon_seam_repeated, store_positional_axes
+from aether.grids._rotated import rotated_egrid_ll_to_xy
 from aether.grids.protocol import BaseGridHandler
 from aether.rpn_grids import decode_egrid_ig_params, rotated_egrid_to_lonlat, wrap_longitude
 
@@ -64,7 +64,7 @@ class _ZHashHandler(BaseGridHandler):
             y_axis=np.asarray(ay, dtype=np.float64),
         )
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)
         out = rotated_egrid_ll_to_xy(grid, lon, lat)
@@ -86,7 +86,7 @@ class _ZHashHandler(BaseGridHandler):
             return False
         return float(np.nanmax(lon) - np.nanmin(lon)) > LON_SPAN_GLOBAL_DEG
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         from aether.grids._rotated import rotated_egrid_xy_to_ll
 
         out = rotated_egrid_xy_to_ll(grid, x, y)

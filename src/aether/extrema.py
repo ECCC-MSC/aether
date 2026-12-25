@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Optional
 
 import numpy as np
 import xarray as xr
@@ -54,9 +53,7 @@ def _empty() -> xr.Dataset:
     )
 
 
-def _local_extreme(
-    z: np.ndarray, ok: np.ndarray, *, high: bool, periodic: bool = False
-) -> np.ndarray:
+def _local_extreme(z: np.ndarray, ok: np.ndarray, *, high: bool, periodic: bool = False) -> np.ndarray:
     """Strict 8-neighbour extrema.
 
     aether-spec ``d_p2_tie`` / ``d_p2_boundary``: a tie is not a high, and a
@@ -98,9 +95,7 @@ def _local_extreme(
     return flag
 
 
-def _plateau_centroids_dfs(
-    z: np.ndarray, seed: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _plateau_centroids_dfs(z: np.ndarray, seed: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """4-connected equal-value blobs → rounded mean (i, j) and value."""
     ny, nx = z.shape
     visited = np.zeros((ny, nx), dtype=bool)
@@ -142,9 +137,7 @@ def _plateau_centroids_dfs(
     )
 
 
-def _plateau_centroids(
-    z: np.ndarray, seed: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _plateau_centroids(z: np.ndarray, seed: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """4-connected seed blobs → rounded mean (i, j); mixed-value blobs use DFS."""
     ny, nx = z.shape
     if not np.any(seed):
@@ -207,9 +200,7 @@ def _plateau_centroids(
     )
 
 
-def _row_spacing_m(
-    lon: np.ndarray, lat: np.ndarray, *, periodic: bool
-) -> tuple[np.ndarray, np.ndarray]:
+def _row_spacing_m(lon: np.ndarray, lat: np.ndarray, *, periodic: bool) -> tuple[np.ndarray, np.ndarray]:
     """Per-row cell spacing (metres) at column ``nx // 2``."""
     ny, nx = lon.shape
     i0 = nx // 2
@@ -364,9 +355,7 @@ def _extrema_backend() -> str:
     return "numpy"
 
 
-def flags_numpy(
-    z: np.ndarray, *, periodic: bool = False
-) -> tuple[np.ndarray, np.ndarray]:
+def flags_numpy(z: np.ndarray, *, periodic: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """NumPy 8-neighbour H/L (True where a finite cell is a local max/min)."""
     ok = np.isfinite(z)
     return (
@@ -390,7 +379,7 @@ def _flags_batch(z: np.ndarray, *, periodic: bool = False) -> tuple[np.ndarray, 
                 hi_u, lo_u = _mojo.extrema_flags(z)
                 return hi_u.astype(bool), lo_u.astype(bool)
             logger.debug("AETHER_EXTREMA_BACKEND=mojo but flags kernel unavailable; NumPy")
-        except Exception as exc:  # noqa: BLE001 — fall back to NumPy
+        except Exception as exc:
             logger.debug("Mojo extrema_flags failed (%s); using NumPy", exc)
     return flags_numpy(z)
 
@@ -432,7 +421,7 @@ def _disk_stats_batch(
                     earth_m=EARTH_RADIUS_M,
                 )
             logger.debug("AETHER_EXTREMA_BACKEND=mojo but kernel unavailable; NumPy")
-        except Exception as exc:  # noqa: BLE001 — fall back to NumPy
+        except Exception as exc:
             logger.debug("Mojo extrema_disk_stats failed (%s); using NumPy", exc)
     return disk_stats_numpy(
         z,
@@ -449,9 +438,7 @@ def _disk_stats_batch(
     )
 
 
-def _seed_bin_keys(
-    lon: np.ndarray, lat: np.ndarray, radius_m: float, earth_m: float = EARTH_RADIUS_M
-) -> np.ndarray:
+def _seed_bin_keys(lon: np.ndarray, lat: np.ndarray, radius_m: float, earth_m: float = EARTH_RADIUS_M) -> np.ndarray:
     """Equal-angle bin ids of size ``radius_m / earth`` (lon wraps)."""
     ddeg = float(np.degrees(float(radius_m) / max(float(earth_m), 1e-15)))
     ddeg = max(ddeg, 1e-6)
@@ -505,11 +492,11 @@ def _bin_prethin(
 def extrema(
     da: xr.DataArray,
     *,
-    min_prominence: Optional[float] = None,
-    min_separation_m: Optional[float] = None,
+    min_prominence: float | None = None,
+    min_separation_m: float | None = None,
     margin: int = 3,
-    x_dim: Optional[str] = None,
-    y_dim: Optional[str] = None,
+    x_dim: str | None = None,
+    y_dim: str | None = None,
 ) -> xr.Dataset:
     """8-neighbour highs/lows unique in a geodesic disk of ``min_separation_m``.
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional, Sequence, Tuple
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -11,7 +11,8 @@ from aether.grid import Grid
 
 logger = logging.getLogger(__name__)
 
-def _u_yin_ny(grid: Optional[Grid]) -> Optional[int]:
+
+def _u_yin_ny(grid: Grid | None) -> int | None:
     if grid is None or str(grid.grtyp).upper() != "U":
         return None
     yin_ny = grid.attrs.get("yin_ny")
@@ -23,13 +24,8 @@ def _u_yin_ny(grid: Optional[Grid]) -> Optional[int]:
     return yin_ny
 
 
-def _u_has_native_poles(grid: Optional[Grid]) -> bool:
-    return (
-        _u_yin_ny(grid) is not None
-        and grid is not None
-        and "yin_pole" in grid.attrs
-        and "yang_pole" in grid.attrs
-    )
+def _u_has_native_poles(grid: Grid | None) -> bool:
+    return _u_yin_ny(grid) is not None and grid is not None and "yin_pole" in grid.attrs and "yang_pole" in grid.attrs
 
 
 def _unwrap_to_center(x: np.ndarray, center: float) -> np.ndarray:
@@ -52,7 +48,7 @@ def _u_panel_continuous_rotated(
     lon: np.ndarray,
     lat: np.ndarray,
     pole: Sequence[float],
-) -> Tuple[np.ndarray, np.ndarray, float]:
+) -> tuple[np.ndarray, np.ndarray, float]:
     """Centered continuous ``(rlon, rlat, center)`` for one U panel."""
     from aether.rpn_grids import geographic_to_rotated_egrid
 
@@ -94,9 +90,7 @@ def _plot_rotated_land_coast(ax, geo_to_rot, *, xlim, ylim) -> None:
 
     patches = []
     try:
-        land_path = shpreader.natural_earth(
-            resolution="110m", category="physical", name="land"
-        )
+        land_path = shpreader.natural_earth(resolution="110m", category="physical", name="land")
         for geom in shpreader.Reader(land_path).geometries():
             for poly in _parts(geom):
                 coords = np.asarray(poly.exterior.coords, dtype=np.float64)
@@ -127,9 +121,7 @@ def _plot_rotated_land_coast(ax, geo_to_rot, *, xlim, ylim) -> None:
             )
         )
     try:
-        coast_path = shpreader.natural_earth(
-            resolution="110m", category="physical", name="coastline"
-        )
+        coast_path = shpreader.natural_earth(resolution="110m", category="physical", name="coastline")
         for geom in shpreader.Reader(coast_path).geometries():
             lines = [geom] if geom.geom_type == "LineString" else list(getattr(geom, "geoms", []))
             for line in lines:
@@ -159,7 +151,7 @@ def _plot_u_native_panel(
     ax,
     lon: np.ndarray,
     lat: np.ndarray,
-    data: Optional[np.ndarray],
+    data: np.ndarray | None,
     pole: Sequence[float],
     *,
     which: str,
@@ -181,12 +173,8 @@ def _plot_u_native_panel(
     xlat1, xlon1, xlat2, xlon2 = (float(v) for v in pole)
 
     def _geo_to_rot(glo: np.ndarray, gla: np.ndarray):
-        rr_lat, rr_lon = geographic_to_rotated_egrid(
-            xlat1, xlon1, xlat2, xlon2, gla, glo
-        )
-        return _unwrap_to_center(rr_lon, center) - center, np.asarray(
-            rr_lat, dtype=np.float64
-        )
+        rr_lat, rr_lon = geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, gla, glo)
+        return _unwrap_to_center(rr_lon, center) - center, np.asarray(rr_lat, dtype=np.float64)
 
     _plot_rotated_land_coast(ax, _geo_to_rot, xlim=xlim, ylim=ylim)
     pcm = None
@@ -221,7 +209,7 @@ def _draw_u_native_dual(
     fig,
     subplot_spec,
     grid: Grid,
-    data: Optional[np.ndarray],
+    data: np.ndarray | None,
     *,
     cmap: str,
     norm,
@@ -268,7 +256,7 @@ def _draw_u_native_dual(
 def _iter_u_panels(
     lon: np.ndarray,
     lat: np.ndarray,
-    data: Optional[np.ndarray],
+    data: np.ndarray | None,
     yin_ny: int,
 ):
     """Yield ``(lon, lat, data)`` for yin then yang without stitching across the gap.
@@ -280,7 +268,4 @@ def _iter_u_panels(
         (lon[:yin_ny, :], lat[:yin_ny, :], None if data is None else data[:yin_ny, :]),
         (lon[yin_ny:, :], lat[yin_ny:, :], None if data is None else data[yin_ny:, :]),
     ]
-    for plon, plat, pdata in panels:
-        yield plon, plat, pdata
-
-
+    yield from panels

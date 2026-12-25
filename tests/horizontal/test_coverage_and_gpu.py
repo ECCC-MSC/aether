@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from aether import Regridder, grids
-from aether import _mojo
+from aether import Regridder, _mojo, grids
 
 pytestmark = pytest.mark.h0
+
 
 def test_coverage_cli(tmp_path):
     pq = Path("inspiration/fst-classifier-mojo/all_unique.parquet")

@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
+from typing import Any, Union
 
 from .html import _append_manifest, _load_manifest_latest, slugify, write_gallery_html
 from .io import (
@@ -23,13 +24,14 @@ from .synthetic import _synthetic_l_global
 
 logger = logging.getLogger(__name__)
 
+
 def _write_panelwise_weight_marker(
     path: Path,
     *,
     method: str,
     n_src: int,
     n_dst: int,
-    meta: Optional[Mapping[str, Any]] = None,
+    meta: Mapping[str, Any] | None = None,
 ) -> None:
     """Persist a Parquet marker so U panelwise remaps count as weights-present."""
     import numpy as np
@@ -48,7 +50,7 @@ def _write_panelwise_weight_marker(
 
 
 # Per-process type-rep cache (G1). Spawn workers start empty unless seeded.
-_TYPE_REP_CACHE: Dict[tuple, Any] = {}
+_TYPE_REP_CACHE: dict[tuple, Any] = {}
 _HEAVY_TYPE_REP_IDS: tuple[str, ...] = ("G_global",)
 
 
@@ -103,9 +105,7 @@ def _load_type_rep_grid_field_uncached(rep: Mapping[str, Any]):
     var = _pick_field_var(ds, nomvar)
     grid = _grid_from_ops_ds(ds, path=path)
     if grid.grtyp == "U" and "yin_ny" not in grid.attrs and "rotated_pole_yin" in ds:
-        grid.attrs["yin_ny"] = int(
-            ds["rotated_pole_yin"].attrs.get("fst_y_slice_stop", grid.ny // 2)
-        )
+        grid.attrs["yin_ny"] = int(ds["rotated_pole_yin"].attrs.get("fst_y_slice_stop", grid.ny // 2))
     field = _field2d(ds, var)
     label = f"{rep['product_key']} ({path})"
     return grid, field, var, label
@@ -220,9 +220,7 @@ def _render_type_job(
     panelwise = False
     if src.grtyp == "U" and src.attrs.get("yin_ny"):
         stage_timings: dict = {}
-        out = _regrid_u_panels(
-            src, field, dst, method=method, timings=stage_timings
-        )
+        out = _regrid_u_panels(src, field, dst, method=method, timings=stage_timings)
         t_build += stage_timings["build"]
         t_apply += stage_timings["apply"]
         rg_in, rg_out = src, dst
@@ -323,10 +321,7 @@ def _render_type_job(
         "src_product": src_rep.get("product_key"),
         "dst_product": dst_rep.get("product_key"),
         "panelwise": panelwise,
-        "timing": (
-            f"open {t_open:.2f}s · build {t_build:.3f}s · "
-            f"apply {t_apply:.3f}s · plot {t_plot:.3f}s"
-        ),
+        "timing": (f"open {t_open:.2f}s · build {t_build:.3f}s · apply {t_apply:.3f}s · plot {t_plot:.3f}s"),
         "open_s": t_open,
         "build_s": t_build,
         "apply_s": t_apply,
@@ -334,7 +329,7 @@ def _render_type_job(
     }
 
 
-def _pool_init(seed: Optional[dict] = None) -> None:
+def _pool_init(seed: dict | None = None) -> None:
     """Child process setup: headless plotting, no nested thread oversubscription.
 
     Each job already parallelizes internally (KD queries, Mojo). With N worker
@@ -375,10 +370,8 @@ def _type_job_worker(payload: Mapping[str, Any]) -> dict:
     key = str(job["key"])
     slug = slugify(key)
     try:
-        return _render_type_job(
-            job, panels_dir=panels_dir, weights_dir=weights_dir, reps=reps
-        )
-    except Exception as exc:  # noqa: BLE001
+        return _render_type_job(job, panels_dir=panels_dir, weights_dir=weights_dir, reps=reps)
+    except Exception as exc:
         logger.exception("type-matrix worker failed key=%s", key)
         return {
             "key": key,
@@ -396,11 +389,11 @@ def gallery_type_matrix(
     out_dir: Union[str, Path] = "out/regrid_gallery",
     *,
     methods: Sequence[str] = ("bilinear",),
-    type_ids: Optional[Sequence[str]] = None,
+    type_ids: Sequence[str] | None = None,
     force: bool = False,
     html_only: bool = False,
     ncols: int = 2,
-    coverage_md: Optional[Union[str, Path]] = "out/grid_coverage_types.md",
+    coverage_md: Union[str, Path] | None = "out/grid_coverage_types.md",
     workers: int = 1,
 ) -> dict:
     """Resume-safe type×type remaps → panels + weights + coverage markdown.
@@ -470,7 +463,7 @@ def gallery_type_matrix(
             flush=True,
         )
 
-    pending: List[Mapping[str, Any]] = []
+    pending: list[Mapping[str, Any]] = []
     rendered = skipped = failed = 0
     for job in job_list:
         key = str(job["key"])
@@ -478,19 +471,13 @@ def gallery_type_matrix(
         png = panels / f"{slug}.png"
         wpath = weights / f"{slug}.parquet"
         prev = latest.get(key, {})
-        if (
-            not force
-            and png.is_file()
-            and wpath.is_file()
-            and prev.get("status") == "ok"
-        ):
+        if not force and png.is_file() and wpath.is_file() and prev.get("status") == "ok":
             skipped += 1
             continue
         pending.append(job)
 
     print(
-        f"[type-matrix] skip={skipped} · to_run={len(pending)} "
-        f"(workers={n_workers})",
+        f"[type-matrix] skip={skipped} · to_run={len(pending)} (workers={n_workers})",
         flush=True,
     )
 
@@ -568,10 +555,7 @@ def gallery_type_matrix(
                 initializer=_pool_init,
                 initargs=(seed,),
             ) as pool:
-                futures = {
-                    pool.submit(_type_job_worker, p): str(p["job"]["key"])
-                    for p in payloads
-                }
+                futures = {pool.submit(_type_job_worker, p): str(p["job"]["key"]) for p in payloads}
                 print(
                     f"[type-matrix] submitted {len(futures)} jobs to "
                     f"{n_workers} spawn workers (AETHER_KD_WORKERS=1 per child)",
@@ -580,15 +564,13 @@ def gallery_type_matrix(
                 waiting = set(futures)
                 last_beat = time.perf_counter()
                 while waiting:
-                    finished, waiting = wait(
-                        waiting, timeout=30.0, return_when=FIRST_COMPLETED
-                    )
+                    finished, waiting = wait(waiting, timeout=30.0, return_when=FIRST_COMPLETED)
                     for fut in finished:
                         done += 1
                         key = futures[fut]
                         try:
                             rec = fut.result()
-                        except Exception as exc:  # noqa: BLE001 — worker crash
+                        except Exception as exc:
                             logger.exception("type-matrix future failed key=%s", key)
                             rec = {
                                 "key": key,
@@ -601,8 +583,7 @@ def gallery_type_matrix(
                     if waiting and now - last_beat >= 30.0:
                         last_beat = now
                         print(
-                            f"[type-matrix] … {done}/{total} done · "
-                            f"{len(waiting)} in flight · {now - t0:.0f}s elapsed",
+                            f"[type-matrix] … {done}/{total} done · {len(waiting)} in flight · {now - t0:.0f}s elapsed",
                             flush=True,
                         )
 
@@ -629,9 +610,6 @@ def gallery_type_matrix(
         "skipped": skipped,
         "failed": failed,
         "keys": keys,
-        "reps": {
-            k: {kk: str(vv) if kk == "path" else vv for kk, vv in v.items()}
-            for k, v in reps.items()
-        },
+        "reps": {k: {kk: str(vv) if kk == "path" else vv for kk, vv in v.items()} for k, v in reps.items()},
         "coverage_md": str(cov_path) if cov_path else None,
     }

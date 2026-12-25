@@ -11,7 +11,8 @@ Classic ``pl`` half-tables come from ECMWF Atlas (Apache-2.0); octahedral
 
 from __future__ import annotations
 
-from typing import Literal, Optional, Sequence, Tuple, Union
+from collections.abc import Sequence
+from typing import Literal, Union
 
 import numpy as np
 from numpy.polynomial.legendre import leggauss
@@ -58,7 +59,7 @@ def pl_for_grid(
     kind: Kind,
     n: int,
     *,
-    pl: Optional[Sequence[int]] = None,
+    pl: Sequence[int] | None = None,
 ) -> np.ndarray:
     """Return full north→south ``pl`` of length ``2N``."""
     if pl is not None:
@@ -102,8 +103,8 @@ def reduced_gg_lonlat(
     kind: Kind,
     n: int,
     *,
-    pl: Optional[Sequence[int]] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    pl: Sequence[int] | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Build flat lon/lat nodes plus ``pl`` and row offsets.
 
     Returns
@@ -133,7 +134,7 @@ def reduced_gg_lonlat(
     return lon, lat, pl_a, offsets
 
 
-def parse_reduced_gg_name(name: str) -> Tuple[Kind, int]:
+def parse_reduced_gg_name(name: str) -> tuple[Kind, int]:
     """Parse ``'N320'`` / ``'O96'`` / ``'n48'`` into ``(kind, N)``."""
     s = str(name).strip()
     if len(s) < 2:
@@ -155,9 +156,9 @@ def parse_reduced_gg_name(name: str) -> Tuple[Kind, int]:
 
 def build_reduced_gg_grid(
     name_or_kind: Union[str, Kind],
-    n: Optional[int] = None,
+    n: int | None = None,
     *,
-    pl: Optional[Sequence[int]] = None,
+    pl: Sequence[int] | None = None,
 ):
     """Construct an aether ``Grid`` (grtyp ``RG``) for a reduced Gaussian mesh."""
     from aether.grid import Grid

@@ -94,9 +94,7 @@ def polar_stereo_attrs(
     ps_d60: float,
     ps_dlon: float,
 ) -> PolarStereoAttrs:
-    out: PolarStereoAttrs = base_attrs(
-        ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ni=ni, nj=nj
-    )
+    out: PolarStereoAttrs = base_attrs(ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ni=ni, nj=nj)
     out.update(ps_pi=ps_pi, ps_pj=ps_pj, ps_d60=ps_d60, ps_dlon=ps_dlon)
     return out
 
@@ -114,9 +112,7 @@ def oblique_stereo_attrs(
     d60: float,
     dgrw: float = 0.0,
 ) -> ObliqueStereoAttrs:
-    out: ObliqueStereoAttrs = base_attrs(
-        ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ni=ni, nj=nj
-    )
+    out: ObliqueStereoAttrs = base_attrs(ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ni=ni, nj=nj)
     out.update(clat=clat, clon=clon, d60=d60, dgrw=dgrw)
     return out
 

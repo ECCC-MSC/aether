@@ -18,7 +18,7 @@ No ``Grid`` — index-space only. Mojo default when kernels load
 from __future__ import annotations
 
 import os
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -33,9 +33,7 @@ def _backend() -> str:
 def _validate_weights(weights: Sequence[float]) -> np.ndarray:
     w = np.asarray(list(weights), dtype=np.float32).reshape(-1)
     if w.size < 1 or w.size % 2 == 0:
-        raise ValueError(
-            f"stenfilt weights must be odd-length and non-empty; got length {w.size}"
-        )
+        raise ValueError(f"stenfilt weights must be odd-length and non-empty; got length {w.size}")
     if not np.isfinite(w).all():
         raise ValueError("stenfilt weights must be finite")
     return w

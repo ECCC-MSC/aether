@@ -181,12 +181,7 @@ def test_e_ll_to_xy_vs_librmn_gdxyfll():
     assert float(np.nanmax(dx)) < 1e-3, f"max|Δi|={float(np.nanmax(dx))}"
     assert float(np.nanmax(dy)) < 1e-3, f"max|Δj|={float(np.nanmax(dy))}"
     # ROUND must agree on interior finite samples.
-    interior = (
-        (x_rmn > 1.5)
-        & (x_rmn < ni - 0.5)
-        & (y_rmn > 1.5)
-        & (y_rmn < nj - 0.5)
-    )
+    interior = (x_rmn > 1.5) & (x_rmn < ni - 0.5) & (y_rmn > 1.5) & (y_rmn < nj - 0.5)
     for xa, xr, ya, yr in zip(fx[interior], x_rmn[interior], fy[interior], y_rmn[interior]):
         assert spi_round(float(xa)) == spi_round(float(xr) - 1.0)
         assert spi_round(float(ya)) == spi_round(float(yr) - 1.0)
@@ -225,14 +220,7 @@ def _in_dest_round(x0: np.ndarray, y0: np.ndarray, ni: int, nj: int) -> np.ndarr
     y0 = np.asarray(y0, dtype=np.float64)
     ii = spi_round_arr(x0)
     jj = spi_round_arr(y0)
-    return (
-        np.isfinite(x0)
-        & np.isfinite(y0)
-        & (ii >= 0)
-        & (ii < int(ni))
-        & (jj >= 0)
-        & (jj < int(nj))
-    )
+    return np.isfinite(x0) & np.isfinite(y0) & (ii >= 0) & (ii < int(ni)) & (jj >= 0) & (jj < int(nj))
 
 
 @pytest.mark.rmn_grid
@@ -309,14 +297,7 @@ def test_z_e_ll_to_xy_vs_librmn_gdxyfll():
     x0 = x_rmn - 1.0
     y0 = y_rmn - 1.0
 
-    interior = (
-        (x0 > 1.5)
-        & (x0 < ni - 2.5)
-        & (y0 > 1.5)
-        & (y0 < nj - 2.5)
-        & np.isfinite(fx)
-        & np.isfinite(fy)
-    )
+    interior = (x0 > 1.5) & (x0 < ni - 2.5) & (y0 > 1.5) & (y0 < nj - 2.5) & np.isfinite(fx) & np.isfinite(fy)
     assert int(np.count_nonzero(interior)) >= 8_000
     assert np.all(spi_round_arr(fx[interior]) == spi_round_arr(x0[interior]))
     assert np.all(spi_round_arr(fy[interior]) == spi_round_arr(y0[interior]))

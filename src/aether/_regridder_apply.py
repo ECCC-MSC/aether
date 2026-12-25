@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import contextlib
 import os
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Union
 
 import numpy as np
 import xarray as xr
@@ -36,7 +37,7 @@ def _blas_thread_limit(n: int):
 
 
 def _apply_panel_u(
-    rg: "Regridder",
+    rg: Regridder,
     field: np.ndarray,
     *,
     want_ma: bool,
@@ -99,7 +100,7 @@ def _apply_panel_u(
     return result
 
 
-def _out_lonlat_coords(rg: "Regridder") -> Dict[str, Any]:
+def _out_lonlat_coords(rg: Regridder) -> dict[str, Any]:
     """Lon/lat coords for remapped output.
 
     Rectilinear destinations that retain 1-D axes (``x_axis`` / ``y_axis``)
@@ -127,7 +128,7 @@ def _out_lonlat_coords(rg: "Regridder") -> Dict[str, Any]:
     }
 
 
-def _matches_grid_spatial(rg: "Regridder", da: xr.DataArray) -> bool:
+def _matches_grid_spatial(rg: Regridder, da: xr.DataArray) -> bool:
     """True when ``da`` trailing spatial dims match ``grid_in`` (or transposed)."""
     spatial = rg._spatial_dims(da)
     if len(spatial) != 2:
@@ -162,7 +163,7 @@ _SOURCE_FST_KEYS = frozenset(
 )
 
 
-def _dst_fst_stamp(rg: "Regridder") -> Dict[str, Any]:
+def _dst_fst_stamp(rg: Regridder) -> dict[str, Any]:
     """Destination tip-tac / size attrs for remapped Dataset / DataArray (#41)."""
     from aether.cut import _stamp_grid_attrs
 
@@ -176,7 +177,7 @@ def _dst_fst_stamp(rg: "Regridder") -> Dict[str, Any]:
     return out
 
 
-def _adopt_dst_fst_attrs(rg: "Regridder", attrs: Dict[str, Any]) -> Dict[str, Any]:
+def _adopt_dst_fst_attrs(rg: Regridder, attrs: dict[str, Any]) -> dict[str, Any]:
     """Keep product attrs; replace source FST grid tags with ``grid_out`` (#41)."""
     cleaned = {k: v for k, v in attrs.items() if k not in _SOURCE_FST_KEYS}
     cleaned.update(_dst_fst_stamp(rg))
@@ -196,12 +197,12 @@ def _uv_level_chunk_size(n_dst: int, n_planes: int) -> int:
 
 
 def apply_uv_level_chunked(
-    rg: "Regridder",
+    rg: Regridder,
     uu: np.ndarray,
     vv: np.ndarray,
     *,
     mode: str = "auto",
-    extrap_value: Optional[float] = None,
+    extrap_value: float | None = None,
 ) -> tuple:
     """``apply_uv`` over leading-dim slabs to bound peak RSS (#42)."""
     uu_a = np.asarray(uu)
@@ -241,7 +242,7 @@ def apply_uv_level_chunked(
     return out_u.reshape(lead + rg.grid_out.shape), out_v.reshape(lead + rg.grid_out.shape)
 
 
-def apply_ndarray(rg: "Regridder", data: np.ndarray) -> Union[np.ndarray, np.ma.MaskedArray]:
+def apply_ndarray(rg: Regridder, data: np.ndarray) -> Union[np.ndarray, np.ma.MaskedArray]:
     """Apply remapping to a numpy array (panel-U or COO weights)."""
     field, src_valid = src_valid_from_field(data, rg.land.src_mask, src_shape=rg.grid_in.shape)
     nsprd = int(rg.land.nsprd)
@@ -332,7 +333,7 @@ def apply_ndarray(rg: "Regridder", data: np.ndarray) -> Union[np.ndarray, np.ma.
     return result
 
 
-def regrid_da(rg: "Regridder", da: xr.DataArray, *, keep_attrs: bool) -> xr.DataArray:
+def regrid_da(rg: Regridder, da: xr.DataArray, *, keep_attrs: bool) -> xr.DataArray:
     spatial = rg._spatial_dims(da)
     if len(spatial) != 2:
         raise MethodError(
@@ -348,11 +349,7 @@ def regrid_da(rg: "Regridder", da: xr.DataArray, *, keep_attrs: bool) -> xr.Data
     spatial_shape = data.shape[-2:]
     if spatial_shape != rg.grid_in.shape:
         if spatial_shape == (rg.grid_in.nx, rg.grid_in.ny):
-            data = (
-                np.ma.swapaxes(data, -1, -2)
-                if np.ma.isMaskedArray(data)
-                else np.swapaxes(data, -1, -2)
-            )
+            data = np.ma.swapaxes(data, -1, -2) if np.ma.isMaskedArray(data) else np.swapaxes(data, -1, -2)
         else:
             raise MethodError(
                 f"data spatial shape {spatial_shape} != grid_in {rg.grid_in.shape}",
@@ -409,7 +406,7 @@ def _is_wd(name: str, da: xr.DataArray) -> bool:
     return _nomvar_upper(name, da) == "WD"
 
 
-def _field_for_apply(rg: "Regridder", da: xr.DataArray) -> tuple[Any, List[str]]:
+def _field_for_apply(rg: Regridder, da: xr.DataArray) -> tuple[Any, list[str]]:
     """Transpose spatial dims like :func:`regrid_da`; return array + leading dims."""
     spatial = rg._spatial_dims(da)
     if len(spatial) != 2:
@@ -426,11 +423,7 @@ def _field_for_apply(rg: "Regridder", da: xr.DataArray) -> tuple[Any, List[str]]
     spatial_shape = data.shape[-2:]
     if spatial_shape != rg.grid_in.shape:
         if spatial_shape == (rg.grid_in.nx, rg.grid_in.ny):
-            data = (
-                np.ma.swapaxes(data, -1, -2)
-                if np.ma.isMaskedArray(data)
-                else np.swapaxes(data, -1, -2)
-            )
+            data = np.ma.swapaxes(data, -1, -2) if np.ma.isMaskedArray(data) else np.swapaxes(data, -1, -2)
         else:
             raise MethodError(
                 f"data spatial shape {spatial_shape} != grid_in {rg.grid_in.shape}",
@@ -442,10 +435,10 @@ def _field_for_apply(rg: "Regridder", da: xr.DataArray) -> tuple[Any, List[str]]
 
 
 def _da_from_uv_out(
-    rg: "Regridder",
+    rg: Regridder,
     template: xr.DataArray,
     out: np.ndarray,
-    leading_dims: List[str],
+    leading_dims: list[str],
     *,
     keep_attrs: bool,
 ) -> xr.DataArray:
@@ -465,12 +458,12 @@ def _da_from_uv_out(
 
 
 def regrid_dataset(
-    rg: "Regridder",
+    rg: Regridder,
     indata: xr.Dataset,
     *,
     keep_attrs: bool,
-    variables: Optional[Sequence[str]],
-    exclude: Optional[Sequence[str]] = None,
+    variables: Sequence[str] | None,
+    exclude: Sequence[str] | None = None,
 ) -> xr.Dataset:
     from aether.regridder import resolve_var_workers
 
@@ -526,8 +519,8 @@ def regrid_dataset(
         # SpMV always uses float64 CSR (#44); warm that cache only.
         _ = w0.csr(np.float64)
 
-    out_vars: Dict[str, xr.DataArray] = {}
-    failures: List[tuple[str, Exception]] = []
+    out_vars: dict[str, xr.DataArray] = {}
+    failures: list[tuple[str, Exception]] = []
 
     if uv_pair is not None:
         u_key, v_key = uv_pair
@@ -535,18 +528,14 @@ def regrid_dataset(
             uu_arr, uu_lead = _field_for_apply(rg, indata[u_key])
             vv_arr, vv_lead = _field_for_apply(rg, indata[v_key])
             uu_out, vv_out = apply_uv_level_chunked(rg, uu_arr, vv_arr)
-            out_vars[u_key] = _da_from_uv_out(
-                rg, indata[u_key], uu_out, uu_lead, keep_attrs=keep_attrs
-            )
-            out_vars[v_key] = _da_from_uv_out(
-                rg, indata[v_key], vv_out, vv_lead, keep_attrs=keep_attrs
-            )
+            out_vars[u_key] = _da_from_uv_out(rg, indata[u_key], uu_out, uu_lead, keep_attrs=keep_attrs)
+            out_vars[v_key] = _da_from_uv_out(rg, indata[v_key], vv_out, vv_lead, keep_attrs=keep_attrs)
         except AetherError as exc:
             failures.append((f"{u_key}/{v_key}", exc))
 
     n_workers = resolve_var_workers(len(names), rg.var_workers)
 
-    def _one(name: str) -> tuple[str, Optional[xr.DataArray], Optional[Exception]]:
+    def _one(name: str) -> tuple[str, xr.DataArray | None, Exception | None]:
         try:
             return name, regrid_da(rg, indata[name], keep_attrs=keep_attrs), None
         except AetherError as exc:
@@ -585,7 +574,7 @@ def regrid_dataset(
     ordered = {n: out_vars[n] for n in order_names if n in out_vars}
     ds_out = xr.Dataset(ordered)
     ds_out = ds_out.assign_coords(**_out_lonlat_coords(rg))
-    base_attrs: Dict[str, Any] = dict(indata.attrs) if keep_attrs else {}
+    base_attrs: dict[str, Any] = dict(indata.attrs) if keep_attrs else {}
     ds_out.attrs.update(_adopt_dst_fst_attrs(rg, base_attrs))
     ds_out.attrs["aether_method"] = rg.method.value
     ds_out.attrs["history"] = (

@@ -48,9 +48,7 @@ def test_capa_2p5_nearest_vs_ezscint_wms_dest():
     ds = pick_open_dataset(datasets)
     var = None
     for name, da in ds.data_vars.items():
-        if str(name).strip() == "PR" or (
-            da.ndim >= 2 and "grid_mapping_name" not in da.attrs
-        ):
+        if str(name).strip() == "PR" or (da.ndim >= 2 and "grid_mapping_name" not in da.attrs):
             var = name
             break
     if var is None:
@@ -58,9 +56,7 @@ def test_capa_2p5_nearest_vs_ezscint_wms_dest():
 
     dst = grids.wms_tile(-100.0, 40.0, -60.0, 60.0, 256, 256)
     field = ds[var]
-    aether_out = np.asarray(
-        Regridder(ds, dst, method="nearest", extrap="undef")(field), dtype=np.float64
-    )
+    aether_out = np.asarray(Regridder(ds, dst, method="nearest", extrap="undef")(field), dtype=np.float64)
     if aether_out.ndim > 2:
         aether_out = np.asarray(aether_out.reshape(-1, *dst.shape)[0])
 
@@ -81,8 +77,7 @@ def test_capa_2p5_nearest_vs_ezscint_wms_dest():
     b_truth = np.digitize(oracle[both], NINJO_EDGES)
     pct = 100.0 * float((b_out != b_truth).mean())
     assert pct <= 1.0, (
-        f"CAPA 2.5km NINJO-class disagree {pct:.2f}% "
-        f"(grtyp={grtyp} ni={ni} nj={nj} ig1..4={ig1},{ig2},{ig3},{ig4})"
+        f"CAPA 2.5km NINJO-class disagree {pct:.2f}% (grtyp={grtyp} ni={ni} nj={nj} ig1..4={ig1},{ig2},{ig3},{ig4})"
     )
 
 

@@ -37,9 +37,7 @@ def test_weights_from_synthetic_npz(tmp_path: Path):
     npz = tmp_path / "toy.npz"
     save_npz(npz, z)
 
-    w, shape = weights_from_mir_npz(
-        npz, entry={"output": {"shape": [3, 4]}, "interpolation": {"method": "linear"}}
-    )
+    w, shape = weights_from_mir_npz(npz, entry={"output": {"shape": [3, 4]}, "interpolation": {"method": "linear"}})
     assert shape == (3, 4)
     assert w.n_src == n_src and w.n_dst == n_dst
     assert w.meta["source"] == "earthkit-mir"
@@ -63,9 +61,7 @@ def test_find_mir_n320_inventory():
     root = Path(DEFAULT_MATRIX_SOURCE)
     if not (root / "index.json").is_file():
         pytest.skip(f"MIR inventory not available: {root}")
-    name, entry, npz = find_mir_entry(
-        root, in_grid="N320", out_grid=(0.25, 0.25), method="linear"
-    )
+    name, entry, npz = find_mir_entry(root, in_grid="N320", out_grid=(0.25, 0.25), method="linear")
     assert npz.is_file()
     assert entry["input"]["grid"] == "N320"
     assert entry["output"]["shape"] == [721, 1440]

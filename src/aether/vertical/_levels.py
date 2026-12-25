@@ -6,8 +6,6 @@ Height: meters. Layout ``(n_ij, n_lev)`` C-contiguous float64.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.errors import MethodError
@@ -28,10 +26,10 @@ def select_ab_numpy(
     ip1_m: np.ndarray,
     a_m: np.ndarray,
     b_m: np.ndarray,
-    ip1_t: Optional[np.ndarray] = None,
-    a_t: Optional[np.ndarray] = None,
-    b_t: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    ip1_t: np.ndarray | None = None,
+    a_t: np.ndarray | None = None,
+    b_t: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Resolve A/B for each ip1: momentum table first, else thermo."""
     a, b, _c = select_abc_numpy(
         ip1,
@@ -54,15 +52,15 @@ def select_abc_numpy(
     a_m: np.ndarray,
     b_m: np.ndarray,
     c_m: np.ndarray,
-    ip1_t: Optional[np.ndarray] = None,
-    a_t: Optional[np.ndarray] = None,
-    b_t: Optional[np.ndarray] = None,
-    c_t: Optional[np.ndarray] = None,
-    ip1_w: Optional[np.ndarray] = None,
-    a_w: Optional[np.ndarray] = None,
-    b_w: Optional[np.ndarray] = None,
-    c_w: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    ip1_t: np.ndarray | None = None,
+    a_t: np.ndarray | None = None,
+    b_t: np.ndarray | None = None,
+    c_t: np.ndarray | None = None,
+    ip1_w: np.ndarray | None = None,
+    a_w: np.ndarray | None = None,
+    b_w: np.ndarray | None = None,
+    c_w: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Resolve A/B/C for each ip1: momentum, then thermo, then vertical-velocity."""
     ip1 = np.asarray(ip1, dtype=np.int64).reshape(-1)
     ip1_m = np.asarray(ip1_m, dtype=np.int64).reshape(-1)
@@ -108,9 +106,7 @@ def select_abc_numpy(
     return a_out, b_out, c_out
 
 
-def _as_col(
-    field: Optional[np.ndarray], n_ij: int, *, required: bool, name: str
-) -> Optional[np.ndarray]:
+def _as_col(field: np.ndarray | None, n_ij: int, *, required: bool, name: str) -> np.ndarray | None:
     if field is None:
         if required:
             raise ValueError(f"{name} is required for this vcode")
@@ -126,9 +122,9 @@ def _as_col(
 def _surface_force_mask(
     n_lev: int,
     *,
-    ip1: Optional[np.ndarray],
-    hyb: Optional[np.ndarray],
-    kind: Optional[np.ndarray],
+    ip1: np.ndarray | None,
+    hyb: np.ndarray | None,
+    kind: np.ndarray | None,
     mode: str = "pressure",
 ) -> np.ndarray:
     """Surface-force mask.
@@ -171,17 +167,17 @@ def levels_numpy(
     vcode: int,
     *,
     a: np.ndarray,
-    b: Optional[np.ndarray] = None,
-    c: Optional[np.ndarray] = None,
-    p0: Optional[np.ndarray] = None,
-    p0_ls: Optional[np.ndarray] = None,
-    pref: Optional[float] = None,
+    b: np.ndarray | None = None,
+    c: np.ndarray | None = None,
+    p0: np.ndarray | None = None,
+    p0_ls: np.ndarray | None = None,
+    pref: float | None = None,
     in_log: bool = True,
-    ip1: Optional[np.ndarray] = None,
-    hyb: Optional[np.ndarray] = None,
-    kind: Optional[np.ndarray] = None,
-    n_ij: Optional[int] = None,
-    ref_namel: Optional[str] = None,
+    ip1: np.ndarray | None = None,
+    hyb: np.ndarray | None = None,
+    kind: np.ndarray | None = None,
+    n_ij: int | None = None,
+    ref_namel: str | None = None,
 ) -> np.ndarray:
     """Build ``(n_ij, n_lev)`` cube for supported vcodes."""
     vcode = int(vcode)
@@ -250,9 +246,7 @@ def levels_numpy(
             lvl = float(a[k]) + float(b[k]) * s
             out[:, k] = lvl if in_log else np.exp(lvl)
         if not in_log:
-            force = _surface_force_mask(
-                n_lev, ip1=ip1, hyb=hyb, kind=kind, mode="pressure"
-            )
+            force = _surface_force_mask(n_lev, ip1=ip1, hyb=hyb, kind=kind, mode="pressure")
             for k in np.flatnonzero(force):
                 out[:, int(k)] = p0_a
         return out
@@ -278,9 +272,7 @@ def levels_numpy(
             lvl = float(a[k]) + float(b[k]) * s + float(c[k]) * sl
             out[:, k] = lvl if in_log else np.exp(lvl)
         if not in_log:
-            force = _surface_force_mask(
-                n_lev, ip1=ip1, hyb=hyb, kind=kind, mode="pressure"
-            )
+            force = _surface_force_mask(n_lev, ip1=ip1, hyb=hyb, kind=kind, mode="pressure")
             for k in np.flatnonzero(force):
                 out[:, int(k)] = p0_a
         return out
@@ -318,16 +310,16 @@ def levels_visint_lnp_mb_numpy(
     vcode: int,
     *,
     a: np.ndarray,
-    b: Optional[np.ndarray] = None,
-    c: Optional[np.ndarray] = None,
-    p0_mb: Optional[np.ndarray] = None,
-    p0_ls_mb: Optional[np.ndarray] = None,
-    pref: Optional[float] = None,
+    b: np.ndarray | None = None,
+    c: np.ndarray | None = None,
+    p0_mb: np.ndarray | None = None,
+    p0_ls_mb: np.ndarray | None = None,
+    pref: float | None = None,
     in_log: bool = True,
-    ip1: Optional[np.ndarray] = None,
-    hyb: Optional[np.ndarray] = None,
-    kind: Optional[np.ndarray] = None,
-    n_ij: Optional[int] = None,
+    ip1: np.ndarray | None = None,
+    hyb: np.ndarray | None = None,
+    kind: np.ndarray | None = None,
+    n_ij: int | None = None,
 ) -> np.ndarray:
     """ezinterpv ``N_VertGridGetLnP`` units: P0 in mb → Pa; lnP shifted to ln(mb)."""
     vcode = int(vcode)

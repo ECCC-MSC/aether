@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Optional, Sequence, Union
+from typing import Any, Union
 
 from .html import _append_manifest, _load_manifest_latest, slugify, write_gallery_html
 from .io import _pick_var, find_gdps_pres
 from .jobs import default_gdps_jobs
 
 logger = logging.getLogger(__name__)
+
 
 def _render_triptych_job(
     job: Mapping[str, Any],
@@ -79,8 +81,8 @@ def _render_triptych_job(
 def gallery_gdps_regrids(
     out_dir: Union[str, Path] = "out/regrid_gallery",
     *,
-    fst_paths: Optional[Sequence[str]] = None,
-    jobs: Optional[Sequence[Mapping[str, Any]]] = None,
+    fst_paths: Sequence[str] | None = None,
+    jobs: Sequence[Mapping[str, Any]] | None = None,
     methods: Sequence[str] = ("nearest", "bilinear", "cubic"),
     nomvar: str = "TT",
     force: bool = False,
@@ -160,7 +162,7 @@ def gallery_gdps_regrids(
                 legacy = Path("out/gdps_g1_triptych.png")
                 legacy.parent.mkdir(parents=True, exist_ok=True)
                 legacy.write_bytes(png.read_bytes())
-        except Exception as exc:  # noqa: BLE001 — record lacune, keep going
+        except Exception as exc:
             logger.exception("gallery panel failed key=%s", key)
             failed += 1
             rec = {

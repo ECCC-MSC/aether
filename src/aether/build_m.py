@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import numpy as np
 
 from aether.bary import bary_get
@@ -51,8 +49,7 @@ def build_m_weights(
 
     if method not in _M_STENCIL_OK:
         raise MethodError(
-            f"M-grid (TIN) does not support method {method.value!r} "
-            "(use nearest, linear, or cubic)",
+            f"M-grid (TIN) does not support method {method.value!r} (use nearest, linear, or cubic)",
             method=method.value,
             grtyp="M",
         )
@@ -111,7 +108,7 @@ def build_m_weights(
     miss = 0
 
     for d in range(n_dst):
-        found: Optional[tuple] = None
+        found: tuple | None = None
         seen: set = set()
         for seed in np.atleast_1d(nn[d]):
             seed = int(seed)

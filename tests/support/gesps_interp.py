@@ -15,10 +15,7 @@ from support.gesps_wind_interp import (
 )
 from support.parity_harness import DiffReport, compare_fields
 
-GESPS_CONST = Path(
-    "local-path"
-    "cmde/surge/gesps/v1.0.0"
-)
+GESPS_CONST = Path("local-pathcmde/surge/gesps/v1.0.0")
 DEFAULT_YY_UWGDIR = GESPS_CONST / "weights_yy25_eorca12"
 DEFAULT_ORCA_UWGDIR = GESPS_CONST / "weights_orca025_eorca12"
 DEFAULT_TMASK = GESPS_CONST / "tmask_eORCA12.fst"
@@ -39,7 +36,7 @@ DEFAULT_TOL = {
 
 # Field-wide RMSE budgets (validity). Pressure abs peaks are sparse gold notches;
 # listing/compare gate pressure on RMSE (audit: mixt≡uwgdir, nsprd no-op).
-DEFAULT_RMSE_TOL: Dict[str, float] = {
+DEFAULT_RMSE_TOL: dict[str, float] = {
     "pressure": 1.0,  # measured aggregate ~0.65–0.98 Pa across prog hours
 }
 
@@ -48,7 +45,7 @@ _DATA_TYPVARS = frozenset({"P@", "P", "PP", "X"})
 _MASK_TYPVAR = "@@"
 
 
-def default_uwgdir_for(kind: str) -> Optional[Path]:
+def default_uwgdir_for(kind: str) -> Path | None:
     """Ops ``uwgdir`` for a forcing type, or None if unavailable / mixt forced."""
     import os
 
@@ -61,6 +58,7 @@ def default_uwgdir_for(kind: str) -> Optional[Path]:
     if k in {"ice", "current", "i_vel", "w_temp", "salinity"}:
         return DEFAULT_ORCA_UWGDIR if DEFAULT_ORCA_UWGDIR.is_dir() else None
     return None
+
 
 TYPE_NOMS = {
     "pressure": ("PN",),
@@ -78,7 +76,7 @@ def data_dir_for(kind: str) -> Path:
     return DATA_ROOT / f"gesps_{kind}_interp"
 
 
-def fixture_paths(kind: str, data_dir: Optional[Path] = None) -> Dict[str, Path]:
+def fixture_paths(kind: str, data_dir: Path | None = None) -> dict[str, Path]:
     d = Path(data_dir) if data_dir is not None else data_dir_for(kind)
     return {
         "src": d / "src_masked",
@@ -90,7 +88,7 @@ def fixture_paths(kind: str, data_dir: Optional[Path] = None) -> Dict[str, Path]
     }
 
 
-def fixtures_ready(kind: str, data_dir: Optional[Path] = None) -> bool:
+def fixtures_ready(kind: str, data_dir: Path | None = None) -> bool:
     p = fixture_paths(kind, data_dir)
     if kind in {"w_temp", "salinity"}:
         vert = p["gold_after_vert"].is_file() or p["gold"].is_file()
@@ -123,7 +121,7 @@ def _typvar_str(row) -> str:
     return str(getattr(row, "typvar", "") or "").strip()
 
 
-def _find_row(hdr, nomvar: str, key: FieldKey, *, typvar: Optional[str] = None):
+def _find_row(hdr, nomvar: str, key: FieldKey, *, typvar: str | None = None):
     m = (
         (hdr.nomvar.astype(str).str.strip() == nomvar)
         & (hdr.dateo.astype(int) == key.dateo)
@@ -137,9 +135,7 @@ def _find_row(hdr, nomvar: str, key: FieldKey, *, typvar: Optional[str] = None):
         tv = rows["typvar"].astype(str).str.strip()
         hit = rows.loc[tv == str(typvar).strip()]
         if hit.empty:
-            raise KeyError(
-                f"{nomvar} typvar={typvar!r} not found for {key.label()}"
-            )
+            raise KeyError(f"{nomvar} typvar={typvar!r} not found for {key.label()}")
         return hit.iloc[0]
     # Prefer data payloads over ``@@`` wet masks.
     tv = rows["typvar"].astype(str).str.strip()
@@ -153,7 +149,7 @@ def _find_row(hdr, nomvar: str, key: FieldKey, *, typvar: Optional[str] = None):
     return rows.iloc[0]
 
 
-def keys_for_nomvar(path: Path, nomvar: str) -> List[FieldKey]:
+def keys_for_nomvar(path: Path, nomvar: str) -> list[FieldKey]:
     from boreal.io.xarray.headers import index_headers
 
     hdr = index_headers(str(path))
@@ -163,7 +159,7 @@ def keys_for_nomvar(path: Path, nomvar: str) -> List[FieldKey]:
         data = rows.loc[tv != _MASK_TYPVAR]
         rows = data if not data.empty else rows
     seen = set()
-    keys: List[FieldKey] = []
+    keys: list[FieldKey] = []
     for _, r in rows.iterrows():
         k = FieldKey(dateo=int(r.dateo), ip1=int(r.ip1), ip2=int(r.ip2))
         if k in seen:
@@ -180,9 +176,7 @@ def load_field(path: Path, nomvar: str, key: FieldKey) -> np.ndarray:
     return _unpack_field(path, _find_row(hdr, nomvar, key))
 
 
-def load_typvar_mask(
-    path: Path, nomvar: str, key: FieldKey, *, typvar: str = _MASK_TYPVAR
-) -> Optional[np.ndarray]:
+def load_typvar_mask(path: Path, nomvar: str, key: FieldKey, *, typvar: str = _MASK_TYPVAR) -> np.ndarray | None:
     """Load ``@@`` (or other) wet mask for ``nomvar``/key; None if absent."""
     from boreal.io.xarray.headers import index_headers
 
@@ -195,9 +189,7 @@ def load_typvar_mask(
     return np.isfinite(mask) & (mask != 0.0)
 
 
-def load_uv_noms(
-    path: Path, key: FieldKey, u_nom: str, v_nom: str
-) -> Tuple[np.ndarray, np.ndarray]:
+def load_uv_noms(path: Path, key: FieldKey, u_nom: str, v_nom: str) -> tuple[np.ndarray, np.ndarray]:
     return load_field(path, u_nom, key), load_field(path, v_nom, key)
 
 
@@ -210,7 +202,7 @@ class CubeKey:
         return f"dateo={self.dateo} ip2={self.ip2}"
 
 
-def cube_keys(path: Path, nomvar: str) -> List[CubeKey]:
+def cube_keys(path: Path, nomvar: str) -> list[CubeKey]:
     seen = []
     got = set()
     for k in keys_for_nomvar(path, nomvar):
@@ -221,11 +213,11 @@ def cube_keys(path: Path, nomvar: str) -> List[CubeKey]:
     return seen
 
 
-def load_cube(path: Path, nomvar: str, key: CubeKey) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def load_cube(path: Path, nomvar: str, key: CubeKey) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return ``(nz, ny, nx)``, ``ip1`` vector, and depths (m), depth-sorted."""
     from aether.ocean_vinterp import ip1_to_depth
 
-    recs: List[Tuple[int, np.ndarray]] = []
+    recs: list[tuple[int, np.ndarray]] = []
     for fk in keys_for_nomvar(path, nomvar):
         if fk.dateo == key.dateo and fk.ip2 == key.ip2:
             recs.append((fk.ip1, load_field(path, nomvar, fk)))
@@ -242,7 +234,7 @@ def load_cube(path: Path, nomvar: str, key: CubeKey) -> Tuple[np.ndarray, np.nda
     return np.stack(slabs, axis=0), ip1s[order], depths[order]
 
 
-def load_tmask_wet(tmask_path: Path, nomvar: str = "_TMA") -> Tuple[np.ndarray, np.ndarray]:
+def load_tmask_wet(tmask_path: Path, nomvar: str = "_TMA") -> tuple[np.ndarray, np.ndarray]:
     """Per-level wet mask ``(nz, ny, nx)`` and dest depths (m) from tmask FST."""
     keys = cube_keys(tmask_path, nomvar)
     if not keys:
@@ -288,7 +280,7 @@ def stacked_u_from_src(src_path: Path, nomvar: str = "UU"):
     yin, yang = yin_yang_from_src(src_path, nomvar=nomvar)
     lon = np.concatenate([yin.lon, yang.lon], axis=0)
     lat = np.concatenate([yin.lat, yang.lat], axis=0)
-    attrs: Dict[str, Any] = {
+    attrs: dict[str, Any] = {
         "subgrids": 2,
         "yin_ny": yin.ny,
         "yin_pole": yin.attrs["yin_pole"],
@@ -311,10 +303,10 @@ class GespsScalarYyRegridder:
         grid_out,
         *,
         method: str = "mixt",
-        dst_mask: Optional[np.ndarray] = None,
+        dst_mask: np.ndarray | None = None,
         nsprd: int = 4,
-        src_mask: Optional[np.ndarray] = None,
-        uwgdir: Optional[Path] = None,
+        src_mask: np.ndarray | None = None,
+        uwgdir: Path | None = None,
         mtrsh: float = 0.5,
         yy_uv_cache=None,
     ) -> None:
@@ -340,18 +332,14 @@ class GespsScalarYyRegridder:
             from aether.cstintrp_weights import load_yy_uv_cache_from_uwgdir
 
             cache = YyUvCache()
-            load_yy_uv_cache_from_uwgdir(
-                cache, grid_in, grid_out, uwgdir, method=method
-            )
+            load_yy_uv_cache_from_uwgdir(cache, grid_in, grid_out, uwgdir, method=method)
             self.rg._yy_uv_cache = cache
 
     @property
     def yy_uv_cache(self):
         return getattr(self.rg, "_yy_uv_cache", None)
 
-    def __call__(
-        self, field: np.ndarray, *, src_mask: Optional[np.ndarray] = None
-    ) -> np.ndarray:
+    def __call__(self, field: np.ndarray, *, src_mask: np.ndarray | None = None) -> np.ndarray:
         src = np.asarray(field, dtype=np.float64)
         if src_mask is not None:
             # Per-record wet mask (same kw as GespsORegridder); land → NaN
@@ -375,11 +363,11 @@ class GespsORegridder:
         grid_out,
         *,
         method: str = "mixt",
-        dst_mask: Optional[np.ndarray] = None,
-        src_mask: Optional[np.ndarray] = None,
+        dst_mask: np.ndarray | None = None,
+        src_mask: np.ndarray | None = None,
         nsprd: int = 4,
         mtrsh: float = 0.5,
-        uwgdir: Optional[Path] = None,
+        uwgdir: Path | None = None,
         snbdy: str = "T",
         sebdy: bool = True,
     ) -> None:
@@ -391,9 +379,7 @@ class GespsORegridder:
         if uwgdir is not None:
             from aether.cstintrp_weights import regridder_from_uwgdir
 
-            self.rg = regridder_from_uwgdir(
-                grid_in, grid_out, uwgdir, method=method
-            )
+            self.rg = regridder_from_uwgdir(grid_in, grid_out, uwgdir, method=method)
         else:
             self.rg = Regridder(
                 grid_in,
@@ -410,9 +396,7 @@ class GespsORegridder:
                 extrap="undef",
             )
 
-    def _spread(
-        self, field: np.ndarray, *, src_mask: Optional[np.ndarray] = None
-    ) -> np.ndarray:
+    def _spread(self, field: np.ndarray, *, src_mask: np.ndarray | None = None) -> np.ndarray:
         if self._nsprd <= 0:
             return field
         from aether.masks import near_coast_spread
@@ -427,9 +411,7 @@ class GespsORegridder:
         out[~np.asarray(w, dtype=bool)] = np.nan
         return out
 
-    def __call__(
-        self, field: np.ndarray, *, src_mask: Optional[np.ndarray] = None
-    ) -> np.ndarray:
+    def __call__(self, field: np.ndarray, *, src_mask: np.ndarray | None = None) -> np.ndarray:
         src = self._spread(np.asarray(field, dtype=np.float64), src_mask=src_mask)
         out = np.ma.filled(self.rg(src), np.nan)
         if self.dst_mask is not None:
@@ -442,8 +424,8 @@ class GespsORegridder:
         uu: np.ndarray,
         vv: np.ndarray,
         *,
-        src_mask: Optional[np.ndarray] = None,
-    ) -> Tuple[np.ndarray, np.ndarray]:
+        src_mask: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
         from aether.uv import apply_uv_interpuv
         from aether.uv_profile import uv_stage
 
@@ -476,7 +458,7 @@ def build_yy_scalar(
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
     yy_uv_cache=None,
 ) -> GespsScalarYyRegridder:
     stacked = stacked_u_from_src(src_path, nomvar="PN")
@@ -502,7 +484,7 @@ def build_o_regridder(
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
 ) -> GespsORegridder:
     src = src_o_grid(src_path)
     dst = dest_o_grid(grid_path)
@@ -522,8 +504,8 @@ def build_o_regridder(
 
 @dataclass
 class ScalarSummary:
-    reports: List[DiffReport]
-    keys: List[Any]
+    reports: list[DiffReport]
+    keys: list[Any]
     max_abs: float
     rmse: float
 
@@ -531,33 +513,24 @@ class ScalarSummary:
         r0 = self.reports[0] if self.reports else None
         extra = ""
         if r0 is not None and np.isfinite(getattr(r0, "pearson_r", np.nan)):
-            extra = (
-                f" r={r0.pearson_r:.6g}"
-                f" max|Δ|/σ={r0.max_abs_over_std:.6g}"
-            )
-        return (
-            f"n={len(self.keys)} max|Δ|={self.max_abs:.6g} "
-            f"rmse={self.rmse:.6g}{extra}"
-        )
+            extra = f" r={r0.pearson_r:.6g} max|Δ|/σ={r0.max_abs_over_std:.6g}"
+        return f"n={len(self.keys)} max|Δ|={self.max_abs:.6g} rmse={self.rmse:.6g}{extra}"
 
 
 @dataclass
 class UvSummary:
-    reports_u: List[DiffReport]
-    reports_v: List[DiffReport]
-    keys: List[FieldKey]
+    reports_u: list[DiffReport]
+    reports_v: list[DiffReport]
+    keys: list[FieldKey]
     max_abs: float
     rmse_u: float
     rmse_v: float
 
     def summary_line(self) -> str:
-        return (
-            f"n={len(self.keys)} max|Δ|={self.max_abs:.6g} "
-            f"rmse U={self.rmse_u:.6g} V={self.rmse_v:.6g}"
-        )
+        return f"n={len(self.keys)} max|Δ|={self.max_abs:.6g} rmse U={self.rmse_u:.6g} V={self.rmse_v:.6g}"
 
 
-def _ocean_nan(arr: np.ndarray, ocean: Optional[np.ndarray]) -> np.ndarray:
+def _ocean_nan(arr: np.ndarray, ocean: np.ndarray | None) -> np.ndarray:
     if ocean is None:
         return arr
     out = np.array(arr, copy=True)
@@ -567,16 +540,16 @@ def _ocean_nan(arr: np.ndarray, ocean: Optional[np.ndarray]) -> np.ndarray:
 
 def run_scalar_compare(
     kind: str,
-    data_dir: Optional[Path] = None,
+    data_dir: Path | None = None,
     *,
-    nomvar: Optional[str] = None,
-    limit: Optional[int] = None,
+    nomvar: str | None = None,
+    limit: int | None = None,
     halo: int = 2,
     nsprd: int = 4,
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
     gold_name: str = "gold",
     yy_uv_cache=None,
 ) -> ScalarSummary:
@@ -616,8 +589,8 @@ def run_scalar_compare(
             uwgdir=uwgdir,
         )
     ocean = load_btmy_mask(paths["grid"]) if use_dst_mask else None
-    reports: List[DiffReport] = []
-    apply_times: List[float] = []
+    reports: list[DiffReport] = []
+    apply_times: list[float] = []
     for key in common:
         src = load_field(paths["src"], nom, key)
         src_wet = load_typvar_mask(paths["src"], nom, key)
@@ -629,11 +602,7 @@ def run_scalar_compare(
         cmp_mask = ocean
         if gold_wet is not None:
             cmp_mask = gold_wet if ocean is None else (ocean & gold_wet)
-        reports.append(
-            compare_fields(
-                _ocean_nan(pred, cmp_mask), _ocean_nan(gold, cmp_mask), halo=halo
-            )
-        )
+        reports.append(compare_fields(_ocean_nan(pred, cmp_mask), _ocean_nan(gold, cmp_mask), halo=halo))
     max_abs = max(r.max_abs for r in reports)
     rmse = float(np.sqrt(np.mean([r.rmse**2 for r in reports])))
     summary = ScalarSummary(reports=reports, keys=common, max_abs=max_abs, rmse=rmse)
@@ -644,15 +613,15 @@ def run_scalar_compare(
 
 def run_uv_compare(
     kind: str,
-    data_dir: Optional[Path] = None,
+    data_dir: Path | None = None,
     *,
-    limit: Optional[int] = None,
+    limit: int | None = None,
     halo: int = 2,
     nsprd: int = 4,
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
 ) -> UvSummary:
     u_nom, v_nom = TYPE_NOMS[kind]
     paths = fixture_paths(kind, data_dir)
@@ -673,9 +642,9 @@ def run_uv_compare(
         uwgdir=uwgdir,
     )
     ocean = load_btmy_mask(paths["grid"]) if use_dst_mask else None
-    ru_l: List[DiffReport] = []
-    rv_l: List[DiffReport] = []
-    apply_times: List[float] = []
+    ru_l: list[DiffReport] = []
+    rv_l: list[DiffReport] = []
+    apply_times: list[float] = []
     import time
 
     for key in common:
@@ -689,12 +658,8 @@ def run_uv_compare(
         cmp_mask = ocean
         if gold_wet is not None:
             cmp_mask = gold_wet if ocean is None else (ocean & gold_wet)
-        ru_l.append(
-            compare_fields(_ocean_nan(uo, cmp_mask), _ocean_nan(ug, cmp_mask), halo=halo)
-        )
-        rv_l.append(
-            compare_fields(_ocean_nan(vo, cmp_mask), _ocean_nan(vg, cmp_mask), halo=halo)
-        )
+        ru_l.append(compare_fields(_ocean_nan(uo, cmp_mask), _ocean_nan(ug, cmp_mask), halo=halo))
+        rv_l.append(compare_fields(_ocean_nan(vo, cmp_mask), _ocean_nan(vg, cmp_mask), halo=halo))
     max_abs = max(max(r.max_abs for r in ru_l), max(r.max_abs for r in rv_l))
     rmse_u = float(np.sqrt(np.mean([r.rmse**2 for r in ru_l])))
     rmse_v = float(np.sqrt(np.mean([r.rmse**2 for r in rv_l])))
@@ -713,19 +678,19 @@ def run_uv_compare(
 
 def run_ts_compare(
     kind: str,
-    data_dir: Optional[Path] = None,
+    data_dir: Path | None = None,
     *,
-    limit: Optional[int] = None,
+    limit: int | None = None,
     halo: int = 2,
     nsprd: int = 4,
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
     nsprdh: int = 0,
     nsprdv: int = 0,
     stage: str = "horiz",
-    max_levels: Optional[int] = None,
+    max_levels: int | None = None,
 ) -> ScalarSummary:
     """Horizontal O→O then optional ``apply_ocean_vinterp`` vs ops gold.
 
@@ -739,9 +704,7 @@ def run_ts_compare(
     paths = fixture_paths(kind, data_dir)
     st = str(stage).strip().lower()
     if st != "vert":
-        gold_name = (
-            "gold_before_vert" if paths["gold_before_vert"].is_file() else "gold"
-        )
+        gold_name = "gold_before_vert" if paths["gold_before_vert"].is_file() else "gold"
         return run_scalar_compare(
             kind,
             data_dir,
@@ -755,11 +718,7 @@ def run_ts_compare(
             uwgdir=uwgdir,
             gold_name=gold_name,
         )
-    gold_vert = (
-        paths["gold_after_vert"]
-        if paths["gold_after_vert"].is_file()
-        else paths["gold"]
-    )
+    gold_vert = paths["gold_after_vert"] if paths["gold_after_vert"].is_file() else paths["gold"]
     tmask_path = paths["tmask"] if paths["tmask"].is_file() else None
     src_cks = cube_keys(paths["src"], nom)
     gold_cks = cube_keys(gold_vert, nom)
@@ -794,8 +753,8 @@ def run_ts_compare(
     dst_wet = dst_depths = None
     if tmask_path is not None:
         dst_wet, dst_depths = load_tmask_wet(tmask_path)
-    reports: List[DiffReport] = []
-    keys_out: List[Any] = []
+    reports: list[DiffReport] = []
+    keys_out: list[Any] = []
     for ck in common:
         src_cube, src_ip1, src_z = load_cube(paths["src"], nom, ck)
         horiz = np.stack([rg(src_cube[k]) for k in range(src_cube.shape[0])])

@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from aether.grid import Grid, grids
 from aether import registry
+from aether.grid import Grid, grids
 from aether.regridder import Regridder
 
 pytestmark = pytest.mark.h0
@@ -117,9 +117,7 @@ def test_from_rpn_lambert_regrid():
     lon_max = float(np.nanmax(src.lon)) + 2.0
     lat_min = float(np.nanmin(src.lat)) - 2.0
     lat_max = float(np.nanmax(src.lat)) + 2.0
-    dst = grids.global_latlon(
-        lon_min=lon_min, lon_max=lon_max, lat_min=lat_min, lat_max=lat_max, dlon=1.0, dlat=1.0
-    )
+    dst = grids.global_latlon(lon_min=lon_min, lon_max=lon_max, lat_min=lat_min, lat_max=lat_max, dlon=1.0, dlat=1.0)
     rg = Regridder(src, dst, method="bilinear", extrap="undef")
     out = rg(field)
     assert out.shape == dst.shape
@@ -148,12 +146,8 @@ def test_decode_lambert_ig_from_fixture():
     np.testing.assert_allclose(from_ig.lon, explicit.lon, atol=1e-10)
     np.testing.assert_allclose(from_ig.lat, explicit.lat, atol=1e-10)
     fx, fy = from_ig.ll_to_xy(from_ig.lon, from_ig.lat)
-    np.testing.assert_allclose(
-        fx, np.broadcast_to(np.arange(40)[None, :], from_ig.shape), atol=1e-4
-    )
-    np.testing.assert_allclose(
-        fy, np.broadcast_to(np.arange(30)[:, None], from_ig.shape), atol=1e-4
-    )
+    np.testing.assert_allclose(fx, np.broadcast_to(np.arange(40)[None, :], from_ig.shape), atol=1e-4)
+    np.testing.assert_allclose(fy, np.broadcast_to(np.arange(30)[:, None], from_ig.shape), atol=1e-4)
 
 
 def test_decode_lambert_unknown_ig_raises():

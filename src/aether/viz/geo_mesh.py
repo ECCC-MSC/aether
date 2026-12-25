@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.grid import Grid
@@ -14,9 +12,8 @@ from aether.viz.basemap import (
 )
 from aether.viz.u_panels import _iter_u_panels, _u_yin_ny
 
-def _sort_lon_columns(
-    lon: np.ndarray, lat: np.ndarray, data: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+
+def _sort_lon_columns(lon: np.ndarray, lat: np.ndarray, data: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Reorder longitude columns ascending for plate-carree pcolormesh."""
     lon = np.asarray(lon, dtype=np.float64)
     lat = np.asarray(lat, dtype=np.float64)
@@ -29,7 +26,7 @@ def _sort_lon_columns(
     return lon[:, order], lat[:, order], data[:, order]
 
 
-def _geographic_xy_axes(grid: Optional[Grid]) -> bool:
+def _geographic_xy_axes(grid: Grid | None) -> bool:
     """True when ``grid.x_axis`` / ``y_axis`` are geographic lon/lat, not rlon/rlat."""
     if grid is None or grid.x_axis is None or grid.y_axis is None:
         return False
@@ -46,7 +43,7 @@ def _geographic_xy_axes(grid: Optional[Grid]) -> bool:
     return bool(np.allclose(x, lon0, equal_nan=True, atol=1e-4))
 
 
-def _pcolormesh_geo(ax, lon, lat, data, *, grid: Optional[Grid] = None, transform=None, **kwargs):
+def _pcolormesh_geo(ax, lon, lat, data, *, grid: Grid | None = None, transform=None, **kwargs):
     """Geographic pcolormesh (PlateCarree data coords; panel may be polar).
 
     Global rectilinear fields use 1-D lon/lat in ``[-180, 180]`` (sorted) — the
@@ -68,12 +65,7 @@ def _pcolormesh_geo(ax, lon, lat, data, *, grid: Optional[Grid] = None, transfor
     if yin_ny is None:
         geo_axes = _geographic_xy_axes(grid)
         # Geographic 1-D axes win over wrap-jump detection: the jump is why we sort.
-        if (
-            geo_axes
-            and data is not None
-            and grid is not None
-            and data.shape == (grid.ny, grid.nx)
-        ):
+        if geo_axes and data is not None and grid is not None and data.shape == (grid.ny, grid.nx):
             from aether.rpn_grids import wrap_longitude
 
             x = np.asarray(grid.x_axis, dtype=np.float64).reshape(-1)
@@ -97,9 +89,7 @@ def _pcolormesh_geo(ax, lon, lat, data, *, grid: Optional[Grid] = None, transfor
             kw = dict(kwargs)
             if transform is not None:
                 kw["transform"] = transform
-            return ax.pcolormesh(
-                x, y, np.ma.masked_invalid(data_p), shading="nearest", zorder=2, **kw
-            )
+            return ax.pcolormesh(x, y, np.ma.masked_invalid(data_p), shading="nearest", zorder=2, **kw)
         skip_sort = _is_polar_stereo(grid) or _lon_has_wrap_jumps(lon)
         if not skip_sort:
             lon, lat, data = _sort_lon_columns(lon, lat, data)
@@ -107,14 +97,10 @@ def _pcolormesh_geo(ax, lon, lat, data, *, grid: Optional[Grid] = None, transfor
         # Polar / wrapping: draw in axes projection coords (no transform=).
         if skip_sort and transform is not None and hasattr(ax, "projection"):
             x, y = _ll_to_axes_xy(ax, lon, lat, transform)
-            return ax.pcolormesh(
-                x, y, np.ma.masked_invalid(data), shading="nearest", zorder=2, **kw
-            )
+            return ax.pcolormesh(x, y, np.ma.masked_invalid(data), shading="nearest", zorder=2, **kw)
         if transform is not None:
             kw["transform"] = transform
-        return ax.pcolormesh(
-            lon, lat, np.ma.masked_invalid(data), shading="nearest", zorder=2, **kw
-        )
+        return ax.pcolormesh(lon, lat, np.ma.masked_invalid(data), shading="nearest", zorder=2, **kw)
 
     pcm = None
     for plon, plat, pdata in _iter_u_panels(lon, lat, data, yin_ny):
@@ -122,15 +108,11 @@ def _pcolormesh_geo(ax, lon, lat, data, *, grid: Optional[Grid] = None, transfor
         kw = dict(kwargs)
         if transform is not None:
             kw["transform"] = transform
-        pcm = ax.pcolormesh(
-            plon, plat, np.ma.masked_invalid(pdata), shading="nearest", zorder=2, **kw
-        )
+        pcm = ax.pcolormesh(plon, plat, np.ma.masked_invalid(pdata), shading="nearest", zorder=2, **kw)
     return pcm
 
 
-def _draw_mesh(
-    ax, grid: Grid, *, stride: int, color: str, transform=None, alpha: float = 0.7
-):
+def _draw_mesh(ax, grid: Grid, *, stride: int, color: str, transform=None, alpha: float = 0.7):
     """Draw a geographic lat/lon mesh (never rlon/rlat as if they were lon/lat).
 
     ``L``/``A``/``B`` may use 1-D lon/lat axes. Rotated / projected / U grids always
@@ -151,8 +133,10 @@ def _draw_mesh(
         if lo.size < 2:
             return
         # Prefer projected coords on polar panels (neighbors stay neighbors).
-        if transform is not None and hasattr(ax, "projection") and (
-            _is_polar_stereo(grid) or _lon_has_wrap_jumps(np.atleast_2d(lo))
+        if (
+            transform is not None
+            and hasattr(ax, "projection")
+            and (_is_polar_stereo(grid) or _lon_has_wrap_jumps(np.atleast_2d(lo)))
         ):
             x, y = _ll_to_axes_xy(ax, lo, la, transform)
             kw = {k: v for k, v in kwargs.items() if k != "transform"}
@@ -185,9 +169,7 @@ def _draw_mesh(
 
         x = np.asarray(grid.x_axis, dtype=np.float64).reshape(-1)
         y = np.asarray(grid.y_axis, dtype=np.float64)
-        if x.size >= 2 and abs(
-            wrap_longitude(np.array([x[0]]))[0] - wrap_longitude(np.array([x[-1]]))[0]
-        ) < 1e-6:
+        if x.size >= 2 and abs(wrap_longitude(np.array([x[0]]))[0] - wrap_longitude(np.array([x[-1]]))[0]) < 1e-6:
             x = x[:-1]
         x = wrap_longitude(x)
         order = np.argsort(x)
@@ -212,5 +194,3 @@ def _draw_mesh(
         return
 
     _mesh_geo(grid.lon, grid.lat)
-
-

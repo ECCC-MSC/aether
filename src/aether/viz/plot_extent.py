@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional, Union
+from typing import Union
 
 from aether.grid import Grid
 from aether.viz.basemap import (
@@ -18,8 +18,8 @@ from aether.viz.geo_mesh import _draw_mesh
 def plot_grid_extent(
     grid: Grid,
     *,
-    title: Optional[str] = None,
-    out: Optional[Union[str, Path]] = None,
+    title: str | None = None,
+    out: Union[str, Path] | None = None,
     mesh_stride: int = 4,
 ):
     """Plot only the mesh / extent of a grid on coastlines."""

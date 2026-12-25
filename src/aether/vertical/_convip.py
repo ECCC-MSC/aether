@@ -5,20 +5,14 @@ from __future__ import annotations
 import ctypes
 import os
 from pathlib import Path
-from typing import Optional, Tuple
 
-_LIB: Optional[ctypes.CDLL] = None
+_LIB: ctypes.CDLL | None = None
 _TRIED = False
 _FN = None
 
 
-def _find_librmn() -> Optional[Path]:
-    candidates = (
-        Path(
-            "20260224/"
-            "rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64/lib/librmn.so"
-        ),
-    )
+def _find_librmn() -> Path | None:
+    candidates = (Path("20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64/lib/librmn.so"),)
     for p in candidates:
         if p.is_file():
             return p
@@ -53,7 +47,7 @@ def _load() -> bool:
         return False
 
 
-def ip1_to_hyb_kind(ip1: int) -> Tuple[float, int]:
+def ip1_to_hyb_kind(ip1: int) -> tuple[float, int]:
     """Decode ip1 → (level, kind) via convip_plus mode=-1. Raises if unavailable."""
     if not _load() or _FN is None:
         raise RuntimeError("librmn convip_plus unavailable")

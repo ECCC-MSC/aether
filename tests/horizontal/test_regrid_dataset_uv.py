@@ -25,12 +25,8 @@ def test_extrap_nearest_enum_distinct_from_method_maximum():
 
 
 def _l_pair():
-    src = grids.global_latlon(
-        lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0
-    )
+    src = grids.global_latlon(lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0)
+    dst = grids.global_latlon(lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0)
     return src, dst
 
 
@@ -63,12 +59,8 @@ def test_dataset_uu_vv_l_to_l_matches_apply_uv():
 
 
 def test_extrap_nearest_all_finite_vs_undef_nan():
-    src = grids.global_latlon(
-        lon_min=-10.0, lon_max=10.0, lat_min=40.0, lat_max=50.0, dlon=1.0, dlat=1.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-20.0, lon_max=20.0, lat_min=30.0, lat_max=60.0, dlon=2.0, dlat=2.0
-    )
+    src = grids.global_latlon(lon_min=-10.0, lon_max=10.0, lat_min=40.0, lat_max=50.0, dlon=1.0, dlat=1.0)
+    dst = grids.global_latlon(lon_min=-20.0, lon_max=20.0, lat_min=30.0, lat_max=60.0, dlon=2.0, dlat=2.0)
     field = np.ones(src.shape)
     out_n = Regridder(src, dst, method="bilinear", extrap="nearest")(field)
     out_u = Regridder(src, dst, method="bilinear", extrap="undef")(field)
@@ -97,9 +89,7 @@ def test_dataset_fst_nomvar_uv_and_wd_skipped():
 
 
 def test_y_dest_point_row_uv():
-    src = grids.global_latlon(
-        lon_min=-5.0, lon_max=5.0, lat_min=44.0, lat_max=46.0, dlon=1.0, dlat=1.0
-    )
+    src = grids.global_latlon(lon_min=-5.0, lon_max=5.0, lat_min=44.0, lat_max=46.0, dlon=1.0, dlat=1.0)
     lon = np.array([[0.0, 1.0, 2.0]])
     lat = np.array([[45.0, 45.0, 45.0]])
     dst = Grid.from_lonlat(lon, lat, grtyp="Y")

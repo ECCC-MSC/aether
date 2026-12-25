@@ -53,12 +53,8 @@ def test_o_ll_to_xy_mojo_numpy_parity_ocean_bdy():
     lon_q = rng.uniform(-38.0, 8.0, size=120)
     lat_q = rng.uniform(36.0, 64.0, size=120)
     seeds = nearest_seeds(lon_g, lat_g, lon_q, lat_q)
-    fx_np, fy_np = o_ll_to_xy_from_seeds(
-        lon_g, lat_g, lon_q, lat_q, seeds, bdy=bdy
-    )
-    fx_mj, fy_mj = _mojo.o_ll_to_xy(
-        lon_g, lat_g, lon_q, lat_q, seeds, bdy=bdy
-    )
+    fx_np, fy_np = o_ll_to_xy_from_seeds(lon_g, lat_g, lon_q, lat_q, seeds, bdy=bdy)
+    fx_mj, fy_mj = _mojo.o_ll_to_xy(lon_g, lat_g, lon_q, lat_q, seeds, bdy=bdy)
     both = np.isfinite(fx_np) & np.isfinite(fx_mj)
     assert both.mean() > 0.5
     np.testing.assert_allclose(fx_mj[both], fx_np[both], atol=1e-12, rtol=0.0)

@@ -24,6 +24,7 @@ from aether.vertical._numpy import (
 
 pytestmark = pytest.mark.v0
 
+
 def test_find_pos_n2_always_zero():
     v_src = np.array([[1.0, 2.0]])
     v_dst = np.array([[0.5, 1.5, 2.5]])
@@ -192,9 +193,7 @@ def test_nearest_exact_tie_keeps_upper_sample():
 def test_nearest_identity():
     v = np.linspace(0.0, 5.0, 6).reshape(1, -1)
     state = 2.0 * v
-    np.testing.assert_allclose(
-        interp_nearest_numpy(v, state, v), state, rtol=0, atol=1e-12
-    )
+    np.testing.assert_allclose(interp_nearest_numpy(v, state, v), state, rtol=0, atol=1e-12)
 
 
 def test_linear_smoother_than_nearest_on_downsample():
@@ -210,9 +209,7 @@ def test_linear_smoother_than_nearest_on_downsample():
 def test_cubic_lagrange_clamp_and_identity():
     v = np.linspace(0.0, 5.0, 8).reshape(1, -1)
     state = 1.0 + 0.5 * v
-    np.testing.assert_allclose(
-        interp_cubic_lagrange_numpy(v, state, v), state, rtol=0, atol=1e-10
-    )
+    np.testing.assert_allclose(interp_cubic_lagrange_numpy(v, state, v), state, rtol=0, atol=1e-10)
     v_dst = np.array([[-1.0, 6.0]])
     out = interp_cubic_lagrange_numpy(v, state, v_dst)
     np.testing.assert_allclose(out, [[state[0, 0], state[0, -1]]], atol=1e-12)
@@ -330,3 +327,38 @@ def test_zref_facade_pres_linear_matches_interp():
         extrap="clamped",
     )
     np.testing.assert_allclose(out, ref, atol=1e-12)
+
+
+def test_from_dataarray_hyb_a_units_explicit_pa_conversion() -> None:
+    """Axis.from_dataarray converts vcode=5001 hyb_a from explicit hPa to Pa only."""
+    import xarray as xr
+
+    from aether.vertical import Axis
+
+    hyb_a_hpa = np.array([0.0, 50.0, 100.0], dtype=np.float64)
+    hyb_b = np.array([1.0, 0.5, 0.0], dtype=np.float64)
+    vcoord = xr.Variable(
+        "vertical",
+        np.array([1.0, 0.5, 0.0], dtype=np.float64),
+        attrs={"fst_vcode": 5001, "fst_vctype": "HYBRID"},
+    )
+
+    da_hpa = xr.DataArray(
+        np.zeros((3, 2, 2), dtype=np.float64),
+        dims=("vertical", "y", "x"),
+        coords={
+            "vertical": vcoord,
+            "hyb_a": ("vertical", hyb_a_hpa, {"units": "hPa"}),
+            "hyb_b": ("vertical", hyb_b),
+        },
+    )
+    ax_hpa = Axis.from_dataarray(da_hpa)
+    np.testing.assert_allclose(ax_hpa.a, hyb_a_hpa * 100.0)
+
+    da_pa = da_hpa.assign_coords(hyb_a=("vertical", hyb_a_hpa * 100.0, {"units": "Pa"}))
+    ax_pa = Axis.from_dataarray(da_pa)
+    np.testing.assert_allclose(ax_pa.a, hyb_a_hpa * 100.0)
+
+    da_unitless = da_hpa.assign_coords(hyb_a=("vertical", hyb_a_hpa))
+    ax_unitless = Axis.from_dataarray(da_unitless)
+    np.testing.assert_allclose(ax_unitless.a, hyb_a_hpa)

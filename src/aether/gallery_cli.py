@@ -71,8 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         "--workers",
         type=int,
         default=1,
-        help="Parallel type-matrix jobs (ProcessPoolExecutor). "
-        "Also reads AETHER_GALLERY_WORKERS when --workers is 1.",
+        help="Parallel type-matrix jobs (ProcessPoolExecutor). Also reads AETHER_GALLERY_WORKERS when --workers is 1.",
     )
     p.add_argument("--ncols", type=int, default=2)
     args = p.parse_args(argv)

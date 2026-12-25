@@ -59,12 +59,8 @@ def _fx_fy(n: int, nx: int, ny: int, *, seed: int = 0, include_oob: bool = True)
 def test_mojo_stencil_matches_numpy(method, periodic_lon, extrap, fast):
     nx, ny, n = 12, 10, 40
     fx, fy = _fx_fy(n, nx, ny, seed=hash((method.value, periodic_lon, extrap.value)) % 2**31)
-    np_coo = build_stencil_vectorized(
-        fx, fy, nx, ny, method, extrap, periodic_lon=periodic_lon
-    )
-    mj_coo = _mojo.build_stencil(
-        fx, fy, nx, ny, method.value, extrap.value, periodic_lon=periodic_lon, fast=fast
-    )
+    np_coo = build_stencil_vectorized(fx, fy, nx, ny, method, extrap, periodic_lon=periodic_lon)
+    mj_coo = _mojo.build_stencil(fx, fy, nx, ny, method.value, extrap.value, periodic_lon=periodic_lon, fast=fast)
     _assert_coo_close(np_coo, mj_coo)
 
 
@@ -77,13 +73,9 @@ def test_mojo_abort_matches_numpy(method, periodic_lon, fast):
     fx = np.array([3.5, 4.0], dtype=np.float64)
     fy = np.array([-2.0, 4.0], dtype=np.float64)
     with pytest.raises(ExtrapAbort):
-        build_stencil_vectorized(
-            fx, fy, nx, ny, method, Extrap.ABORT, periodic_lon=periodic_lon
-        )
+        build_stencil_vectorized(fx, fy, nx, ny, method, Extrap.ABORT, periodic_lon=periodic_lon)
     with pytest.raises(ExtrapAbort):
-        _mojo.build_stencil(
-            fx, fy, nx, ny, method.value, "abort", periodic_lon=periodic_lon, fast=fast
-        )
+        _mojo.build_stencil(fx, fy, nx, ny, method.value, "abort", periodic_lon=periodic_lon, fast=fast)
 
 
 @pytest.mark.parametrize("fast", FAST)
@@ -94,12 +86,8 @@ def test_mojo_stencil_stress_no_corruption(fast):
     # Keep points inside cubic halo
     fx = np.clip(fx, 1.1, nx - 3.1)
     fy = np.clip(fy, 1.1, ny - 3.1)
-    np_coo = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.BILINEAR, Extrap.VALUE, periodic_lon=False
-    )
-    mj_coo = _mojo.build_stencil(
-        fx, fy, nx, ny, "bilinear", "value", periodic_lon=False, fast=fast
-    )
+    np_coo = build_stencil_vectorized(fx, fy, nx, ny, Method.BILINEAR, Extrap.VALUE, periodic_lon=False)
+    mj_coo = _mojo.build_stencil(fx, fy, nx, ny, "bilinear", "value", periodic_lon=False, fast=fast)
     _assert_coo_close(np_coo, mj_coo)
     assert np.all(np.isfinite(mj_coo[2]))
     assert np.all(mj_coo[1] >= 0)
@@ -113,11 +101,7 @@ def test_mojo_fast_matches_list_kernel_large(method):
     fx, fy = _fx_fy(n, nx, ny, seed=7, include_oob=False)
     fx = np.clip(fx, 1.1, nx - 3.1)
     fy = np.clip(fy, 1.1, ny - 3.1)
-    ref = _mojo.build_stencil(
-        fx, fy, nx, ny, method.value, "value", periodic_lon=False, fast=False
-    )
-    got = _mojo.build_stencil(
-        fx, fy, nx, ny, method.value, "value", periodic_lon=False, fast=True
-    )
+    ref = _mojo.build_stencil(fx, fy, nx, ny, method.value, "value", periodic_lon=False, fast=False)
+    got = _mojo.build_stencil(fx, fy, nx, ny, method.value, "value", periodic_lon=False, fast=True)
     for a, b in zip(ref, got):
         np.testing.assert_array_equal(a, b)

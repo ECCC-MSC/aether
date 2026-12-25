@@ -41,6 +41,9 @@ mkdir -p "${AETHER_CONDA_OUTPUT}"
 RECIPE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/aether-jit-alpha-recipe.XXXXXX")"
 trap 'rm -rf "${RECIPE_DIR}"' EXIT
 
+MAX_PIN="$(python3 -c 'import tomllib; print(tomllib.load(open("'"${ROOT}"'/pyproject.toml", "rb"))["tool"]["pixi"]["dependencies"]["max"])')"
+MOJO_PIN="$(python3 -c 'import tomllib; print(tomllib.load(open("'"${ROOT}"'/pyproject.toml", "rb"))["tool"]["pixi"]["dependencies"]["mojo"])')"
+
 cat > "${RECIPE_DIR}/recipe.yaml" <<EOF
 context:
   name: aether
@@ -78,12 +81,12 @@ requirements:
     - scipy >=1.11
     # JIT fallback (mojo.importer) compiles .mojo at first import: pin the
     # exact pixi/boreal-io stack (both exist for osx-arm64 on max-nightly).
-    - max ==26.8.0.dev2026111105
-    - mojo ==1.3.0.dev2026111105
+    - max ${MAX_PIN}
+    - mojo ${MOJO_PIN}
 
 about:
   homepage: https://github.com/ECCC-MSC/aether
-  license: MIT
+  license: LGPL-3.0-or-later
   summary: aether JIT alpha (noarch; mojo.importer fallback, no prebuilt aether_kernels.so)
   description: >
     Alpha for macOS (osx-arm64) and other non-linux-64 platforms: pure Python

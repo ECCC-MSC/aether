@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, Union
 
 import numpy as np
 from scipy.sparse import csr_matrix, load_npz
@@ -15,15 +16,13 @@ from aether.grid import Grid, grids
 from aether.weights import Weights
 
 # Set via ``AETHER_MIR_MATRIX_SOURCE`` or pass ``matrix_source=`` explicitly.
-# Example site path (not portable): 
+# Example site path (not portable):
 # ````
-DEFAULT_MATRIX_SOURCE: Optional[str] = (
-    os.environ.get("AETHER_MIR_MATRIX_SOURCE", "").strip() or None
-)
+DEFAULT_MATRIX_SOURCE: str | None = os.environ.get("AETHER_MIR_MATRIX_SOURCE", "").strip() or None
 
 
 def resolve_matrix_source(
-    matrix_source: Optional[Union[str, Path]] = None,
+    matrix_source: Union[str, Path] | None = None,
 ) -> Path:
     """Resolve MIR inventory root from arg or ``AETHER_MIR_MATRIX_SOURCE``."""
     if matrix_source is not None and str(matrix_source).strip():
@@ -34,6 +33,7 @@ def resolve_matrix_source(
         "MIR matrix_source required: pass matrix_source=... or set "
         "AETHER_MIR_MATRIX_SOURCE to an earthkit-regrid inventory directory"
     )
+
 
 _METHOD_ALIAS = {
     "linear": "linear",
@@ -68,7 +68,7 @@ def _grid_matches(entry_grid: Any, want: Any) -> bool:
     return False
 
 
-def _method_name(entry: Dict[str, Any]) -> str:
+def _method_name(entry: dict[str, Any]) -> str:
     inter = entry.get("interpolation") or {}
     method = inter.get("method", "linear")
     if isinstance(method, dict):
@@ -77,12 +77,12 @@ def _method_name(entry: Dict[str, Any]) -> str:
 
 
 def find_mir_entry(
-    matrix_source: Optional[Union[str, Path]] = None,
+    matrix_source: Union[str, Path] | None = None,
     *,
     in_grid: Any = "N320",
     out_grid: Sequence[float] = (0.25, 0.25),
     method: str = "linear",
-) -> Tuple[str, Dict[str, Any], Path]:
+) -> tuple[str, dict[str, Any], Path]:
     """Return ``(name, entry, npz_path)`` for a local earthkit inventory."""
     root = resolve_matrix_source(matrix_source)
     index_path = root / "index.json"
@@ -138,17 +138,14 @@ def find_mir_entry(
         entry["_name"] = name
         return name, entry, npz
 
-    raise AetherError(
-        f"no local MIR matrix for in={in_grid!r} out={out_list} method={want_method} "
-        f"under {root}"
-    )
+    raise AetherError(f"no local MIR matrix for in={in_grid!r} out={out_list} method={want_method} under {root}")
 
 
 def weights_from_mir_npz(
     npz_path: Union[str, Path],
     *,
-    entry: Optional[Dict[str, Any]] = None,
-) -> Tuple[Weights, Tuple[int, ...]]:
+    entry: dict[str, Any] | None = None,
+) -> tuple[Weights, tuple[int, ...]]:
     """Load a MIR ``.npz`` CSR into aether :class:`Weights`.
 
     Returns ``(weights, output_shape)`` where ``output_shape`` is MIR's
@@ -160,12 +157,12 @@ def weights_from_mir_npz(
         z = csr_matrix(z)
     n_dst, n_src = int(z.shape[0]), int(z.shape[1])
     coo = z.tocoo(copy=False)
-    meta: Dict[str, Any] = {
+    meta: dict[str, Any] = {
         "source": "earthkit-mir",
         "npz_path": str(path),
         "backend": "mir_npz",
     }
-    out_shape: Tuple[int, ...]
+    out_shape: tuple[int, ...]
     if entry is not None:
         shape = entry.get("output", {}).get("shape")
         if shape is not None:
@@ -200,16 +197,14 @@ def weights_from_mir_npz(
 
 
 def load_mir_weights(
-    matrix_source: Optional[Union[str, Path]] = None,
+    matrix_source: Union[str, Path] | None = None,
     *,
     in_grid: Any = "N320",
     out_grid: Sequence[float] = (0.25, 0.25),
     method: str = "linear",
-) -> Tuple[Weights, Tuple[int, ...], Dict[str, Any]]:
+) -> tuple[Weights, tuple[int, ...], dict[str, Any]]:
     """Find + load MIR weights. Returns ``(weights, mir_shape, entry)``."""
-    _name, entry, npz = find_mir_entry(
-        matrix_source, in_grid=in_grid, out_grid=out_grid, method=method
-    )
+    _name, entry, npz = find_mir_entry(matrix_source, in_grid=in_grid, out_grid=out_grid, method=method)
     weights, shape = weights_from_mir_npz(npz, entry=entry)
     return weights, shape, entry
 

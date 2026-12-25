@@ -28,12 +28,14 @@ fi
 unset LD_LIBRARY_PATH
 pixi_conda_test_cleanup_all
 
+MAX_PIN="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["tool"]["pixi"]["dependencies"]["max"])')"
+
 for py in ${AETHER_PYTHON_VERSIONS}; do
   echo "=== Python ${py} (pixi) ==="
   work=$(pixi_conda_test_workdir "${py}")
 
   write_pixi_conda_test_manifest "${work}" "${py}" \
-    'max = "==26.8.0.dev2026111105"' \
+    "max = \"${MAX_PIN}\"" \
     'numpy = ">=1.26"' \
     'xarray = ">=2024.1"' \
     'pyarrow = ">=14.0"' \

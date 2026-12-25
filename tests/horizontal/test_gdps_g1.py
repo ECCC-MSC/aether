@@ -6,7 +6,6 @@ regrid/apply is then milliseconds (CSR), comparable to xESMF with in-memory data
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 import glob
 import time
 from pathlib import Path
@@ -14,9 +13,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
+
 pytest.importorskip("boreal.io")
 
-SITE7 = Path((site_get('ops_suites_root') or ".cmc-no-site-root"))
+SITE7 = Path(site_get("ops_suites_root") or ".cmc-no-site-root")
 
 
 def _find_gdps_pres() -> list[str]:
@@ -74,9 +76,7 @@ def test_gdps_g1_to_global_ll(tmp_path):
     assert float(np.nanmax(out.lon)) <= 180.0
     assert wpath.is_file()
     assert t_apply < 0.5, f"apply too slow: {t_apply:.3f}s (open={t_open:.2f}s build={t_build:.3f}s)"
-    assert (t_build + t_apply) < 2.0, (
-        f"regrid too slow: build+apply={t_build + t_apply:.2f}s (open={t_open:.2f}s)"
-    )
+    assert (t_build + t_apply) < 2.0, f"regrid too slow: build+apply={t_build + t_apply:.2f}s (open={t_open:.2f}s)"
 
     png = tmp_path / "gdps_g1_triptych.png"
     # Also write under out/ for easy browsing when run locally

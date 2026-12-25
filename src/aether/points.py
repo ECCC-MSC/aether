@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Literal, Optional, Sequence, Tuple, Union, overload
+from collections.abc import Sequence
+from typing import Any, Literal, Union, overload
 
 import numpy as np
 
@@ -22,10 +23,10 @@ def _as_grid(obj: Any, *, name: str) -> Grid:
 
 def _normalize_latlon_or_ji(
     a: Any,
-    b: Optional[Any],
+    b: Any | None,
     *,
     form: str,
-) -> Tuple[np.ndarray, np.ndarray, str, Any]:
+) -> tuple[np.ndarray, np.ndarray, str, Any]:
     """Return ``(first, second, form_tag, template)`` as float64 1-d arrays.
 
     ``form`` is ``pairs`` | ``two_seq`` | ``nx2``.
@@ -55,8 +56,7 @@ def _normalize_latlon_or_ji(
         seq = list(a)
     except TypeError as exc:
         raise GridError(
-            "points must be a sequence of (lat, lon) pairs, two 1-d arrays, "
-            "or an (n, 2) ndarray",
+            "points must be a sequence of (lat, lon) pairs, two 1-d arrays, or an (n, 2) ndarray",
         ) from exc
     if not seq:
         return (
@@ -66,12 +66,9 @@ def _normalize_latlon_or_ji(
             a,
         )
     first = seq[0]
-    if np.isscalar(first) or (
-        isinstance(first, (str, bytes))
-    ):
+    if np.isscalar(first) or (isinstance(first, (str, bytes))):
         raise GridError(
-            "points must be a sequence of (lat, lon) pairs, two 1-d arrays, "
-            "or an (n, 2) ndarray",
+            "points must be a sequence of (lat, lon) pairs, two 1-d arrays, or an (n, 2) ndarray",
         )
     try:
         pairs = [tuple(np.asarray(p, dtype=np.float64).reshape(-1)) for p in seq]
@@ -108,17 +105,13 @@ def _pack_ji(
         return (j.tolist(), i.tolist())
 
     # pairs — preserve list vs tuple container; pairs themselves as tuples
-    pairs: List[Tuple[float, float]] = [
-        (float(jj), float(ii)) for jj, ii in zip(j.tolist(), i.tolist())
-    ]
+    pairs: list[tuple[float, float]] = [(float(jj), float(ii)) for jj, ii in zip(j.tolist(), i.tolist())]
     if isinstance(template, tuple):
         return tuple(pairs)
     return pairs
 
 
-def _sample_lonlat_at_ji(
-    grid: Grid, j: np.ndarray, i: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def _sample_lonlat_at_ji(grid: Grid, j: np.ndarray, i: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Bilinear sample geographic lon/lat at fractional (j, i) on ``grid``."""
     from scipy.ndimage import map_coordinates
 
@@ -197,23 +190,16 @@ def transform_points(
 
     if fourth is not None:
         # transform_points(lats, lons, src, dst)
-        y_in, x_in, form, template = _normalize_latlon_or_ji(
-            points, src, form="two_seq"
-        )
+        y_in, x_in, form, template = _normalize_latlon_or_ji(points, src, form="two_seq")
         src_g = _as_grid(dst, name="src")
         dst_g = _as_grid(fourth, name="dst")
     elif dst is not None:
         # transform_points(points, src, dst)
-        y_in, x_in, form, template = _normalize_latlon_or_ji(
-            points, None, form="pairs"
-        )
+        y_in, x_in, form, template = _normalize_latlon_or_ji(points, None, form="pairs")
         src_g = _as_grid(src, name="src")
         dst_g = _as_grid(dst, name="dst")
     else:
-        raise GridError(
-            "transform_points(points, src, dst) or "
-            "transform_points(lats, lons, src, dst)"
-        )
+        raise GridError("transform_points(points, src, dst) or transform_points(lats, lons, src, dst)")
 
     if mode == "latlon":
         lat = y_in

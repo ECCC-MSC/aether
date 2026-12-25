@@ -38,9 +38,7 @@ class GHandler(BaseGridHandler):
                     ig3=int(attrs.get("ig3") or 0),
                     ig4=int(attrs.get("ig4") or 0),
                 )
-        return super().from_dataset(
-            obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis
-        )
+        return super().from_dataset(obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis)
 
     def lon_periodic(self, grid) -> bool:
         return True

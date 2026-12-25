@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Dict, Iterator
 
 
 def uv_profile_enabled() -> bool:
@@ -16,8 +16,8 @@ def uv_profile_enabled() -> bool:
     }
 
 
-_ACCUM: Dict[str, float] = {}
-_COUNTS: Dict[str, int] = {}
+_ACCUM: dict[str, float] = {}
+_COUNTS: dict[str, int] = {}
 
 
 def uv_profile_reset() -> None:
@@ -25,7 +25,7 @@ def uv_profile_reset() -> None:
     _COUNTS.clear()
 
 
-def uv_profile_snapshot() -> Dict[str, float]:
+def uv_profile_snapshot() -> dict[str, float]:
     return dict(_ACCUM)
 
 

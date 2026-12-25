@@ -6,7 +6,6 @@ CI ``X.fstd`` under libgeoref grids shares the same ``>>``/``^^`` mesh as
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 from pathlib import Path
 
 import numpy as np
@@ -14,12 +13,14 @@ import pytest
 
 from aether import Regridder, grids
 from aether.fst_io import grid_from_o_fst, grid_from_x_fst, load_positional_axes_from_fst
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
 
 pytestmark = pytest.mark.h0
 
 
-CI_X = Path((str(site_join('georef_ci_grids', 'X.fstd') or ".cmc-no-site-root")))
-CI_O = Path((str(site_join('georef_ci_grids', 'O.fstd') or ".cmc-no-site-root")))
+CI_X = Path(str(site_join("georef_ci_grids", "X.fstd") or ".cmc-no-site-root"))
+CI_O = Path(str(site_join("georef_ci_grids", "O.fstd") or ".cmc-no-site-root"))
 
 
 def _require_ci_x() -> Path:

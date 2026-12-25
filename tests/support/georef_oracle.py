@@ -5,13 +5,12 @@ Requires SSM packages on ``LD_LIBRARY_PATH`` / ``PYTHONPATH``. Recommended::
     . r.load.dot rpn/libs/20260316-beta/vgrid_6.9.11.1-inteloneapi-2025.1.0_rhel-9-graniterapids-64
     . r.load.dot rpn/libs/20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64
     . r.load.dot rpn/libs/20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-georef
 """
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 import ctypes
 import importlib
 import importlib.util
@@ -24,12 +23,15 @@ from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 import numpy as np
 import pytest
 
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
+
 if TYPE_CHECKING:
     from aether.grid import Grid
 
-CI_GEOREF_GRIDS = Path((site_get('georef_ci_grids') or ".cmc-no-site-root"))
+CI_GEOREF_GRIDS = Path(site_get("georef_ci_grids") or ".cmc-no-site-root")
 
-AETHER_TO_GEOREF_IR: Dict[str, str] = {
+AETHER_TO_GEOREF_IR: dict[str, str] = {
     "nearest": "IR_NEAREST",
     "linear": "IR_LINEAR",
     "bilinear": "IR_LINEAR",
@@ -44,36 +46,21 @@ AETHER_TO_GEOREF_IR: Dict[str, str] = {
     "sublinear": "IR_SUBLINEAR",
 }
 
-_GEOREF_PKG: Optional[types.ModuleType] = None
+_GEOREF_PKG: types.ModuleType | None = None
 
 _GEOREF_SSM_CANDIDATES = (
-    Path(
-        "20260316-beta/"
-        "georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/python"
-    ),
-    Path(
-        "20260316-beta/"
-        "georef_1.6.0-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/python"
-    ),
-    Path(
-        "20260427-beta/"
-        "georef_1.7.0-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/python"
-    ),
+    Path("20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/python"),
+    Path("20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/python"),
+    Path("20260427-beta/georef_1.7.0-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/python"),
 )
 
 _RMN_SO_CANDIDATES = (
-    Path(
-        "20260316-beta/"
-        "rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/librmn.so"
-    ),
-    Path(
-        "20260316-beta/"
-        "rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/librmn.so"
-    ),
+    Path("20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/librmn.so"),
+    Path("20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/librmn.so"),
 )
 
 
-def _georef_python_root() -> Optional[Path]:
+def _georef_python_root() -> Path | None:
     """Locate ``.../lib/python`` that contains ``georef/``."""
     for entry in sys.path:
         p = Path(entry)
@@ -88,7 +75,7 @@ def _georef_python_root() -> Optional[Path]:
 def georef_available() -> bool:
     try:
         import_georef()
-        import rmn  # noqa: F401
+        import rmn
 
         return True
     except Exception:
@@ -98,8 +85,7 @@ def georef_available() -> bool:
 def require_georef():
     if not georef_available():
         pytest.skip(
-            "georef/rmn/vgrid not available — load SSM "
-            "vgrid + rmn + georef 1.6.0 (graniterapids), then pixi Python"
+            "georef/rmn/vgrid not available — load SSM vgrid + rmn + georef 1.6.0 (graniterapids), then pixi Python"
         )
 
 
@@ -129,7 +115,7 @@ def import_georef():
     return _import_georef_with_shim(root)
 
 
-def _import_georef_with_shim(root: Optional[Path]):
+def _import_georef_with_shim(root: Path | None):
     """Shim path for builds where ``structs`` circular-imports GeoOptions."""
     global _GEOREF_PKG
     if root is None:
@@ -167,9 +153,7 @@ def _import_georef_with_shim(root: Optional[Path]):
     try:
         spec.loader.exec_module(structs)
     except AttributeError as exc:
-        raise ImportError(
-            "georef structs shim failed (need get_default_GeoOptions or stock import)"
-        ) from exc
+        raise ImportError("georef structs shim failed (need get_default_GeoOptions or stock import)") from exc
 
     for modname, filename in (
         ("georef.constants", "constants.py"),
@@ -238,7 +222,7 @@ def georef_interpuv(
     method: str = "linear",
     nodata: float = -999.0,
     polar_correct: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Run georef ``GeoRef_InterpUV``; arrays are Fortran (ni, nj) float32.
 
     Calls the C binding directly so ``vv`` is not dropped (stock Python
@@ -286,7 +270,7 @@ def open_georef_pair(
     src_fst: Path | str,
     dst_fst: Path | str,
     *,
-    src_nomvar: Optional[str] = None,
+    src_nomvar: str | None = None,
     src_prefer_grid: bool = False,
 ):
     """Return (refin, refout, rec_in, grid_rec, fin, fgrid)."""
@@ -307,7 +291,7 @@ def open_georef_pair(
         grid_rec.ig4,
         fgrid,
     )
-    q: Dict[str, Any] = {}
+    q: dict[str, Any] = {}
     if src_nomvar:
         q["nomvar"] = src_nomvar
     rec_in = None
@@ -318,7 +302,7 @@ def open_georef_pair(
     else:
         for rec in fin.new_query():
             nv = str(rec.nomvar).strip()
-            if nv not in {">>", "^^", "!!", "GRID", "^>", "!!"} and not nv.startswith("^"):
+            if nv not in {">>", "^^", "!!", "GRID", "^>"} and not nv.startswith("^"):
                 rec_in = rec
                 break
         if rec_in is None:
@@ -340,7 +324,7 @@ def open_georef_pair(
     return refin, refout, rec_in, grid_rec, fin, fgrid
 
 
-def aether_grid_from_georef(ref, fin=None) -> "Grid":
+def aether_grid_from_georef(ref, fin=None) -> Grid:
     """Build aether Grid from a live GeoRef (lon/lat via getll)."""
     from aether.grid import Grid
     from aether.rpn_grids import wrap_longitude
@@ -385,9 +369,7 @@ def _librmn() -> ctypes.CDLL:
     return ctypes.CDLL("librmn.so")
 
 
-def encode_l_igs(
-    lat0: float, lon0: float, dlat: float, dlon: float
-) -> Tuple[int, int, int, int]:
+def encode_l_igs(lat0: float, lon0: float, dlat: float, dlon: float) -> tuple[int, int, int, int]:
     """Encode L-grid parameters via librmn ``cxgaig_``."""
     lib = _librmn()
     cxgaig = lib.cxgaig_
@@ -426,9 +408,7 @@ def write_l_grid_fst(
 ) -> Path:
     """Write a minimal L ``GRID`` FST that georef can open."""
     igs = encode_l_igs(lat0, lon0, dlat, dlon)
-    return write_grid_fst(
-        path, grtyp="L", ni=ni, nj=nj, ig1=igs[0], ig2=igs[1], ig3=igs[2], ig4=igs[3]
-    )
+    return write_grid_fst(path, grtyp="L", ni=ni, nj=nj, ig1=igs[0], ig2=igs[1], ig3=igs[2], ig4=igs[3])
 
 
 def write_grid_fst(
@@ -485,16 +465,14 @@ def write_grid_fst(
 def make_synth_ag_to_l(
     *,
     grtyp: str,
-    tmp_dir: Optional[Path] = None,
-) -> Tuple[Path, Path, Dict[str, Any]]:
+    tmp_dir: Path | None = None,
+) -> tuple[Path, Path, dict[str, Any]]:
     """Temp A/B/G source + regional L dest for stencil H2 scenarios."""
     require_georef()
     base = Path(tmp_dir) if tmp_dir is not None else Path(tempfile.mkdtemp(prefix="aether_parity_"))
     base.mkdir(parents=True, exist_ok=True)
     gt = str(grtyp).strip().upper()
-    if gt == "A":
-        ni, nj = 72, 37
-    elif gt == "B":
+    if gt == "A" or gt == "B":
         ni, nj = 72, 37
     elif gt == "G":
         ni, nj = 64, 32
@@ -517,8 +495,8 @@ def make_synth_ag_to_l(
 def make_synth_l_pair(
     *,
     identity: bool = False,
-    tmp_dir: Optional[Path] = None,
-) -> Tuple[Path, Path, Dict[str, float]]:
+    tmp_dir: Path | None = None,
+) -> tuple[Path, Path, dict[str, float]]:
     """Create temp fine (+ optional coarse) L FSTs for L↔L parity.
 
     Returns ``(src_fst, dst_fst, params)`` where ``params`` has keys
@@ -540,7 +518,7 @@ def make_synth_l_pair(
         dlat=dlat,
         dlon=dlon,
     )
-    params: Dict[str, float] = {
+    params: dict[str, float] = {
         "ni": float(ni),
         "nj": float(nj),
         "lat0": lat0,
@@ -587,7 +565,7 @@ def aether_l_from_params(
     lon0: float,
     dlat: float,
     dlon: float,
-) -> "Grid":
+) -> Grid:
     """Match georef L getll: lon may be encoded 0–360; wrap for aether."""
     from aether.grid import Grid
     from aether.rpn_grids import wrap_longitude

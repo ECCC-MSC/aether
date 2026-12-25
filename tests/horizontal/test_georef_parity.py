@@ -14,7 +14,7 @@ Load stack (example)::
     . r.load.dot rpn/libs/20260316-beta/vgrid_6.9.11.1-inteloneapi-2025.1.0_rhel-9-amd64-64
     . r.load.dot rpn/libs/20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64
     . r.load.dot rpn/libs/20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-georef
 """
 
@@ -32,7 +32,7 @@ from aether.rpn_grids import wrap_longitude
 pytestmark = pytest.mark.georef
 
 # Tight numerical tols on finite intersection (float32 georef path).
-METHOD_TOL: Dict[str, float] = {
+METHOD_TOL: dict[str, float] = {
     "nearest": 1e-3,
     "linear": 5e-3,
     "bilinear": 5e-3,
@@ -41,7 +41,7 @@ METHOD_TOL: Dict[str, float] = {
     "normalized_conservative": 1e-2,
 }
 
-METHOD_TOL_OVERRIDE: Dict[tuple[str, str], float] = {
+METHOD_TOL_OVERRIDE: dict[tuple[str, str], float] = {
     ("synth_l_coarsen", "cubic"): 1.5e-2,
     ("psn_to_l", "nearest"): 3e-2,
     ("psn_to_l", "linear"): 3e-2,
@@ -83,12 +83,12 @@ UV_SCENARIOS = (
     "psn_to_l",
     "u_to_l",
 )
-UV_METHOD_TOL: Dict[str, float] = {
+UV_METHOD_TOL: dict[str, float] = {
     "nearest": 3e-2,
     "linear": 5e-2,
     "bilinear": 5e-2,
 }
-UV_METHOD_TOL_OVERRIDE: Dict[tuple[str, str], float] = {
+UV_METHOD_TOL_OVERRIDE: dict[tuple[str, str], float] = {
     ("hrdps_to_l", "nearest"): 8e-2,
     ("hrdps_to_l", "linear"): 1e-1,
     ("hrdps_to_l", "bilinear"): 1e-1,
@@ -156,9 +156,7 @@ def _aether_z_from_hrdps(fin, rec_tt) -> Grid:
 
 def _aether_l_from_grid_rec(refout, grid_rec) -> Grid:
     lon_d, lat_d = _yx_from_getll(refout)
-    if np.allclose(lon_d[0, :], lon_d[-1, :], atol=1e-5) and np.allclose(
-        lat_d[:, 0], lat_d[:, -1], atol=1e-5
-    ):
+    if np.allclose(lon_d[0, :], lon_d[-1, :], atol=1e-5) and np.allclose(lat_d[:, 0], lat_d[:, -1], atol=1e-5):
         return Grid(
             lon_d,
             lat_d,
@@ -209,7 +207,7 @@ def _disable_mojo() -> None:
     _mojo.available = lambda: False  # type: ignore[method-assign]
 
 
-def _parity_once(scenario: str, method: str) -> Dict[str, Any]:
+def _parity_once(scenario: str, method: str) -> dict[str, Any]:
     """Run one aether↔georef compare; return DiffReport as a dict."""
     from support.georef_oracle import (
         aether_l_from_params,
@@ -236,18 +234,12 @@ def _parity_once(scenario: str, method: str) -> Dict[str, Any]:
     if scenario == "hrdps_to_l":
         src_fst = ci_grid("HRDPS.fstd")
         dst_fst = ci_grid("L.fstd")
-        refin, refout, rec_in, grid_rec, fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_nomvar="TT"
-        )
+        refin, refout, rec_in, grid_rec, fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_nomvar="TT")
         src = _aether_z_from_hrdps(fin, rec_in)
         dst = _aether_l_from_grid_rec(refout, grid_rec)
     elif scenario in ("synth_l_identity", "synth_l_coarsen"):
-        src_fst, dst_fst, params = make_synth_l_pair(
-            identity=(scenario == "synth_l_identity")
-        )
-        refin, refout, _rec_in, _grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        src_fst, dst_fst, params = make_synth_l_pair(identity=(scenario == "synth_l_identity"))
+        refin, refout, _rec_in, _grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = aether_l_from_params(
             int(params["ni"]),
             int(params["nj"]),
@@ -267,23 +259,17 @@ def _parity_once(scenario: str, method: str) -> Dict[str, Any]:
     elif scenario == "psn_to_l":
         src_fst = ci_grid("PSN.fstd")
         dst_fst = ci_grid("L.fstd")
-        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = _aether_from_ref_rec(refin, rec_in)
         dst = _aether_l_from_grid_rec(refout, grid_rec)
     elif scenario == "synth_a_to_l":
         src_fst, dst_fst, params = make_synth_ag_to_l(grtyp="A")
-        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = Grid.from_rpn("A", int(params["ni"]), int(params["nj"]))
         dst = _aether_l_from_grid_rec(refout, grid_rec)
     elif scenario == "synth_b_to_l":
         src_fst, dst_fst, params = make_synth_ag_to_l(grtyp="B")
-        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = Grid.from_rpn("B", int(params["ni"]), int(params["nj"]))
         dst = _aether_l_from_grid_rec(refout, grid_rec)
     elif scenario == "o_to_l":
@@ -291,36 +277,26 @@ def _parity_once(scenario: str, method: str) -> Dict[str, Any]:
 
         src_fst = ci_grid("O.fstd")
         dst_fst = ci_grid("L.fstd")
-        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = grid_from_o_fst(src_fst)
         dst = _aether_l_from_grid_rec(refout, grid_rec)
     elif scenario == "u_to_l":
         src_fst = ci_grid("U.fstd")
         dst_fst = ci_grid("L.fstd")
         try:
-            refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-                src_fst, dst_fst, src_prefer_grid=True
-            )
+            refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         except StopIteration:
-            refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-                src_fst, dst_fst
-            )
+            refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst)
         lon_u, lat_u = _yx_from_getll(refin)
         if lon_u.ndim != 2 or lon_u.shape[0] < 2 or lon_u.shape[0] % 2 != 0:
-            raise RuntimeError(
-                f"U getll shape {lon_u.shape} not even-panel stacked (nj, ni)"
-            )
+            raise RuntimeError(f"U getll shape {lon_u.shape} not even-panel stacked (nj, ni)")
         yin_ny = lon_u.shape[0] // 2
         yin = Grid(lon_u[:yin_ny], lat_u[:yin_ny], grtyp="Y")
         yang = Grid(lon_u[yin_ny:], lat_u[yin_ny:], grtyp="Y")
         dst = _aether_l_from_grid_rec(refout, grid_rec)
         field_yx = smooth_field(lon_u, lat_u)
         field_ni_nj = np.asfortranarray(field_yx.T.astype(np.float32))
-        aether_out = Regridder.from_yin_yang(
-            yin, yang, dst, method=method, extrap="value"
-        )(field_yx)
+        aether_out = Regridder.from_yin_yang(yin, yang, dst, method=method, extrap="value")(field_yx)
         zout = georef_regrid(refin, refout, field_ni_nj, method=method)
         ni_d, nj_d = refout.shape
         geo_yx = zout.T if zout.shape == (ni_d, nj_d) else np.asarray(zout)
@@ -361,7 +337,7 @@ def _parity_once(scenario: str, method: str) -> Dict[str, Any]:
     }
 
 
-def _parity_once_safe(scenario: str, method: str) -> Dict[str, Any]:
+def _parity_once_safe(scenario: str, method: str) -> dict[str, Any]:
     """Wrapper that turns intentional skips into a tagged dict."""
     try:
         return _parity_once(scenario, method)
@@ -421,7 +397,7 @@ def _u_yin_yang_from_fst(src_fst) -> tuple:
     return yin, yang, gu.lon, gu.lat
 
 
-def _parity_uv_once(scenario: str, method: str) -> Dict[str, Any]:
+def _parity_uv_once(scenario: str, method: str) -> dict[str, Any]:
     """aether ``apply_uv`` vs georef ``InterpUV`` on analytic wind."""
     from support.georef_oracle import (
         aether_l_from_params,
@@ -439,12 +415,8 @@ def _parity_uv_once(scenario: str, method: str) -> Dict[str, Any]:
     _disable_mojo()
 
     if scenario in ("synth_l_identity", "synth_l_coarsen"):
-        src_fst, dst_fst, params = make_synth_l_pair(
-            identity=(scenario == "synth_l_identity")
-        )
-        refin, refout, _rec_in, _grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        src_fst, dst_fst, params = make_synth_l_pair(identity=(scenario == "synth_l_identity"))
+        refin, refout, _rec_in, _grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = aether_l_from_params(
             int(params["ni"]),
             int(params["nj"]),
@@ -467,9 +439,7 @@ def _parity_uv_once(scenario: str, method: str) -> Dict[str, Any]:
     elif scenario == "hrdps_to_l":
         src_fst = ci_grid("HRDPS.fstd")
         dst_fst = ci_grid("L.fstd")
-        refin, refout, rec_in, grid_rec, fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_nomvar="TT"
-        )
+        refin, refout, rec_in, grid_rec, fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_nomvar="TT")
         src = _aether_z_from_hrdps(fin, rec_in)
         dst = _aether_l_from_grid_rec(refout, grid_rec)
         uu, vv = analytic_wind(src)
@@ -478,9 +448,7 @@ def _parity_uv_once(scenario: str, method: str) -> Dict[str, Any]:
     elif scenario == "psn_to_l":
         src_fst = ci_grid("PSN.fstd")
         dst_fst = ci_grid("L.fstd")
-        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-            src_fst, dst_fst, src_prefer_grid=True
-        )
+        refin, refout, rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         src = _aether_from_ref_rec(refin, rec_in)
         dst = _aether_l_from_grid_rec(refout, grid_rec)
         uu, vv = analytic_wind(src)
@@ -490,19 +458,13 @@ def _parity_uv_once(scenario: str, method: str) -> Dict[str, Any]:
         if method == "bilinear":
             # georef 1.6.0 InterpYYUV SEGV on CI U.fstd with IR_LINEAR via
             # bilinear alias in some process states; nearest/linear H2 cover U UV.
-            raise RuntimeError(
-                "SKIP_METHOD: georef InterpYYUV bilinear SEGV on CI U.fstd"
-            )
+            raise RuntimeError("SKIP_METHOD: georef InterpYYUV bilinear SEGV on CI U.fstd")
         src_fst = ci_grid("U.fstd")
         dst_fst = ci_grid("L.fstd")
         try:
-            refin, refout, _rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-                src_fst, dst_fst, src_prefer_grid=True
-            )
+            refin, refout, _rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst, src_prefer_grid=True)
         except StopIteration:
-            refin, refout, _rec_in, grid_rec, _fin, _fgrid = open_georef_pair(
-                src_fst, dst_fst
-            )
+            refin, refout, _rec_in, grid_rec, _fin, _fgrid = open_georef_pair(src_fst, dst_fst)
         yin, yang, lon_u, lat_u = _u_yin_yang_from_fst(src_fst)
         dst = _aether_l_from_grid_rec(refout, grid_rec)
         uu_y, vv_y = analytic_wind(yin)
@@ -555,7 +517,7 @@ def _parity_uv_once(scenario: str, method: str) -> Dict[str, Any]:
     }
 
 
-def _parity_uv_once_safe(scenario: str, method: str) -> Dict[str, Any]:
+def _parity_uv_once_safe(scenario: str, method: str) -> dict[str, Any]:
     try:
         return _parity_uv_once(scenario, method)
     except RuntimeError as exc:
@@ -677,9 +639,7 @@ def test_synth_l_fst_roundtrip():
     require_georef()
     import_georef()
     src_fst, _dst, params = make_synth_l_pair(identity=True)
-    refin, _refout, _rec, _grid, _fin, _fgrid = open_georef_pair(
-        src_fst, src_fst, src_prefer_grid=True
-    )
+    refin, _refout, _rec, _grid, _fin, _fgrid = open_georef_pair(src_fst, src_fst, src_prefer_grid=True)
     lon_g, lat_g = _yx_from_getll(refin)
     src = aether_l_from_params(
         int(params["ni"]),

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Union
 
 import numpy as np
 
@@ -18,9 +18,7 @@ from aether.viz.geo_mesh import _pcolormesh_geo
 from aether.viz.plot_common import _as_2d_field
 
 
-def _geo_en_from_grid_uv(
-    grid: Grid, uu: np.ndarray, vv: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def _geo_en_from_grid_uv(grid: Grid, uu: np.ndarray, vv: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Grid-frame UU/VV → geographic east/north (``grid_uv_to_en`` / UV2UV)."""
     from aether.uv import grid_uv_to_en
 
@@ -34,7 +32,7 @@ def _quiver_subsample(
     v: np.ndarray,
     *,
     stride: int,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     s = max(int(stride), 1)
     return lon[::s, ::s], lat[::s, ::s], u[::s, ::s], v[::s, ::s]
 
@@ -49,8 +47,8 @@ def plot_uv_triptych(
     *,
     src_grid: Grid,
     dst_grid: Grid,
-    out: Optional[Union[str, Path]] = None,
-    title: Optional[str] = None,
+    out: Union[str, Path] | None = None,
+    title: str | None = None,
     quiver_stride_src: int = 2,
     quiver_stride_dst: int = 2,
     coastline: bool = True,
@@ -211,9 +209,7 @@ def plot_uv_triptych(
         np.asarray(dst_grid.lat, dtype=np.float64),
     )
 
-    ax0 = (
-        fig.add_subplot(gs[0, 0], projection=proj_src) if use_cartopy else fig.add_subplot(gs[0, 0])
-    )
+    ax0 = fig.add_subplot(gs[0, 0], projection=proj_src) if use_cartopy else fig.add_subplot(gs[0, 0])
     if use_cartopy:
         _prep(ax0, proj_src, src_grid)
     else:
@@ -231,9 +227,7 @@ def plot_uv_triptych(
         subtitle="geographic EN from grid UV",
     )
 
-    ax1 = (
-        fig.add_subplot(gs[0, 1], projection=proj_dst) if use_cartopy else fig.add_subplot(gs[0, 1])
-    )
+    ax1 = fig.add_subplot(gs[0, 1], projection=proj_dst) if use_cartopy else fig.add_subplot(gs[0, 1])
     if use_cartopy:
         _prep(ax1, proj_dst, dst_grid)
     else:
@@ -251,9 +245,7 @@ def plot_uv_triptych(
         subtitle="InterpUV / weightindex",
     )
 
-    ax2 = (
-        fig.add_subplot(gs[0, 2], projection=proj_dst) if use_cartopy else fig.add_subplot(gs[0, 2])
-    )
+    ax2 = fig.add_subplot(gs[0, 2], projection=proj_dst) if use_cartopy else fig.add_subplot(gs[0, 2])
     if use_cartopy:
         _prep(ax2, proj_dst, dst_grid)
     else:

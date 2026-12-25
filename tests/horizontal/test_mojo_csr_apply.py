@@ -7,8 +7,7 @@ import os
 import numpy as np
 import pytest
 
-from aether import Regridder, grids
-from aether import _mojo
+from aether import Regridder, _mojo, grids
 from aether import build as abuild
 from aether.vectorized import apply_weights_vectorized
 

@@ -7,8 +7,6 @@ atmospheric :class:`~aether.vertical.VerticalRemapper`.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.errors import AetherError
@@ -73,9 +71,7 @@ def depth_overlap_weights(
             b = ws[ks + 1] - wd[kd + 1]
             c = ws[ks + 1] - wd[kd]
             d = ws[ks] - wd[kd + 1]
-            if d > 0.0:
-                w = 0.0
-            elif c < 0.0:
+            if d > 0.0 or c < 0.0:
                 w = 0.0
             elif a >= 0.0 and b <= 0.0:
                 w = (ws[ks + 1] - ws[ks]) / denom
@@ -95,7 +91,7 @@ def spread_vertical(
     field: np.ndarray,
     wet: np.ndarray,
     nsprdv: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Fill dry levels from neighbouring wet kup/kdn (``nsprdv``).
 
     ``field`` / ``wet`` are ``(nz, ny, nx)``.
@@ -135,14 +131,14 @@ def apply_ocean_vinterp(
     src_depths: np.ndarray,
     dst_depths: np.ndarray,
     *,
-    src_wet: Optional[np.ndarray] = None,
-    dst_wet: Optional[np.ndarray] = None,
+    src_wet: np.ndarray | None = None,
+    dst_wet: np.ndarray | None = None,
     nsprdh: int = 0,
     nsprdv: int = 0,
     upper_bound_src: bool = True,
     upper_bound_dst: bool = True,
     ignmrf: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Column depth remap after horizontal interpolation.
 
     Parameters
@@ -189,9 +185,7 @@ def apply_ocean_vinterp(
     work_w = np.array(wet_s, copy=True)
     if int(nsprdh) > 0:
         for ks in range(nzs):
-            work[ks], work_w[ks] = near_coast_spread(
-                work[ks], work_w[ks], int(nsprdh)
-            )
+            work[ks], work_w[ks] = near_coast_spread(work[ks], work_w[ks], int(nsprdh))
     if int(nsprdv) > 0:
         work, work_w = spread_vertical(work, work_w, int(nsprdv))
 

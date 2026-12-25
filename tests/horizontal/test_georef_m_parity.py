@@ -6,18 +6,20 @@ a file at a known CI path. Without a fixture this module skips cleanly.
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 import os
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
+
 pytestmark = pytest.mark.georef
 
 _FIXTURE_CANDIDATES = (
     os.environ.get("AETHER_M_FST", "").strip(),
-    (str(site_join('georef_ci_grids', 'M.fstd') or ".cmc-no-site-root")),
+    (str(site_join("georef_ci_grids", "M.fstd") or ".cmc-no-site-root")),
     ".cmc-no-site-root",
 )
 
@@ -36,9 +38,7 @@ def _find_m_fst() -> Path | None:
 def m_fst_path():
     path = _find_m_fst()
     if path is None:
-        pytest.skip(
-            "No M TIN FST fixture (set AETHER_M_FST or install CI M.fstd / cornwall.fst)"
-        )
+        pytest.skip("No M TIN FST fixture (set AETHER_M_FST or install CI M.fstd / cornwall.fst)")
     return path
 
 

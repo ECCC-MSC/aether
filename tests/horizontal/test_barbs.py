@@ -14,7 +14,7 @@ from aether.uv import uv2wd, wd2uv
 
 pytestmark = pytest.mark.h0
 mpl = pytest.importorskip("matplotlib")
-from matplotlib.quiver import Barbs  # noqa: E402
+from matplotlib.quiver import Barbs
 
 
 def _l_wind(uu: np.ndarray, vv: np.ndarray, *, units: str = "kt") -> tuple[xr.DataArray, xr.DataArray]:
@@ -98,18 +98,12 @@ def test_make_barbs_verts_match_matplotlib(u, v, flip):
     va = np.array([v], dtype=np.float64)
     fl = np.array([flip])
     nflags, nbarbs, half, empty = Barbs._find_tails(None, np.hypot(ua, va), True)
-    mpl_verts = Barbs._make_barbs(
-        None, ua, va, nflags, nbarbs, half, empty, 7.0, "tip", {}, False, fl
-    )
-    ae_verts = _make_barbs(
-        ua, va, nflags, nbarbs, half, empty, length=7.0, pivot="tip", fill_empty=False, flip=fl
-    )
+    mpl_verts = Barbs._make_barbs(None, ua, va, nflags, nbarbs, half, empty, 7.0, "tip", {}, False, fl)
+    ae_verts = _make_barbs(ua, va, nflags, nbarbs, half, empty, length=7.0, pivot="tip", fill_empty=False, flip=fl)
     assert len(mpl_verts) == 1 and len(ae_verts) == 1
     np.testing.assert_allclose(ae_verts[0], np.asarray(mpl_verts[0]), atol=1e-12, rtol=0.0)
 
-    unit = _make_barbs(
-        ua, va, nflags, nbarbs, half, empty, length=1.0, pivot="tip", fill_empty=False, flip=fl
-    )
+    unit = _make_barbs(ua, va, nflags, nbarbs, half, empty, length=1.0, pivot="tip", fill_empty=False, flip=fl)
     np.testing.assert_allclose(unit[0] * 7.0, np.asarray(mpl_verts[0]), atol=1e-12, rtol=0.0)
 
 
@@ -159,9 +153,7 @@ def test_e_grid_staff_matches_meteorological_from():
     ua1 = np.array([u_k])
     va1 = np.array([v_k])
     nflags, nbarbs, half, empty = Barbs._find_tails(None, np.hypot(ua1, va1), True)
-    mpl_verts = Barbs._make_barbs(
-        None, ua1, va1, nflags, nbarbs, half, empty, 1.0, "tip", {}, False, np.array([False])
-    )
+    mpl_verts = Barbs._make_barbs(None, ua1, va1, nflags, nbarbs, half, empty, 1.0, "tip", {}, False, np.array([False]))
     sl = slice(int(out.offsets[k]), int(out.offsets[k + 1]))
     got = np.column_stack((out.x.values[sl], out.y.values[sl]))
     np.testing.assert_allclose(got, np.asarray(mpl_verts[0]), atol=1e-10, rtol=0.0)

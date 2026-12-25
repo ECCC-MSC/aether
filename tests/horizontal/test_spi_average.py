@@ -7,6 +7,7 @@ import pytest
 
 from aether import Regridder, SpiAverageAccumulator, method_for_celldim
 from aether.build import apply_weights, build_weights
+from aether.errors import MethodError
 from aether.grid import Grid
 from aether.methods import Method, normalize_method
 from aether.spi_average import spi_round
@@ -126,7 +127,7 @@ def test_accumulator_buffer_accum_shapes():
     assert int(acc.accum.sum()) >= 1
     out = acc.finalize()
     assert out.shape == dst.shape
-    with pytest.raises(Exception):
+    with pytest.raises(MethodError):
         acc.accumulate(src, np.array([[1.0]]))
 
 
@@ -201,15 +202,11 @@ def test_usgs_sized_tile_fast_vs_scalar():
     _run_acc("scalar", src, dst, field, celldim=1)
     t_scalar = time.perf_counter() - t0
 
-    backend = "mojo" if (
-        _mojo.available() and hasattr(_mojo._load(), "spi_scatter_celldim1")
-    ) else "numpy"
+    backend = "mojo" if (_mojo.available() and hasattr(_mojo._load(), "spi_scatter_celldim1")) else "numpy"
     t1 = time.perf_counter()
     _run_acc(backend, src, dst, field, celldim=1)
     t_fast = time.perf_counter() - t1
     # Loose: fast path should beat scalar by ≥5× on this size.
-    assert t_fast * 5 < t_scalar or t_fast < 0.5, (
-        f"backend={backend} scalar={t_scalar:.3f}s fast={t_fast:.3f}s"
-    )
+    assert t_fast * 5 < t_scalar or t_fast < 0.5, f"backend={backend} scalar={t_scalar:.3f}s fast={t_fast:.3f}s"
     # Keep env clean for other tests.
     os.environ.pop("AETHER_SPI_AVERAGE_BACKEND", None)

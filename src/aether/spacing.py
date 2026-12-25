@@ -8,7 +8,7 @@ great-circle metres, not ``d60 * hypot``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Union
 
 import numpy as np
 
@@ -25,7 +25,7 @@ _DIFF_TYPES = frozenset({"centered", "forward", "backward"})
 _AXES = frozenset({"x", "y"})
 
 
-def earth_radius_m(grid: "Grid") -> float:
+def earth_radius_m(grid: Grid) -> float:
     gt = str(grid.grtyp).strip().upper()
     if gt in ("N", "S"):
         return float(grid.attrs.get("ps_earth_radius", _PS_EARTH_RADIUS))
@@ -45,10 +45,7 @@ def _haversine_m(
     lat0r = np.deg2rad(lat0)
     lat1r = np.deg2rad(lat1)
     dlat = lat1r - lat0r
-    a = (
-        np.sin(dlat * 0.5) ** 2
-        + np.cos(lat0r) * np.cos(lat1r) * np.sin(np.deg2rad(dlon) * 0.5) ** 2
-    )
+    a = np.sin(dlat * 0.5) ** 2 + np.cos(lat0r) * np.cos(lat1r) * np.sin(np.deg2rad(dlon) * 0.5) ** 2
     a = np.clip(a, 0.0, 1.0)
     return (2.0 * float(radius)) * np.arcsin(np.sqrt(a))
 
@@ -60,7 +57,7 @@ def _norm_diff(difference_type: str) -> str:
     return key
 
 
-def _norm_axis(axis: Optional[str]) -> Optional[str]:
+def _norm_axis(axis: str | None) -> str | None:
     if axis is None:
         return None
     key = str(axis).strip().lower()
@@ -70,7 +67,7 @@ def _norm_axis(axis: Optional[str]) -> Optional[str]:
 
 
 def _pair_dist(
-    grid: "Grid",
+    grid: Grid,
     i0: np.ndarray,
     j0: np.ndarray,
     i1: np.ndarray,
@@ -86,7 +83,7 @@ def _axis_neighbours(
     n: int,
     kind: str,
     periodic: bool,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (i0, i1, scale) along one axis of length ``n``.
 
     ``scale`` is 0.5 for two-sided centered, 1.0 for one-sided / forward / backward.
@@ -137,7 +134,7 @@ def _axis_neighbours(
 
 
 def _spacing_1d(
-    grid: "Grid",
+    grid: Grid,
     *,
     axis: str,
     kind: str,
@@ -162,11 +159,11 @@ def _spacing_1d(
 
 
 def _spacing_u_panels(
-    grid: "Grid",
+    grid: Grid,
     *,
-    axis: Optional[str],
+    axis: str | None,
     kind: str,
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     """Yin-Yang ``U``: spacing per panel so the stitch row is not a neighbour (#37).
 
     Panels are bare ``grtyp='Y'`` meshes over the **stored** geographic lon/lat.
@@ -211,11 +208,11 @@ def _spacing_u_panels(
 
 
 def grid_spacing(
-    grid: "Grid",
-    axis: Optional[str] = None,
+    grid: Grid,
+    axis: str | None = None,
     *,
     difference_type: str = "centered",
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     """Neighbour spacing in metres, shape ``(ny, nx)`` float64.
 
     ``axis`` is ``"x"`` / ``"y"`` (aliases ``X`` / ``Y``) or ``None`` for

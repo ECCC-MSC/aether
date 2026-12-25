@@ -3,7 +3,7 @@
 Pinned SSM (same stack as horizontal georef)::
 
     . r.load.dot rpn/libs/20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-horizontal
 
 Uses ``c_ezgdef_fmem`` + ``c_gdll`` (float32 meshes compared as float64 after wrap).
@@ -24,24 +24,18 @@ import pytest
 
 from aether.rpn_grids import wrap_longitude
 
-_LIB: Optional[ctypes.CDLL] = None
+_LIB: ctypes.CDLL | None = None
 _TRIED = False
 
 _RMN_SO_CANDIDATES = (
-    Path(
-        "20260316-beta/"
-        "rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/librmn.so"
-    ),
-    Path(
-        "20260316-beta/"
-        "rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/librmn.so"
-    ),
+    Path("20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/librmn.so"),
+    Path("20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/librmn.so"),
 )
 
 GEOMETRY_ATOL = 1e-4
 
 
-def _find_librmn() -> Optional[Path]:
+def _find_librmn() -> Path | None:
     for p in _RMN_SO_CANDIDATES:
         if p.is_file():
             return p
@@ -155,15 +149,10 @@ def rmn_grid_available() -> bool:
 
 def require_rmn_grid():
     if not rmn_grid_available():
-        pytest.skip(
-            "librmn ezscint unavailable — load SSM "
-            "rmn_20.1.0-b6 (amd64 or graniterapids)"
-        )
+        pytest.skip("librmn ezscint unavailable — load SSM rmn_20.1.0-b6 (amd64 or graniterapids)")
 
 
-def encode_l_igs(
-    lat0: float, lon0: float, dlat: float, dlon: float
-) -> Tuple[int, int, int, int]:
+def encode_l_igs(lat0: float, lon0: float, dlat: float, dlon: float) -> tuple[int, int, int, int]:
     lib = _load_lib()
     ig1 = ctypes.c_int32()
     ig2 = ctypes.c_int32()
@@ -188,9 +177,7 @@ def encode_l_igs(
     return int(ig1.value), int(ig2.value), int(ig3.value), int(ig4.value)
 
 
-def encode_e_igs(
-    xlat1: float, xlon1: float, xlat2: float, xlon2: float
-) -> Tuple[int, int, int, int]:
+def encode_e_igs(xlat1: float, xlon1: float, xlat2: float, xlon2: float) -> tuple[int, int, int, int]:
     """Encode E-grid poles via librmn ``cxgaig('E')``."""
     lib = _load_lib()
     ig1 = ctypes.c_int32()
@@ -216,9 +203,7 @@ def encode_e_igs(
     return int(ig1.value), int(ig2.value), int(ig3.value), int(ig4.value)
 
 
-def gdxyfll(
-    gdid: int, lat: np.ndarray, lon: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def gdxyfll(gdid: int, lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``c_gdxyfll`` → **1-based** fractional indices (same shape as input)."""
     lib = _load_lib()
     lat_a = np.ascontiguousarray(np.asarray(lat, dtype=np.float32).ravel())
@@ -246,9 +231,7 @@ def gdxyfll(
     return x, y
 
 
-def gdllfxy(
-    gdid: int, x: np.ndarray, y: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def gdllfxy(gdid: int, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``c_gdllfxy`` with **1-based** ``x,y`` → ``(lon, lat)`` aether-wrapped."""
     lib = _load_lib()
     x_a = np.ascontiguousarray(np.asarray(x, dtype=np.float32).ravel())
@@ -272,9 +255,7 @@ def gdllfxy(
         raise RuntimeError(f"c_gdllfxy failed icode={icode}")
     shape = np.asarray(x).shape
     lat = np.ctypeslib.as_array(lat_buf).astype(np.float64).reshape(shape)
-    lon = wrap_longitude(
-        np.ctypeslib.as_array(lon_buf).astype(np.float64).reshape(shape)
-    )
+    lon = wrap_longitude(np.ctypeslib.as_array(lon_buf).astype(np.float64).reshape(shape))
     return lon, lat
 
 
@@ -287,8 +268,8 @@ def ezgdef_fmem(
     ig2: int = 0,
     ig3: int = 0,
     ig4: int = 0,
-    ax: Optional[np.ndarray] = None,
-    ay: Optional[np.ndarray] = None,
+    ax: np.ndarray | None = None,
+    ay: np.ndarray | None = None,
     grref: str = "",
 ) -> int:
     """Define a grid in ezscint; return gdid (≥0)."""
@@ -350,8 +331,7 @@ def ezgdef_ffile(
     )
     if gdid < 0:
         raise RuntimeError(
-            f"c_ezgdef_ffile failed gdid={gdid} grtyp={grtyp!r} "
-            f"igs=({ig1},{ig2},{ig3},{ig4}) iunit={iunit}"
+            f"c_ezgdef_ffile failed gdid={gdid} grtyp={grtyp!r} igs=({ig1},{ig2},{ig3},{ig4}) iunit={iunit}"
         )
     return gdid
 
@@ -390,7 +370,7 @@ def fst_close(iunit: int) -> None:
     del iunit
 
 
-def gdll_lonlat(gdid: int, ni: int, nj: int) -> Tuple[np.ndarray, np.ndarray]:
+def gdll_lonlat(gdid: int, ni: int, nj: int) -> tuple[np.ndarray, np.ndarray]:
     """Return aether-layout ``(lon, lat)`` each shaped ``(nj, ni)``, lon wrapped."""
     lib = _load_lib()
     n = int(ni) * int(nj)
@@ -400,9 +380,7 @@ def gdll_lonlat(gdid: int, ni: int, nj: int) -> Tuple[np.ndarray, np.ndarray]:
     if icode != 0:
         raise RuntimeError(f"c_gdll failed icode={icode}")
     lat = np.ctypeslib.as_array(lat_buf).reshape(int(nj), int(ni)).astype(np.float64)
-    lon = wrap_longitude(
-        np.ctypeslib.as_array(lon_buf).reshape(int(nj), int(ni)).astype(np.float64)
-    )
+    lon = wrap_longitude(np.ctypeslib.as_array(lon_buf).reshape(int(nj), int(ni)).astype(np.float64))
     return lon, lat
 
 
@@ -415,13 +393,11 @@ def gdll_from_params(
     ig2: int = 0,
     ig3: int = 0,
     ig4: int = 0,
-    ax: Optional[np.ndarray] = None,
-    ay: Optional[np.ndarray] = None,
+    ax: np.ndarray | None = None,
+    ay: np.ndarray | None = None,
     grref: str = "",
-) -> Tuple[np.ndarray, np.ndarray]:
-    gdid = ezgdef_fmem(
-        ni, nj, grtyp, ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ax=ax, ay=ay, grref=grref
-    )
+) -> tuple[np.ndarray, np.ndarray]:
+    gdid = ezgdef_fmem(ni, nj, grtyp, ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ax=ax, ay=ay, grref=grref)
     return gdll_lonlat(gdid, ni, nj)
 
 
@@ -433,7 +409,7 @@ def gdll_synth_l(
     lon0: float,
     dlat: float,
     dlon: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     igs = encode_l_igs(lat0, lon0, dlat, dlon)
     return gdll_from_params(ni, nj, "L", ig1=igs[0], ig2=igs[1], ig3=igs[2], ig4=igs[3])
 
@@ -458,6 +434,4 @@ def assert_lonlat_close(
 ) -> None:
     dlon = angular_max_abs(lon_a, lon_b, periodic=True)
     dlat = angular_max_abs(lat_a, lat_b, periodic=False)
-    assert dlon <= atol and dlat <= atol, (
-        f"{label} max|Δlon|={dlon:.6g} max|Δlat|={dlat:.6g} (atol={atol})"
-    )
+    assert dlon <= atol and dlat <= atol, f"{label} max|Δlon|={dlon:.6g} max|Δlat|={dlat:.6g} (atol={atol})"

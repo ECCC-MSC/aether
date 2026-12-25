@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional
 
 from aether.ops_catalog.defaults import DEFAULT_OUT_SUITES
 
 logger = logging.getLogger(__name__)
 
 
-def _checkpoint_index(out_suites: Path) -> Dict[str, List[str]]:
+def _checkpoint_index(out_suites: Path) -> dict[str, list[str]]:
     try:
         from boreal.io.xarray.coverage import build_checkpoint_index
     except ImportError:
@@ -21,12 +20,12 @@ def _checkpoint_index(out_suites: Path) -> Dict[str, List[str]]:
 
 
 def _pick_existing_in_dirs(
-    dirs: List[Path],
+    dirs: list[Path],
     *,
     prefer_small: bool = True,
-) -> Optional[Path]:
+) -> Path | None:
     """Pick a live FST under ``dirs`` when checkpoint paths have aged off disk."""
-    live: List[Path] = []
+    live: list[Path] = []
     for d in dirs:
         if not d.is_dir():
             continue
@@ -52,8 +51,8 @@ def resolve_product_path(
     *,
     out_suites: Path = DEFAULT_OUT_SUITES,
     prefer_small: bool = True,
-    index: Optional[Dict[str, List[str]]] = None,
-) -> Optional[Path]:
+    index: dict[str, list[str]] | None = None,
+) -> Path | None:
     try:
         from boreal.io.xarray.coverage import resolve_product_file
     except ImportError:
@@ -71,7 +70,7 @@ def resolve_product_path(
         return Path(path)
 
     # Checkpoints often list rotated-off files; fall back to the same product dirs.
-    parents: List[Path] = []
+    parents: list[Path] = []
     seen = set()
     for p in pk_paths.get(product_key, ()):
         parent = Path(p).parent
@@ -83,8 +82,8 @@ def resolve_product_path(
     return _pick_existing_in_dirs(parents, prefer_small=prefer_small)
 
 
-def _product_dirs(product_key: str, index: Dict[str, List[str]]) -> List[Path]:
-    parents: List[Path] = []
+def _product_dirs(product_key: str, index: dict[str, list[str]]) -> list[Path]:
+    parents: list[Path] = []
     seen = set()
     for p in index.get(product_key, ()):
         parent = Path(p).parent
@@ -96,8 +95,8 @@ def _product_dirs(product_key: str, index: Dict[str, List[str]]) -> List[Path]:
     return parents
 
 
-def _live_names(dirs: List[Path]) -> Dict[str, Path]:
-    out: Dict[str, Path] = {}
+def _live_names(dirs: list[Path]) -> dict[str, Path]:
+    out: dict[str, Path] = {}
     for d in dirs:
         if not d.is_dir():
             continue

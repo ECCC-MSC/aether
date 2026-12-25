@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional, Union
+from typing import Union
 
 import numpy as np
 import xarray as xr
@@ -23,12 +23,12 @@ from aether.viz.plot_common import _as_2d_field, _lonlat_from_field_or_grid
 def plot_regrid(
     field: Union[xr.DataArray, np.ndarray],
     *,
-    lon: Optional[np.ndarray] = None,
-    lat: Optional[np.ndarray] = None,
-    src_grid: Optional[Grid] = None,
-    dst_grid: Optional[Grid] = None,
+    lon: np.ndarray | None = None,
+    lat: np.ndarray | None = None,
+    src_grid: Grid | None = None,
+    dst_grid: Grid | None = None,
     title: str = "aether regrid",
-    out: Optional[Union[str, Path]] = None,
+    out: Union[str, Path] | None = None,
     mesh_stride: int = 8,
     coastline: bool = True,
 ):

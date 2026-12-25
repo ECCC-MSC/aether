@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -34,9 +34,7 @@ class MHandler(BaseGridHandler):
         ay = kwargs.get("ay")
         idx = kwargs.get("idx")
         if ax is None or ay is None:
-            raise GridError(
-                "M-grid requires lon (ax) and lat (ay) node arrays", grtyp="M"
-            )
+            raise GridError("M-grid requires lon (ax) and lat (ay) node arrays", grtyp="M")
         if idx is None:
             raise GridError(
                 "M-grid requires triangle connectivity idx (n_tri, 3)",
@@ -58,8 +56,7 @@ class MHandler(BaseGridHandler):
             )
         if tri.size and (tri.min() < 0 or tri.max() >= n_nodes):
             raise GridError(
-                f"M-grid idx out of range for {n_nodes} nodes "
-                f"(min={int(tri.min())}, max={int(tri.max())})",
+                f"M-grid idx out of range for {n_nodes} nodes (min={int(tri.min())}, max={int(tri.max())})",
                 grtyp="M",
             )
         ig1 = int(kwargs.get("ig1", 0))
@@ -85,7 +82,7 @@ class MHandler(BaseGridHandler):
             attrs=attrs,
         )
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         """M does not use lattice indices; weight build is connectivity-aware."""
         raise GridError(
             "M-grid ll_to_xy is unsupported; remapping uses triangle barycentric weights",

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import multiprocessing as mp
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 import numpy as np
 
@@ -121,9 +122,7 @@ def compare_fields(
     max_abs = float(np.max(np.abs(diff)))
     rmse = float(np.sqrt(np.mean(diff * diff)))
     mean_abs = float(np.mean(np.abs(diff)))
-    finite_agree_frac = (
-        float((geo_fin_int & a_fin).sum()) / float(n_geo_fin) if n_geo_fin else 1.0
-    )
+    finite_agree_frac = float((geo_fin_int & a_fin).sum()) / float(n_geo_fin) if n_geo_fin else 1.0
     gold_std = float(np.std(bv))
     max_over = max_abs / gold_std if gold_std > 0.0 else float("nan")
     if n_finite >= 2 and gold_std > 0.0 and float(np.std(av)) > 0.0:
@@ -148,7 +147,7 @@ def assert_near(
     report: DiffReport,
     *,
     max_abs: float,
-    rmse: Optional[float] = None,
+    rmse: float | None = None,
     min_finite_agree: float = 0.99,
     min_finite: int = 50,
     method: str = "",
@@ -159,10 +158,7 @@ def assert_near(
     if report.n_finite < min_finite:
         raise AssertionError(f"too few finite cells: {msg}")
     if report.finite_agree_frac < min_finite_agree:
-        raise AssertionError(
-            f"finite/NaN mask agreement {report.finite_agree_frac:.4f} "
-            f"< {min_finite_agree}: {msg}"
-        )
+        raise AssertionError(f"finite/NaN mask agreement {report.finite_agree_frac:.4f} < {min_finite_agree}: {msg}")
     if report.max_abs > max_abs:
         raise AssertionError(f"max|Δ| {report.max_abs:.6g} > {max_abs}: {msg}")
     if rmse is not None and report.rmse > rmse:
@@ -173,7 +169,7 @@ def _subprocess_worker(fn: Callable[..., Any], args: tuple, result_q: Any) -> No
     """Top-level target so ``spawn`` can pickle it."""
     try:
         result_q.put(("ok", fn(*args)))
-    except BaseException as exc:  # noqa: BLE001 — ferry to parent
+    except BaseException as exc:
         result_q.put(("err", f"{type(exc).__name__}: {exc}"))
 
 
@@ -196,8 +192,7 @@ def run_in_fork(fn: Callable[..., Any], *args: Any, timeout: float = 180.0) -> A
         raise TimeoutError(f"subprocess {getattr(fn, '__name__', fn)} timed out")
     if proc.exitcode != 0:
         raise RuntimeError(
-            f"subprocess {getattr(fn, '__name__', fn)} exited {proc.exitcode} "
-            "(libgeoref SEGV / bad child exit)"
+            f"subprocess {getattr(fn, '__name__', fn)} exited {proc.exitcode} (libgeoref SEGV / bad child exit)"
         )
     status, payload = q.get(timeout=5)
     if status != "ok":

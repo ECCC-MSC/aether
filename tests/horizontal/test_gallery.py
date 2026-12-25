@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 import os
 from pathlib import Path
 
@@ -14,8 +13,11 @@ from aether.gallery import (
     slugify,
     write_gallery_html,
 )
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
 
 pytestmark = pytest.mark.h0
+
 
 def test_slugify_and_html_writer(tmp_path):
     keys = ["gdps_g1/TT/bilinear/L1deg", "gdps_g1/TT/nearest/L2deg", "pending/job"]
@@ -91,9 +93,7 @@ def test_default_type_matrix_jobs_shape():
     assert "types/U_global_to_Z_regional/bilinear" in keys
     assert "types/L_global_to_L_global/bilinear" not in keys
     # subset
-    sub = default_type_matrix_jobs(
-        methods=("bilinear",), type_ids=("U_global", "L_global", "Z_global")
-    )
+    sub = default_type_matrix_jobs(methods=("bilinear",), type_ids=("U_global", "L_global", "Z_global"))
     assert len(sub) == 6
     assert {j["src_type"] for j in sub} == {"U_global", "L_global", "Z_global"}
 
@@ -103,12 +103,12 @@ def test_type_rep_cache_opens_once(monkeypatch, tmp_path):
     import numpy as np
 
     from aether.gallery import (
+        _TYPE_REP_CACHE,
         _clear_type_rep_cache,
         _get_type_rep_field,
         _get_type_rep_grid_only,
         _pool_init,
         _preload_type_rep_seed,
-        _TYPE_REP_CACHE,
     )
     from aether.grid import Grid
 
@@ -123,16 +123,16 @@ def test_type_rep_cache_opens_once(monkeypatch, tmp_path):
     class _Da:
         ndim = 2
         shape = field.shape
-        attrs: dict = {"nomvar": "PN"}
+        attrs: dict = {"nomvar": "PN"}  # noqa: RUF012
 
         @property
         def values(self):
             return field
 
     class _Ds:
-        attrs = {"grtyp": "G"}
-        data_vars = {"PN": _Da()}
-        sizes = {}
+        attrs = {"grtyp": "G"}  # noqa: RUF012
+        data_vars = {"PN": _Da()}  # noqa: RUF012
+        sizes = {}  # noqa: RUF012
 
         def __getitem__(self, name):
             return self.data_vars[name]
@@ -147,12 +147,8 @@ def test_type_rep_cache_opens_once(monkeypatch, tmp_path):
     # Patch where matrix looks up names (from .io import …).
     monkeypatch.setattr("aether.gallery.matrix._open_ops_dataset", fake_open)
     monkeypatch.setattr("aether.gallery.matrix._grid_from_ops_ds", fake_grid_from_ops_ds)
-    monkeypatch.setattr(
-        "aether.gallery.matrix._pick_field_var", lambda ds, nomvar: "PN"
-    )
-    monkeypatch.setattr(
-        "aether.gallery.matrix._field2d", lambda ds, var: field.copy()
-    )
+    monkeypatch.setattr("aether.gallery.matrix._pick_field_var", lambda ds, nomvar: "PN")
+    monkeypatch.setattr("aether.gallery.matrix._field2d", lambda ds, var: field.copy())
 
     fst = tmp_path / "g.fst"
     fst.write_bytes(b"x")
@@ -257,9 +253,7 @@ def test_type_matrix_worker_payload_roundtrip(tmp_path):
         }
     )
     assert rec["status"] == "error"
-    assert "missing type rep" in str(rec.get("error", "")).lower() or "Z_global" in str(
-        rec.get("error", "")
-    )
+    assert "missing type rep" in str(rec.get("error", "")).lower() or "Z_global" in str(rec.get("error", ""))
 
 
 def test_write_type_coverage_matrix(tmp_path):
@@ -309,7 +303,7 @@ def test_synthetic_gallery_smoke(tmp_path):
 
 @pytest.mark.site7
 def test_ops_catalog_picks_u_and_z():
-    if not Path((site_get('ops_suites_root') or ".cmc-no-site-root")).is_dir():
+    if not Path(site_get("ops_suites_root") or ".cmc-no-site-root").is_dir():
         pytest.skip(".cmc-no-site-root")
     pytest.importorskip("boreal.io")
     from aether.ops_catalog import pick_ops_pair
@@ -323,7 +317,7 @@ def test_ops_catalog_picks_u_and_z():
 @pytest.mark.site7
 def test_type_rep_l_global_and_matrix_smoke(tmp_path):
     """Synthetic L_global always works; one U→L type job if site7 U resolves."""
-    if not Path((site_get('ops_suites_root') or ".cmc-no-site-root")).is_dir():
+    if not Path(site_get("ops_suites_root") or ".cmc-no-site-root").is_dir():
         pytest.skip(".cmc-no-site-root")
     pytest.importorskip("boreal.io")
     pytest.importorskip("matplotlib")
@@ -363,7 +357,7 @@ def test_type_rep_l_global_and_matrix_smoke(tmp_path):
 
 @pytest.mark.site7
 def test_gdps_gallery_site7(tmp_path):
-    if not Path((site_get('ops_suites_root') or ".cmc-no-site-root")).is_dir():
+    if not Path(site_get("ops_suites_root") or ".cmc-no-site-root").is_dir():
         pytest.skip(".cmc-no-site-root")
     pytest.importorskip("boreal.io")
     pytest.importorskip("matplotlib")

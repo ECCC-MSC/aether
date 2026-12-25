@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 from aether.ops_catalog.defaults import (
     DEFAULT_CATALOG,
@@ -21,7 +20,7 @@ from aether.ops_catalog.paths import (
 def pick_ops_product(
     grtyp: str,
     *,
-    nomvar: Optional[str] = None,
+    nomvar: str | None = None,
     catalog: Path = DEFAULT_CATALOG,
     out_suites: Path = DEFAULT_OUT_SUITES,
     max_npix: int = 2_500_000,
@@ -57,13 +56,7 @@ def pick_ops_product(
         sub = sub[sub["nomvar"].astype(str).str.strip() == nomvar]
     else:
         prefer = ("TT", "WH", "P0", "PN", "UU", "GZ")
-        sub["_rank"] = (
-            sub["nomvar"]
-            .astype(str)
-            .str.strip()
-            .map({n: i for i, n in enumerate(prefer)})
-            .fillna(99)
-        )
+        sub["_rank"] = sub["nomvar"].astype(str).str.strip().map({n: i for i, n in enumerate(prefer)}).fillna(99)
         sub = sub.sort_values(["_rank", "ni", "nj"])
     sub["npix"] = sub["ni"].astype(int) * sub["nj"].astype(int)
     sub = sub[sub["npix"] <= int(max_npix)]
@@ -88,7 +81,7 @@ def pick_ops_product(
     raise FileNotFoundError(f"no resolvable ops FST for grtyp={g!r} nomvar={nomvar!r}")
 
 
-def _match_sibling_path(src_path: Path, dst_meta: dict, index: Dict[str, List[str]]) -> dict:
+def _match_sibling_path(src_path: Path, dst_meta: dict, index: dict[str, list[str]]) -> dict:
     """Prefer a dest FST with the same basename as ``src_path`` when available."""
     pk = str(dst_meta["product_key"])
     name = src_path.name
@@ -105,23 +98,17 @@ def pick_ops_pair(
     src_grtyp: str,
     dst_grtyp: str,
     *,
-    nomvar: Optional[str] = None,
+    nomvar: str | None = None,
     catalog: Path = DEFAULT_CATALOG,
     out_suites: Path = DEFAULT_OUT_SUITES,
-) -> Tuple[dict, dict]:
+) -> tuple[dict, dict]:
     """Resolve one source and one dest ops product (same nomvar / timestamp when possible)."""
     index = _checkpoint_index(out_suites)
-    src = pick_ops_product(
-        src_grtyp, nomvar=nomvar, catalog=catalog, out_suites=out_suites
-    )
+    src = pick_ops_product(src_grtyp, nomvar=nomvar, catalog=catalog, out_suites=out_suites)
     try:
-        dst = pick_ops_product(
-            dst_grtyp, nomvar=src["nomvar"], catalog=catalog, out_suites=out_suites
-        )
+        dst = pick_ops_product(dst_grtyp, nomvar=src["nomvar"], catalog=catalog, out_suites=out_suites)
     except FileNotFoundError:
-        dst = pick_ops_product(
-            dst_grtyp, nomvar=nomvar, catalog=catalog, out_suites=out_suites
-        )
+        dst = pick_ops_product(dst_grtyp, nomvar=nomvar, catalog=catalog, out_suites=out_suites)
 
     # Align to a common basename present under both product dirs (ops rotate FSTs).
     src_names = _live_names(_product_dirs(str(src["product_key"]), index))

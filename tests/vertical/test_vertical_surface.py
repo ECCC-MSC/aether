@@ -296,9 +296,7 @@ def test_testvi_13_clamped_cubicwithderivs():
     vi.visetopt("interptype", "cubicwithderivs")
     vi.visetopt("extraptype", "clamped")
     vi.videfset(dst, src, P0_MB)
-    state, deriv = vi.visint(
-        _tile([0.0, 0.0, 146.0, 147.0]), state_deriv_in=DERIV_INCREASING
-    )
+    state, deriv = vi.visint(_tile([0.0, 0.0, 146.0, 147.0]), state_deriv_in=DERIV_INCREASING)
     np.testing.assert_allclose(
         state,
         [

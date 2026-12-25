@@ -11,7 +11,7 @@ import os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Union
 
 from aether.errors import GridError
 
@@ -41,7 +41,7 @@ class GribtableEntry:
     gdsinfo: str = ""
 
 
-def find_gribtable() -> Optional[Path]:
+def find_gribtable() -> Path | None:
     """Search order matching librmn ``qqqgbld`` + aether package fixture."""
     cwd = Path.cwd() / "gribtable"
     if cwd.is_file():
@@ -61,7 +61,7 @@ def find_gribtable() -> Optional[Path]:
     return None
 
 
-def load_gribtable(path: Optional[Union[str, Path]] = None) -> List[GribtableEntry]:
+def load_gribtable(path: Union[str, Path] | None = None) -> list[GribtableEntry]:
     """Parse a ``gribtable`` file; skip blank and ``#`` comment lines."""
     p = Path(path) if path is not None else find_gribtable()
     if p is None or not p.is_file():
@@ -69,7 +69,7 @@ def load_gribtable(path: Optional[Union[str, Path]] = None) -> List[GribtableEnt
             "no gribtable found (./gribtable, $CMCCONST, $ARMNLIB/data, or package)",
             grtyp="!",
         )
-    entries: List[GribtableEntry] = []
+    entries: list[GribtableEntry] = []
     with p.open("r", encoding="utf-8", errors="replace") as fh:
         for lineno, raw in enumerate(fh, start=1):
             line = raw.strip()
@@ -121,7 +121,7 @@ def lookup_gribtable(
     ig1: int,
     ig2: int = 0,
     *,
-    path: Optional[Union[str, Path]] = None,
+    path: Union[str, Path] | None = None,
 ) -> GribtableEntry:
     """Match ``ig1`` (and optional ``ig2`` center) like librmn ``qgblukig``."""
     p = Path(path) if path is not None else find_gribtable()
@@ -145,8 +145,8 @@ def decode_lambert_ig_params(
     ig1: int,
     ig2: int = 0,
     *,
-    path: Optional[Union[str, Path]] = None,
-) -> Dict[str, float]:
+    path: Union[str, Path] | None = None,
+) -> dict[str, float]:
     """Map gribtable row → BangHandler kwargs (``ez_llflamb`` for ``gtyout=='H'``)."""
     entry = lookup_gribtable(ig1, ig2, path=path)
     if entry.gtyout != "H":

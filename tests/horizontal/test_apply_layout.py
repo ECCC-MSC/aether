@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import os
 
-import pytest
-
 import numpy as np
+import pytest
 
 from aether import Regridder, grids
 from aether import build as abuild

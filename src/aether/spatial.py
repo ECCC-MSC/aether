@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 import os
-from typing import Optional, Tuple
 
 import numpy as np
 
@@ -43,10 +42,7 @@ def _ez_calcdist_m(
     rlat2 = lat2 * deg
     rlon1 = lon1 * deg
     rlon2 = lon2 * deg
-    c = (
-        math.cos(rlat1) * math.cos(rlat2) * math.cos(rlon1 - rlon2)
-        + math.sin(rlat1) * math.sin(rlat2)
-    )
+    c = math.cos(rlat1) * math.cos(rlat2) * math.cos(rlon1 - rlon2) + math.sin(rlat1) * math.sin(rlat2)
     if c > 1.0:
         c = 1.0
     elif c < -1.0:
@@ -104,17 +100,13 @@ def _spooki_rayon_pts(grid: Grid, search_radius_km: float) -> int:
     return max(1, min(rp, max(nx, ny)))
 
 
-def _index_radius_km(
-    grid: Grid, search_radius_km: float
-) -> tuple[int, int]:
+def _index_radius_km(grid: Grid, search_radius_km: float) -> tuple[int, int]:
     """Square KM gather half-widths (Spooki ``rayonPts``)."""
     rp = _spooki_rayon_pts(grid, search_radius_km)
     return rp, rp
 
 
-def _index_radius_km_rows(
-    grid: Grid, search_radius_km: float
-) -> tuple[np.ndarray, int]:
+def _index_radius_km_rows(grid: Grid, search_radius_km: float) -> tuple[np.ndarray, int]:
     """Constant per-row ``ri`` + ``rj`` matching Spooki square ``rayonPts``."""
     rp = _spooki_rayon_pts(grid, search_radius_km)
     ny = int(grid.ny)
@@ -122,7 +114,7 @@ def _index_radius_km_rows(
     return ri_row, rp
 
 
-def _edge_margins_points(search_radius: float) -> Tuple[int, int]:
+def _edge_margins_points(search_radius: float) -> tuple[int, int]:
     r = _index_radius_points(search_radius)
     return r, r
 
@@ -130,7 +122,7 @@ def _edge_margins_points(search_radius: float) -> Tuple[int, int]:
 def _edge_margins_km(
     grid: Grid,
     search_radius_km: float,
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
     """Spooki ``excludeEdges`` KM margin = same ``rayonPts`` as gather."""
     rp = _spooki_rayon_pts(grid, search_radius_km)
     return rp, rp
@@ -331,20 +323,18 @@ def _gate_abs_ok(v0: float, v1: float, thr: float) -> bool:
 
 def _validate_gate(
     name: str,
-    arr: Optional[np.ndarray],
-    thr: Optional[float],
+    arr: np.ndarray | None,
+    thr: float | None,
     ny: int,
     nx: int,
-) -> Optional[np.ndarray]:
+) -> np.ndarray | None:
     if thr is not None and arr is None:
         raise GridError(f"{name} threshold set but {name} array is None")
     if arr is None:
         return None
     a = np.asarray(arr, dtype=np.float64)
     if a.shape != (ny, nx):
-        raise GridError(
-            f"{name} shape {a.shape} != grid ({ny}, {nx})"
-        )
+        raise GridError(f"{name} shape {a.shape} != grid ({ny}, {nx})")
     return np.ascontiguousarray(a)
 
 
@@ -358,14 +348,14 @@ def _spatial_weighted_average_numpy(
     smoothing_parameter: float,
     exclude_edges: bool,
     wrap_x: bool,
-    me: Optional[np.ndarray],
-    mg: Optional[np.ndarray],
-    slx: Optional[np.ndarray],
-    alt_diff_max: Optional[float],
-    land_frac_diff_max: Optional[float],
-    slope_index_diff_max: Optional[float],
-    min_value: Optional[float],
-    max_value: Optional[float],
+    me: np.ndarray | None,
+    mg: np.ndarray | None,
+    slx: np.ndarray | None,
+    alt_diff_max: float | None,
+    land_frac_diff_max: float | None,
+    slope_index_diff_max: float | None,
+    min_value: float | None,
+    max_value: float | None,
     fill_value: float,
 ) -> np.ndarray:
     """NumPy path mirroring Spooki ``RadiusZone::computeRadiusZone``."""
@@ -385,23 +375,15 @@ def _spatial_weighted_average_numpy(
     lon_arr = lat_arr = None
     if dist_km or wrap_x:
         # Float32 precision matches Spooki's float lat/lon vectors.
-        lon_arr = np.ascontiguousarray(
-            np.asarray(grid.lon, dtype=np.float32), dtype=np.float64
-        )
-        lat_arr = np.ascontiguousarray(
-            np.asarray(grid.lat, dtype=np.float32), dtype=np.float64
-        )
+        lon_arr = np.ascontiguousarray(np.asarray(grid.lon, dtype=np.float32), dtype=np.float64)
+        lat_arr = np.ascontiguousarray(np.asarray(grid.lat, dtype=np.float32), dtype=np.float64)
     repeated_lon = bool(wrap_x and lon_seam_repeated(grid.lon))
 
     if dist_km:
         ri_row, rj = _index_radius_km_rows(grid, search_radius)
         if lon_arr is None:
-            lon_arr = np.ascontiguousarray(
-                np.asarray(grid.lon, dtype=np.float32), dtype=np.float64
-            )
-            lat_arr = np.ascontiguousarray(
-                np.asarray(grid.lat, dtype=np.float32), dtype=np.float64
-            )
+            lon_arr = np.ascontiguousarray(np.asarray(grid.lon, dtype=np.float32), dtype=np.float64)
+            lat_arr = np.ascontiguousarray(np.asarray(grid.lat, dtype=np.float32), dtype=np.float64)
         r_lim = float(search_radius)
         ri_edge_pts, rj_edge_pts = _edge_margins_km(grid, search_radius)
     else:
@@ -447,14 +429,25 @@ def _spatial_weighted_average_numpy(
                 wsum = 0.0
                 fsum = 0.0
 
-                def _accumulate(jj: int, ii: int, pi: int, pj: int) -> None:
+                def _accumulate(
+                    jj: int,
+                    ii: int,
+                    pi: int,
+                    pj: int,
+                    _i: int = i,
+                    _j: int = j,
+                    _lev: int = lev,
+                    _me0: float = me0,
+                    _mg0: float = mg0,
+                    _slx0: float = slx0,
+                ) -> None:
                     nonlocal wsum, fsum
                     if dist_km:
                         assert lon_arr is not None and lat_arr is not None
                         d = (
                             _ez_calcdist_m(
-                                lat_arr[j, i],
-                                lon_arr[j, i],
+                                lat_arr[_j, _i],
+                                lon_arr[_j, _i],
                                 lat_arr[jj, ii],
                                 lon_arr[jj, ii],
                             )
@@ -468,23 +461,19 @@ def _spatial_weighted_average_numpy(
                     elif d > r_lim:
                         return
                     if alt_diff_max is not None and me is not None:
-                        if not _gate_abs_ok(
-                            me0, float(me[jj, ii]), float(alt_diff_max)
-                        ):
+                        if not _gate_abs_ok(_me0, float(me[jj, ii]), float(alt_diff_max)):
                             return
                     if land_frac_diff_max is not None and mg is not None:
-                        if not _gate_abs_ok(
-                            mg0, float(mg[jj, ii]), float(land_frac_diff_max)
-                        ):
+                        if not _gate_abs_ok(_mg0, float(mg[jj, ii]), float(land_frac_diff_max)):
                             return
                     if slope_index_diff_max is not None and slx is not None:
                         if not _gate_abs_ok(
-                            slx0,
+                            _slx0,
                             float(slx[jj, ii]),
                             float(slope_index_diff_max),
                         ):
                             return
-                    v = float(flat[lev, jj, ii])
+                    v = float(flat[_lev, jj, ii])
                     if not math.isfinite(v):
                         return
                     if min_value is not None and v < float(min_value):
@@ -493,9 +482,7 @@ def _spatial_weighted_average_numpy(
                         return
                     # Spooki accumulates in float; match float32 rounding.
                     if gauss:
-                        w = float(
-                            np.float32(math.exp((-0.5 * d * d) / h2))
-                        )
+                        w = float(np.float32(math.exp((-0.5 * d * d) / h2)))
                     else:
                         w = 1.0
                     wsum = float(np.float32(wsum + w))
@@ -534,14 +521,14 @@ def _spatial_weighted_average_mojo(
     smoothing_parameter: float,
     exclude_edges: bool,
     wrap_x: bool,
-    me: Optional[np.ndarray],
-    mg: Optional[np.ndarray],
-    slx: Optional[np.ndarray],
-    alt_diff_max: Optional[float],
-    land_frac_diff_max: Optional[float],
-    slope_index_diff_max: Optional[float],
-    min_value: Optional[float],
-    max_value: Optional[float],
+    me: np.ndarray | None,
+    mg: np.ndarray | None,
+    slx: np.ndarray | None,
+    alt_diff_max: float | None,
+    land_frac_diff_max: float | None,
+    slope_index_diff_max: float | None,
+    min_value: float | None,
+    max_value: float | None,
     fill_value: float,
 ) -> np.ndarray:
     from aether import _mojo
@@ -549,21 +536,15 @@ def _spatial_weighted_average_mojo(
     ny, nx = int(grid.ny), int(grid.nx)
     lead = field.shape[:-2]
     nlev = int(np.prod(lead)) if lead else 1
-    flat_in = np.ascontiguousarray(field, dtype=np.float64).reshape(
-        nlev, ny * nx
-    )
+    flat_in = np.ascontiguousarray(field, dtype=np.float64).reshape(nlev, ny * nx)
     flat_out = np.empty_like(flat_in)
 
     dist_km = distance_type == "km"
     if dist_km:
         ri_row, rj = _index_radius_km_rows(grid, search_radius)
         ri = int(np.max(ri_row))
-        lon = np.ascontiguousarray(
-            np.asarray(grid.lon, dtype=np.float32), dtype=np.float64
-        ).reshape(-1)
-        lat = np.ascontiguousarray(
-            np.asarray(grid.lat, dtype=np.float32), dtype=np.float64
-        ).reshape(-1)
+        lon = np.ascontiguousarray(np.asarray(grid.lon, dtype=np.float32), dtype=np.float64).reshape(-1)
+        lat = np.ascontiguousarray(np.asarray(grid.lat, dtype=np.float32), dtype=np.float64).reshape(-1)
         dx, dy = grid.spacing()
         dx_a = np.ascontiguousarray(dx, dtype=np.float64).reshape(-1)
         dy_a = np.ascontiguousarray(dy, dtype=np.float64).reshape(-1)
@@ -584,32 +565,20 @@ def _spatial_weighted_average_mojo(
         radius_m = 0.0
         ri_edge, rj_edge = _edge_margins_points(search_radius)
 
-    me_a = (
-        np.ascontiguousarray(me, dtype=np.float64).reshape(-1)
-        if me is not None
-        else np.zeros(1, dtype=np.float64)
-    )
-    mg_a = (
-        np.ascontiguousarray(mg, dtype=np.float64).reshape(-1)
-        if mg is not None
-        else np.zeros(1, dtype=np.float64)
-    )
+    me_a = np.ascontiguousarray(me, dtype=np.float64).reshape(-1) if me is not None else np.zeros(1, dtype=np.float64)
+    mg_a = np.ascontiguousarray(mg, dtype=np.float64).reshape(-1) if mg is not None else np.zeros(1, dtype=np.float64)
     slx_a = (
-        np.ascontiguousarray(slx, dtype=np.float64).reshape(-1)
-        if slx is not None
-        else np.zeros(1, dtype=np.float64)
+        np.ascontiguousarray(slx, dtype=np.float64).reshape(-1) if slx is not None else np.zeros(1, dtype=np.float64)
     )
 
-    def _thr(v: Optional[float]) -> float:
+    def _thr(v: float | None) -> float:
         return float(v) if v is not None else float("nan")
 
     # Spooki defaults when min/max unset (SpatialWeightedAveraging.cpp algo()).
     min_v = float(min_value) if min_value is not None else -9999999.0
     max_v = float(max_value) if max_value is not None else 9999999.0
 
-    r_meta = (
-        float(np.float32(search_radius)) if dist_km else float(search_radius)
-    )
+    r_meta = float(np.float32(search_radius)) if dist_km else float(search_radius)
 
     meta = (
         ny,
@@ -657,14 +626,14 @@ def spatial_weighted_average(
     smoothing_parameter: float = 1.0,
     exclude_edges: bool = False,
     force_global: bool = False,
-    me: Optional[np.ndarray] = None,
-    mg: Optional[np.ndarray] = None,
-    slx: Optional[np.ndarray] = None,
-    alt_diff_max: Optional[float] = None,
-    land_frac_diff_max: Optional[float] = None,
-    slope_index_diff_max: Optional[float] = None,
-    min_value: Optional[float] = None,
-    max_value: Optional[float] = None,
+    me: np.ndarray | None = None,
+    mg: np.ndarray | None = None,
+    slx: np.ndarray | None = None,
+    alt_diff_max: float | None = None,
+    land_frac_diff_max: float | None = None,
+    slope_index_diff_max: float | None = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
     fill_value: float = float("nan"),
 ) -> np.ndarray:
     """Spooki SpatialWeightedAveraging — neighbourhood weighted mean.
@@ -683,10 +652,7 @@ def spatial_weighted_average(
     ny, nx = int(grid.ny), int(grid.nx)
     arr = np.asarray(field)
     if arr.ndim < 2 or arr.shape[-2:] != (ny, nx):
-        raise GridError(
-            f"field trailing shape {arr.shape[-2:] if arr.ndim >= 2 else arr.shape} "
-            f"!= grid ({ny}, {nx})"
-        )
+        raise GridError(f"field trailing shape {arr.shape[-2:] if arr.ndim >= 2 else arr.shape} != grid ({ny}, {nx})")
 
     me_a = _validate_gate("me", me, alt_diff_max, ny, nx)
     mg_a = _validate_gate("mg", mg, land_frac_diff_max, ny, nx)
@@ -723,9 +689,7 @@ def spatial_weighted_average(
         try:
             from aether import _mojo
 
-            if _mojo.available() and getattr(
-                _mojo, "spatial_weighted_average", None
-            ) is not None:
+            if _mojo.available() and getattr(_mojo, "spatial_weighted_average", None) is not None:
                 out = _spatial_weighted_average_mojo(grid, arr, **kwargs)
             elif choice == "mojo":
                 raise RuntimeError("Mojo spatial_weighted_average unavailable")

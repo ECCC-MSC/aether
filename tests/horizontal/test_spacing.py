@@ -12,9 +12,7 @@ pytestmark = pytest.mark.h0
 
 
 def test_l_equator_forward_20_35_km():
-    g = grids.global_latlon(
-        lon_min=-10.0, lon_max=10.0, lat_min=-5.0, lat_max=5.0, dlon=0.25, dlat=0.25
-    )
+    g = grids.global_latlon(lon_min=-10.0, lon_max=10.0, lat_min=-5.0, lat_max=5.0, dlon=0.25, dlat=0.25)
     dx = g.spacing(axis="x", difference_type="forward")
     j_eq = int(np.argmin(np.abs(g.lat[:, 0])))
     d_eq = float(dx[j_eq, g.nx // 2])
@@ -72,9 +70,7 @@ def test_type_u_spacing_uses_stored_y_panel_lonlat():
     def _panel(pole):
         xlat1, xlon1, xlat2, xlon2 = pole
         lat, lon = rotated_egrid_to_lonlat(xlat1, xlon1, xlat2, xlon2, ay, ax)
-        return wrap_longitude(np.asarray(lon, dtype=np.float64)), np.asarray(
-            lat, dtype=np.float64
-        )
+        return wrap_longitude(np.asarray(lon, dtype=np.float64)), np.asarray(lat, dtype=np.float64)
 
     lon_y, lat_y = _panel(yin_pole)
     lon_a, lat_a = _panel(yang_pole)
@@ -94,12 +90,8 @@ def test_type_u_spacing_uses_stored_y_panel_lonlat():
     dx_u, dy_u = u.spacing(difference_type="centered")
     dx_y, dy_y = yin.spacing(difference_type="centered")
     dx_a, dy_a = yang.spacing(difference_type="centered")
-    np.testing.assert_allclose(
-        dx_u, np.concatenate([dx_y, dx_a], axis=0), rtol=0.0, atol=0.0
-    )
-    np.testing.assert_allclose(
-        dy_u, np.concatenate([dy_y, dy_a], axis=0), rtol=0.0, atol=0.0
-    )
+    np.testing.assert_allclose(dx_u, np.concatenate([dx_y, dx_a], axis=0), rtol=0.0, atol=0.0)
+    np.testing.assert_allclose(dy_u, np.concatenate([dy_y, dy_a], axis=0), rtol=0.0, atol=0.0)
 
     # Analytic E rebuild (previous bug) must disagree on this regional mesh.
     yin_e = Grid(

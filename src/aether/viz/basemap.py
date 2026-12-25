@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 import numpy as np
 
@@ -11,6 +10,7 @@ from aether.constants import LON_SPAN_GLOBAL_DEG
 from aether.grid import Grid
 
 logger = logging.getLogger(__name__)
+
 
 def _geo_extent_for_grid(grid: Grid, *, pad_frac: float = 0.08) -> list[float]:
     """Lon/lat extent for a panel; regional grids zoom, near-global stay global."""
@@ -44,7 +44,7 @@ def _geo_extent_for_grid(grid: Grid, *, pad_frac: float = 0.08) -> list[float]:
     ]
 
 
-def _is_polar_stereo(grid: Optional[Grid]) -> bool:
+def _is_polar_stereo(grid: Grid | None) -> bool:
     return grid is not None and str(grid.grtyp).upper() in {"N", "S"}
 
 
@@ -99,5 +99,3 @@ def _add_geo_basemap(ax, cfeature, *, coastline: bool = True) -> None:
     if coastline:
         ax.coastlines(linewidth=0.6, zorder=4)
         ax.add_feature(cfeature.BORDERS, linewidth=0.25, zorder=4)
-
-

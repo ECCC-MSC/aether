@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -101,7 +101,7 @@ class BangHandler(BaseGridHandler):
         )
         return Grid(lon2d, lat2d, grtyp="!", attrs=dict(attrs))
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)
         need = (
@@ -136,7 +136,7 @@ class BangHandler(BaseGridHandler):
             return (xm - x11[0]) / dx, (ym - y11[0]) / dy
         return super().ll_to_xy(grid, lon, lat)
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         need = (
             "latin1",
             "latin2",

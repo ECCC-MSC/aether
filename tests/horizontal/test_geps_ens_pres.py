@@ -19,18 +19,19 @@ Skip the H→V chain (keeps the SciPy↔Mojo apply tests only)::
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 import os
 import time
 from pathlib import Path
+
 import numpy as np
 import pytest
 
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
+
 pytest.importorskip("boreal.io")
 
-GEPS_PRES = Path(
-    (str(site_join('ops_suites_root', 'geps_20260317/e1/gridpt.usr/prog/ens.pres') or ".cmc-no-site-root"))
-)
+GEPS_PRES = Path(str(site_join("ops_suites_root", "geps_20260317/e1/gridpt.usr/prog/ens.pres") or ".cmc-no-site-root"))
 # Prefer the stamp from the ops example; fall back to the newest available.
 PREFERRED_STAMP = "2026080512"
 # FST nomvars → AirTemp, GeopotentialHeight, SpecificHumidity, WindU, WindV,
@@ -47,10 +48,9 @@ N_VARS = 4
 # Standard pressure targets for the optional H→V chain (hPa / mb).
 DST_PRES_HPA = np.array([1000.0, 850.0, 700.0, 500.0, 250.0, 100.0], dtype=np.float64)
 
+
 def _select_paths() -> tuple[str, list[str]]:
-    names = sorted(
-        p.name for p in GEPS_PRES.glob("*_*_*") if p.is_file()
-    )
+    names = sorted(p.name for p in GEPS_PRES.glob("*_*_*") if p.is_file())
     stamps = sorted({n.split("_")[0] for n in names if n.split("_")[0].isdigit()})
     if not stamps:
         return "", []
@@ -58,11 +58,7 @@ def _select_paths() -> tuple[str, list[str]]:
     parts = [n.split("_") for n in names if n.startswith(f"{stamp}_")]
     leads = sorted({p[1] for p in parts})[:MAX_LEADS]
     members = sorted({p[2] for p in parts})[:MAX_MEMBERS]
-    paths = [
-        str(GEPS_PRES / f"{stamp}_{lead}_{member}")
-        for lead in leads
-        for member in members
-    ]
+    paths = [str(GEPS_PRES / f"{stamp}_{lead}_{member}") for lead in leads for member in members]
     return stamp, [p for p in paths if Path(p).is_file()]
 
 
@@ -94,11 +90,7 @@ def geps_pres_dataset():
 
 
 def _cube_vars(ds) -> list[str]:
-    return [
-        name
-        for name, da in ds.data_vars.items()
-        if da.ndim >= 3 and "grid_mapping_name" not in da.attrs
-    ]
+    return [name for name, da in ds.data_vars.items() if da.ndim >= 3 and "grid_mapping_name" not in da.attrs]
 
 
 def _apply_with_backend(rg, cube, backend: str):
@@ -132,9 +124,7 @@ def test_geps_ens_pres_multi_var_scipy_vs_mojo(geps_pres_dataset):
 
     n_times = min(N_TIMES, int(ds.sizes["time"]))
     n_levels = min(N_LEVELS, int(ds.sizes["vertical"]))
-    cube = ds[names].isel(
-        time=slice(0, n_times), member=0, vertical=slice(0, n_levels)
-    )
+    cube = ds[names].isel(time=slice(0, n_times), member=0, vertical=slice(0, n_levels))
 
     t0 = time.perf_counter()
     cube = cube.load()
@@ -155,8 +145,7 @@ def test_geps_ens_pres_multi_var_scipy_vs_mojo(geps_pres_dataset):
     rg = Regridder(cube, dst, method="bilinear", extrap="undef")
     t_build = time.perf_counter() - t1
     print(
-        f"[geps] weights: n_src={rg.weights.n_src} n_dst={rg.weights.n_dst} "
-        f"nnz={rg.weights.nnz}  build={t_build:.3f}s"
+        f"[geps] weights: n_src={rg.weights.n_src} n_dst={rg.weights.n_dst} nnz={rg.weights.nnz}  build={t_build:.3f}s"
     )
 
     out_scipy, t_scipy = _apply_with_backend(rg, cube, "scipy")
@@ -250,10 +239,7 @@ def test_geps_ens_pres_chain_from_dataset(geps_pres_dataset, do_vertical):
     rg = Regridder(cube, dst, method="bilinear", extrap="undef")
     out_h, t_h = _apply_with_backend(rg, cube, "mojo")
     t_build = time.perf_counter() - t0 - t_h
-    print(
-        f"[geps-chain] horizontal Z→L: build+warm≈{t_build:.3f}s  "
-        f"apply={t_h * 1e3:.1f} ms  shape={out_h[var].shape}"
-    )
+    print(f"[geps-chain] horizontal Z→L: build+warm≈{t_build:.3f}s  apply={t_h * 1e3:.1f} ms  shape={out_h[var].shape}")
     assert "vertical" in out_h.dims
     assert out_h[var].shape[-2:] == dst.shape
 
@@ -265,7 +251,7 @@ def test_geps_ens_pres_chain_from_dataset(geps_pres_dataset, do_vertical):
     src_mb = np.asarray(out_h.vertical.values, dtype=np.float64)
     # Keep dest levels that fall inside the opened source range.
     lo, hi = float(np.nanmin(src_mb)), float(np.nanmax(src_mb))
-    dst_mb = DST_PRES_HPA[(DST_PRES_HPA >= lo) & (DST_PRES_HPA <= hi)]
+    dst_mb = DST_PRES_HPA[(lo <= DST_PRES_HPA) & (hi >= DST_PRES_HPA)]
     assert dst_mb.size >= 2, f"no DST_PRES_HPA in [{lo}, {hi}]"
 
     # Warm Mojo planar path + page in the remapped cube (same pattern as H apply).
@@ -291,6 +277,4 @@ def test_geps_ens_pres_chain_from_dataset(geps_pres_dataset, do_vertical):
             continue
         src_slab = out_h[var].sel(vertical=lev, method="nearest").values
         dst_slab = out_hv[var].sel(vertical=lev).values
-        np.testing.assert_allclose(
-            dst_slab, src_slab, rtol=1e-5, atol=1e-4, equal_nan=True
-        )
+        np.testing.assert_allclose(dst_slab, src_slab, rtol=1e-5, atol=1e-4, equal_nan=True)

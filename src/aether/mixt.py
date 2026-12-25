@@ -7,8 +7,6 @@ bicubic); otherwise use the stencil row.
 
 from __future__ import annotations
 
-from typing import Tuple
-
 import numpy as np
 
 from aether.constants import MIXT_THRESHOLD
@@ -37,7 +35,7 @@ def blend_aggregation_stencil(
     *,
     n_dst: int,
     threshold: int,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Merge aggregation and stencil COO by per-dest donor count.
 
     Destinations with ``nnz_aggr >= threshold`` keep aggregation entries;
@@ -52,11 +50,7 @@ def blend_aggregation_stencil(
     sten_col = np.asarray(sten_col, dtype=np.int64)
     sten_w = np.asarray(sten_w, dtype=np.float64)
 
-    counts = (
-        np.bincount(aggr_row, minlength=n_dst)
-        if aggr_row.size
-        else np.zeros(n_dst, dtype=np.int64)
-    )
+    counts = np.bincount(aggr_row, minlength=n_dst) if aggr_row.size else np.zeros(n_dst, dtype=np.int64)
     use_aggr = counts >= threshold
 
     parts_r: list[np.ndarray] = []

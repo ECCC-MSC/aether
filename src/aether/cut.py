@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from collections.abc import Sequence
+from typing import Any, Union
 
 import numpy as np
 import xarray as xr
@@ -14,7 +15,7 @@ from aether.rpn_grids import encode_l_ig_params, encode_ps_ig_params
 
 SpatialObj = Union[xr.Dataset, xr.DataArray, Grid]
 
-_SPATIAL_PAIRS: Tuple[Tuple[str, str], ...] = (
+_SPATIAL_PAIRS: tuple[tuple[str, str], ...] = (
     ("y", "x"),
     ("rlat", "rlon"),
     ("lat", "lon"),
@@ -24,12 +25,10 @@ _SPATIAL_PAIRS: Tuple[Tuple[str, str], ...] = (
 _UNSUPPORTED = frozenset({"O", "M", "Q", "W", "R"})
 _TIC_TAC = frozenset({">>", "^^", "^>", ">>^^"})
 _VERTICAL_ONLY = frozenset({"!!", "HY", "!!SF"})
-_COORD_NAMES = frozenset(
-    {"lon", "lat", "longitude", "latitude", "rlon", "rlat", "x", "y", ">>", "^^"}
-)
+_COORD_NAMES = frozenset({"lon", "lat", "longitude", "latitude", "rlon", "rlat", "x", "y", ">>", "^^"})
 
 
-def spatial_dims(da: xr.DataArray) -> List[str]:
+def spatial_dims(da: xr.DataArray) -> list[str]:
     """Same pairs as ``Regridder._spatial_dims`` (without ``input_dims`` override)."""
     for pair in _SPATIAL_PAIRS:
         if all(p in da.dims for p in pair):
@@ -39,24 +38,18 @@ def spatial_dims(da: xr.DataArray) -> List[str]:
     return list(da.dims[-2:])
 
 
-def _parse_window(
-    start: Sequence[int], end: Sequence[int], nx: int, ny: int
-) -> Tuple[int, int, int, int]:
+def _parse_window(start: Sequence[int], end: Sequence[int], nx: int, ny: int) -> tuple[int, int, int, int]:
     try:
         i0, j0 = int(start[0]), int(start[1])
         i1, j1 = int(end[0]), int(end[1])
     except (TypeError, IndexError, ValueError) as exc:
-        raise GridError(
-            f"start/end must be (i, j) integer pairs; got start={start!r} end={end!r}"
-        ) from exc
+        raise GridError(f"start/end must be (i, j) integer pairs; got start={start!r} end={end!r}") from exc
     if i0 < 0 or j0 < 0 or i1 >= nx or j1 >= ny or i1 < i0 or j1 < j0:
-        raise GridError(
-            f"window start=({i0}, {j0}) end=({i1}, {j1}) outside nx={nx} ny={ny}"
-        )
+        raise GridError(f"window start=({i0}, {j0}) end=({i1}, {j1}) outside nx={nx} ny={ny}")
     return i0, j0, i1, j1
 
 
-def _axes_1d(grid: Grid) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+def _axes_1d(grid: Grid) -> tuple[np.ndarray | None, np.ndarray | None]:
     ax = grid.x_axis
     ay = grid.y_axis
     if ax is None and "ax" in grid.attrs:
@@ -70,7 +63,7 @@ def _axes_1d(grid: Grid) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
     return ax, ay
 
 
-def _ig(grid: Grid) -> Tuple[int, int, int, int]:
+def _ig(grid: Grid) -> tuple[int, int, int, int]:
     return (
         int(grid.attrs.get("ig1", 0)),
         int(grid.attrs.get("ig2", 0)),
@@ -79,7 +72,7 @@ def _ig(grid: Grid) -> Tuple[int, int, int, int]:
     )
 
 
-def _ps_params(grid: Grid) -> Tuple[float, float, float, float]:
+def _ps_params(grid: Grid) -> tuple[float, float, float, float]:
     if all(k in grid.attrs for k in ("ps_pi", "ps_pj", "ps_d60", "ps_dlon")):
         return (
             float(grid.attrs["ps_pi"]),
@@ -213,7 +206,7 @@ def cut_grid(grid: Grid, start: Sequence[int], end: Sequence[int]) -> Grid:
     return out
 
 
-def _append_history(attrs: Dict[str, Any], line: str) -> Dict[str, Any]:
+def _append_history(attrs: dict[str, Any], line: str) -> dict[str, Any]:
     out = dict(attrs)
     prev = out.get("history", "")
     if prev:
@@ -223,9 +216,9 @@ def _append_history(attrs: Dict[str, Any], line: str) -> Dict[str, Any]:
     return out
 
 
-def _stamp_grid_attrs(grid: Grid) -> Dict[str, Any]:
+def _stamp_grid_attrs(grid: Grid) -> dict[str, Any]:
     desc = grid.fst_descriptors()
-    attrs: Dict[str, Any] = {
+    attrs: dict[str, Any] = {
         "grtyp": desc["grtyp"],
         "ig1": int(desc["ig1"]),
         "ig2": int(desc["ig2"]),
@@ -276,9 +269,7 @@ def _cut_dataarray(
     return da.isel({x_dim: slice(i0, i1 + 1), y_dim: slice(j0, j1 + 1)})
 
 
-def cut_dataarray(
-    da: xr.DataArray, start: Sequence[int], end: Sequence[int]
-) -> xr.DataArray:
+def cut_dataarray(da: xr.DataArray, start: Sequence[int], end: Sequence[int]) -> xr.DataArray:
     grid = _grid_from_obj(da)
     i0, j0, i1, j1 = _parse_window(start, end, grid.nx, grid.ny)
     new_grid = cut_grid(grid, start, end)
@@ -325,7 +316,7 @@ def cut_dataset(ds: xr.Dataset, start: Sequence[int], end: Sequence[int]) -> xr.
     if y_dim is None or x_dim is None:
         y_dim, x_dim = "y", "x"
 
-    data_vars: Dict[str, xr.DataArray] = {}
+    data_vars: dict[str, xr.DataArray] = {}
     for name, da in ds.data_vars.items():
         nom = _nomvar(name, da)
         if nom in _VERTICAL_ONLY or nom in _AXIS_NOMVARS - _TIC_TAC:
@@ -336,9 +327,7 @@ def cut_dataset(ds: xr.Dataset, start: Sequence[int], end: Sequence[int]) -> xr.
             continue
         dims = spatial_dims(da)
         if len(dims) == 2 and dims[0] in da.dims and dims[1] in da.dims:
-            data_vars[str(name)] = _cut_dataarray(
-                da, y_dim=dims[0], x_dim=dims[1], i0=i0, i1=i1, j0=j0, j1=j1
-            )
+            data_vars[str(name)] = _cut_dataarray(da, y_dim=dims[0], x_dim=dims[1], i0=i0, i1=i1, j0=j0, j1=j1)
         else:
             data_vars[str(name)] = da.copy(deep=False)
 
@@ -350,14 +339,12 @@ def cut_dataset(ds: xr.Dataset, start: Sequence[int], end: Sequence[int]) -> xr.
         if ay is not None and ay.size == new_grid.ny:
             data_vars["^^"] = xr.DataArray(ay, dims=(y_dim,))
 
-    coords: Dict[str, Any] = {}
+    coords: dict[str, Any] = {}
     for name, cda in ds.coords.items():
         if str(name) in _COORD_NAMES or str(name) in {x_dim, y_dim}:
             continue
         if isinstance(cda, xr.DataArray) and x_dim in cda.dims and y_dim in cda.dims:
-            coords[str(name)] = _cut_dataarray(
-                cda, y_dim=y_dim, x_dim=x_dim, i0=i0, i1=i1, j0=j0, j1=j1
-            )
+            coords[str(name)] = _cut_dataarray(cda, y_dim=y_dim, x_dim=x_dim, i0=i0, i1=i1, j0=j0, j1=j1)
         elif isinstance(cda, xr.DataArray) and x_dim in cda.dims:
             coords[str(name)] = cda.isel({x_dim: slice(i0, i1 + 1)})
         elif isinstance(cda, xr.DataArray) and y_dim in cda.dims:

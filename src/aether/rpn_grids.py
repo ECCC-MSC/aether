@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.constants import DEG2RAD, RAD2DEG
@@ -35,9 +33,7 @@ def wrap_longitude(lon: np.ndarray) -> np.ndarray:
     return np.mod(arr + 180.0, 360.0) - 180.0
 
 
-def decode_egrid_ig_params(
-    ig1: int, ig2: int, ig3: int, ig4: int
-) -> Tuple[float, float, float, float]:
+def decode_egrid_ig_params(ig1: int, ig2: int, ig3: int, ig4: int) -> tuple[float, float, float, float]:
     i2b = ig3 & 3
     lg3 = ig3 >> 2
     lg1 = (ig1 << 2) | i2b
@@ -55,9 +51,7 @@ def decode_egrid_ig_params(
     return float(xg1), float(xg2), float(xg3), float(xg4)
 
 
-def egrid_rot_matrix(
-    xlat1: float, xlon1: float, xlat2: float, xlon2: float
-) -> np.ndarray:
+def egrid_rot_matrix(xlat1: float, xlon1: float, xlat2: float, xlon2: float) -> np.ndarray:
     rlat = np.array([xlat1, xlat2], dtype=np.float64) * _DEG2RAD
     rlon = np.array([xlon1, xlon2], dtype=np.float64) * _DEG2RAD
     clat = np.cos(rlat)
@@ -90,9 +84,7 @@ def egrid_rot_matrix(
     return rot
 
 
-def _rotated_mesh_to_xyz(
-    rlon: np.ndarray, rlat: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _rotated_mesh_to_xyz(rlon: np.ndarray, rlat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     rlon = np.asarray(rlon, dtype=np.float64).reshape(-1)
     rlat = np.asarray(rlat, dtype=np.float64).reshape(-1)
     clon = np.cos(rlon * _DEG2RAD)
@@ -105,9 +97,7 @@ def _rotated_mesh_to_xyz(
     return x, y, z
 
 
-def _xyz_to_lonlat(
-    x: np.ndarray, y: np.ndarray, z: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def _xyz_to_lonlat(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     lat = np.arcsin(np.clip(z, -1.0, 1.0)) * _RAD2DEG
     lon = wrap_longitude(np.arctan2(y, x) * _RAD2DEG)
     return lon, lat
@@ -120,7 +110,7 @@ def rotated_egrid_to_lonlat(
     xlon2: float,
     rlat: np.ndarray,
     rlon: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     if (
         abs(xlat1 - _IDENTITY_E[0]) < 1e-12
         and abs(xlon1 - _IDENTITY_E[1]) < 1e-12
@@ -138,9 +128,7 @@ def rotated_egrid_to_lonlat(
         from aether import _mojo
 
         if _mojo.available():
-            return _mojo.rotated_egrid_to_lonlat(
-                xlat1, xlon1, xlat2, xlon2, rlat, rlon
-            )
+            return _mojo.rotated_egrid_to_lonlat(xlat1, xlon1, xlat2, xlon2, rlat, rlon)
     except Exception:
         pass
 
@@ -175,7 +163,7 @@ def geographic_to_rotated_egrid(
     xlon2: float,
     lat: np.ndarray,
     lon: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     if (
         abs(xlat1 - _IDENTITY_E[0]) < 1e-12
         and abs(xlon1 - _IDENTITY_E[1]) < 1e-12
@@ -188,9 +176,7 @@ def geographic_to_rotated_egrid(
         from aether import _mojo
 
         if _mojo.available():
-            return _mojo.geographic_to_rotated_egrid(
-                xlat1, xlon1, xlat2, xlon2, lat, lon
-            )
+            return _mojo.geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, lat, lon)
     except Exception:
         pass
 
@@ -213,7 +199,7 @@ def geographic_to_rotated_egrid(
 
 def _xyfll32(
     dlat: np.float32, dlon: np.float32, d60: np.float32, dgrw: np.float32, nhem: int
-) -> Tuple[np.float32, np.float32]:
+) -> tuple[np.float32, np.float32]:
     """Geographic → pole-relative PS grid units in IEEE-754 float32 (librmn ``xyfll``)."""
     dgtord = np.float32(1.7453292519943e-2)
     re = np.float32(_PS_SCALE_60) * np.float32(_PS_EARTH_RADIUS) / d60
@@ -226,9 +212,7 @@ def _xyfll32(
     return np.float32(r * np.cos(rlon)), np.float32(r * np.sin(rlon))
 
 
-def decode_ps_ig_params(
-    grtyp: str, ig1: int, ig2: int, ig3: int, ig4: int
-) -> Tuple[float, float, float, float]:
+def decode_ps_ig_params(grtyp: str, ig1: int, ig2: int, ig3: int, ig4: int) -> tuple[float, float, float, float]:
     """Decode N/S ``ig1..ig4`` → ``(pi, pj, d60_m, dgrw_deg)``.
 
     Port of librmn ``cigaxg('N'/'S')`` (old packing when ``ig4 < 32768``;
@@ -265,9 +249,7 @@ def decode_ps_ig_params(
     return float(pi), float(pj), float(d60), float(dgrw)
 
 
-def decode_l_ig_params(
-    ig1: int, ig2: int, ig3: int, ig4: int
-) -> Tuple[float, float, float, float]:
+def decode_l_ig_params(ig1: int, ig2: int, ig3: int, ig4: int) -> tuple[float, float, float, float]:
     """Decode L ``ig1..ig4`` → ``(lat0, lon0, dlat, dlon)`` (librmn ``cigaxg('L')``)."""
     lat0 = np.float32(ig3) * np.float32(0.01) - np.float32(90.0)
     lon0 = np.float32(ig4) * np.float32(0.01)
@@ -282,9 +264,7 @@ def _nint(x: float) -> int:
     return int(np.floor(v + 0.5)) if v >= 0.0 else int(np.ceil(v - 0.5))
 
 
-def encode_ps_ig_params(
-    grtyp: str, pi: float, pj: float, d60: float, dgrw: float
-) -> Tuple[int, int, int, int]:
+def encode_ps_ig_params(grtyp: str, pi: float, pj: float, d60: float, dgrw: float) -> tuple[int, int, int, int]:
     """Encode N/S ``(pi, pj, d60_m, dgrw_deg)`` → ``ig1..ig4``.
 
     Port of librmn ``cxgaig('N'/'S')`` (old packing when pole indices and
@@ -338,9 +318,7 @@ def encode_ps_ig_params(
     return int(ig1), int(ig2), int(ig3), int(ig4)
 
 
-def encode_l_ig_params(
-    lat0: float, lon0: float, dlat: float, dlon: float
-) -> Tuple[int, int, int, int]:
+def encode_l_ig_params(lat0: float, lon0: float, dlat: float, dlon: float) -> tuple[int, int, int, int]:
     """Encode L ``(lat0, lon0, dlat, dlon)`` → ``ig1..ig4`` (librmn ``cxgaig('L')``)."""
     ig1 = _nint(float(dlat) * 100.0)
     ig2 = _nint(float(dlon) * 100.0)
@@ -351,9 +329,7 @@ def encode_l_ig_params(
     return int(ig1), int(ig2), int(ig3), int(ig4)
 
 
-def _ps_xyfll(
-    dlat: float, dlon: float, d60: float, dgrw: float, nhem: int
-) -> Tuple[float, float]:
+def _ps_xyfll(dlat: float, dlon: float, d60: float, dgrw: float, nhem: int) -> tuple[float, float]:
     """Geographic → pole-relative PS grid units (librmn ``xyfll``)."""
     re = _PS_SCALE_60 * _PS_EARTH_RADIUS / float(d60)
     glon = float(dlon)
@@ -368,9 +344,7 @@ def _ps_xyfll(
     return float(r * np.cos(rlon)), float(r * np.sin(rlon))
 
 
-def _ps_llfxy(
-    x: np.ndarray, y: np.ndarray, d60: float, dgrw: float, nhem: int
-) -> Tuple[np.ndarray, np.ndarray]:
+def _ps_llfxy(x: np.ndarray, y: np.ndarray, d60: float, dgrw: float, nhem: int) -> tuple[np.ndarray, np.ndarray]:
     """Pole-relative PS grid units → geographic ``(lat, lon)`` (librmn ``llfxy``)."""
     x_a = np.asarray(x, dtype=np.float64)
     y_a = np.asarray(y, dtype=np.float64)
@@ -394,7 +368,7 @@ def _ps_llfxy(
 
 def latlon_from_ps(
     grtyp: str, ni: int, nj: int, ig1: int, ig2: int, ig3: int, ig4: int
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Polar stereographic grid → 2D (lat, lon) shaped (nj, ni)."""
     g = str(grtyp).strip().upper()
     pi, pj, d60, dgrw = decode_ps_ig_params(g, ig1, ig2, ig3, ig4)
@@ -408,6 +382,7 @@ def latlon_from_ps(
     nhem = 1 if g == "N" else 2
     return _ps_llfxy(x, y, d60, dgrw, nhem)
 
+
 def ps_ll_to_xy(
     lat: np.ndarray,
     lon: np.ndarray,
@@ -418,7 +393,7 @@ def ps_ll_to_xy(
     dlon: float,
     grtyp: str = "N",
     earth_radius: float = _PS_EARTH_RADIUS,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Geographic → polar-stereo fractional (i, j) in 0-based index space.
 
     Inverse of ``latlon_from_ps`` / librmn ``xyfll`` (true at 60°).
@@ -430,9 +405,7 @@ def ps_ll_to_xy(
         from aether import _mojo
 
         if _mojo.available():
-            return _mojo.ps_ll_to_xy(
-                lat, lon, pi=pi, pj=pj, d60=d60, dlon=dlon, grtyp=g
-            )
+            return _mojo.ps_ll_to_xy(lat, lon, pi=pi, pj=pj, d60=d60, dlon=dlon, grtyp=g)
     except Exception:
         pass
 
@@ -471,7 +444,7 @@ def ps_xy_to_ll(
     dlon: float,
     grtyp: str = "N",
     earth_radius: float = _PS_EARTH_RADIUS,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """0-based polar-stereo indices → geographic ``(lon, lat)`` degrees."""
     del earth_radius
     g = str(grtyp).strip().upper()
@@ -484,7 +457,7 @@ def ps_xy_to_ll(
     return wrap_longitude(lon), lat
 
 
-def latlon_from_gaussian(ni: int, nj: int) -> Tuple[np.ndarray, np.ndarray]:
+def latlon_from_gaussian(ni: int, nj: int) -> tuple[np.ndarray, np.ndarray]:
     from numpy.polynomial.legendre import leggauss
 
     if ni < 1 or nj < 1:
@@ -510,15 +483,13 @@ def t_ll_to_xy(
     d60: float,
     ni: int,
     nj: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Geographic → T-grid (i, j) indices (1-based Fortran style, float)."""
     try:
         from aether import _mojo
 
         if _mojo.available():
-            return _mojo.t_ll_to_xy(
-                lat, lon, clat=clat, clon=clon, d60=d60, ni=ni, nj=nj
-            )
+            return _mojo.t_ll_to_xy(lat, lon, clat=clat, clon=clon, d60=d60, ni=ni, nj=nj)
     except Exception:
         pass
 
@@ -546,7 +517,7 @@ def t_xy_to_ll(
     d60: float,
     ni: int,
     nj: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """T-grid (i, j) → geographic lat, lon (degrees)."""
     x_a = np.asarray(x, dtype=np.float64)
     y_a = np.asarray(y, dtype=np.float64)
@@ -580,7 +551,7 @@ def latlon_from_t(
     clat: float,
     clon: float,
     d60: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Build T-grid geographic meshes shaped (nj, ni)."""
     ii = np.arange(1, ni + 1, dtype=np.float64)
     jj = np.arange(1, nj + 1, dtype=np.float64)
@@ -593,7 +564,7 @@ def latlon_from_t(
 _LAMBERT_R = 6_370_997.0
 
 
-def _lambert_cone(latin1: float, latin2: float) -> Tuple[float, float, float]:
+def _lambert_cone(latin1: float, latin2: float) -> tuple[float, float, float]:
     """Return (n, F, rho0) helpers for standard parallels (degrees)."""
     pisur4 = np.pi / 4.0
     rphi1 = latin1 * _DEG2RAD
@@ -602,8 +573,7 @@ def _lambert_cone(latin1: float, latin2: float) -> Tuple[float, float, float]:
         n = float(np.sin(rphi1))
     else:
         n = float(
-            np.log(np.cos(rphi1) / np.cos(rphi2))
-            / np.log(np.tan(pisur4 + 0.5 * rphi2) / np.tan(pisur4 + 0.5 * rphi1))
+            np.log(np.cos(rphi1) / np.cos(rphi2)) / np.log(np.tan(pisur4 + 0.5 * rphi2) / np.tan(pisur4 + 0.5 * rphi1))
         )
     rtan = np.tan(pisur4 + 0.5 * rphi1)
     f = float((np.cos(rphi1) * (rtan**n)) / n)
@@ -618,7 +588,7 @@ def lambert_ll_to_xy_m(
     latin2: float,
     yaxislat: float,
     yaxislon: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Geographic → Lambert conformal metres (false origin at yaxislat/yaxislon)."""
     try:
         from aether import _mojo
@@ -658,7 +628,7 @@ def lambert_xy_m_to_ll(
     latin2: float,
     yaxislat: float,
     yaxislon: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Lambert conformal metres → geographic lat, lon."""
     try:
         from aether import _mojo
@@ -698,8 +668,8 @@ def latlon_from_lambert(
     xlon11: float,
     dx_km: float,
     dy_km: float,
-    yaxislat: Optional[float] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    yaxislat: float | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Build ``!`` Lambert mesh: point (1,1) at (xlat11,xlon11), spacing dx/dy km.
 
     ``yaxislat`` defaults to ``xlat11`` (georef uses mid of SW/NE corners when known).
@@ -720,6 +690,4 @@ def latlon_from_lambert(
     i2d, j2d = np.meshgrid(ii, jj, indexing="xy")
     xm = x11[0] + dx * i2d
     ym = y11[0] + dy * j2d
-    return lambert_xy_m_to_ll(
-        xm, ym, latin1=latin1, latin2=latin2, yaxislat=ya, yaxislon=yaxislon
-    )
+    return lambert_xy_m_to_ll(xm, ym, latin1=latin1, latin2=latin2, yaxislat=ya, yaxislon=yaxislon)

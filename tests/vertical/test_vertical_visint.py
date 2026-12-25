@@ -10,6 +10,7 @@ from aether.vertical import VerticalGrid, VerticalInterpolator, levels_visint_ln
 
 pytestmark = pytest.mark.v0
 
+
 def _pressure_grid(n_lev: int = 4) -> VerticalGrid:
     # synthetic pressure levels (Pa encoded in a for vcode 2001)
     a = np.linspace(20000.0, 100000.0, n_lev)
@@ -91,12 +92,8 @@ def test_visint_multi_column_mojo_or_numpy():
     assert out.shape == (3, 2)
     from aether.vertical import find_pos, interp, levels_visint_lnp_mb
 
-    v_src = levels_visint_lnp_mb(
-        1001, a=src.a, b=src.b, p0_mb=p0_mb, in_log=True
-    )
-    v_dst = levels_visint_lnp_mb(
-        1001, a=dst.a, b=dst.b, p0_mb=p0_mb, in_log=True
-    )
+    v_src = levels_visint_lnp_mb(1001, a=src.a, b=src.b, p0_mb=p0_mb, in_log=True)
+    v_dst = levels_visint_lnp_mb(1001, a=dst.a, b=dst.b, p0_mb=p0_mb, in_log=True)
     posn = find_pos(v_src, v_dst)
     ref = interp(v_src, state, v_dst, posn=posn, method="linear", extrap="clamped")
     np.testing.assert_allclose(out, ref, atol=1e-12)

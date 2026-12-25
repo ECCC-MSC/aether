@@ -8,8 +8,6 @@ language elsewhere and are not renamed here.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.errors import ExtrapAbort
@@ -56,8 +54,8 @@ def build_stencil_vectorized(
     extrap: Extrap,
     *,
     periodic_lon: bool = False,
-    lon_period: Optional[int] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    lon_period: int | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build COO stencils with fully vectorized NumPy (no Python per-point loop).
 
     ``lon_period`` is the longitude wrap modulus when ``periodic_lon`` (default
@@ -132,9 +130,7 @@ def build_stencil_vectorized(
     )
 
 
-def _nearest_outside_coo(
-    fx, fy, d_idx, mask, nx, ny, *, periodic_lon: bool, lon_period: Optional[int] = None
-):
+def _nearest_outside_coo(fx, fy, d_idx, mask, nx, ny, *, periodic_lon: bool, lon_period: int | None = None):
     """Weight-1 hit on the nearest source cell (Fortran NINT of clipped fx, fy)."""
     if not np.any(mask):
         return (
@@ -185,7 +181,7 @@ def _bilinear_vectorized(
     extrap: Extrap,
     *,
     periodic_lon: bool = False,
-    lon_period: Optional[int] = None,
+    lon_period: int | None = None,
 ):
     period = int(lon_period) if (periodic_lon and lon_period is not None) else int(nx)
     i0 = np.floor(fx).astype(np.int64)
@@ -319,7 +315,7 @@ def _bilinear_vectorized(
     return _concat_coo(bilin, nearest_out)
 
 
-def _cubic_kernel_vec(t: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def _cubic_kernel_vec(t: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """librmn ``interp_mod.cubic`` / ``ez_rgdint_3_*`` weights on (i-1…i+2).
 
     Not Keys/Catmull-Rom — Spooki goldens and georef ``IR_CUBIC`` use the RPN
@@ -343,7 +339,7 @@ def _cubic_vectorized(
     extrap: Extrap,
     *,
     periodic_lon: bool = False,
-    lon_period: Optional[int] = None,
+    lon_period: int | None = None,
 ):
     """RPN/ezscint cubic in x/y. Lon-periodic sources wrap the 4-point x stencil."""
     period = int(lon_period) if (periodic_lon and lon_period is not None) else int(nx)
@@ -471,7 +467,7 @@ def apply_field_chunk(n_dst: int, n_fields: int, itemsize: int = 8) -> int:
     return int(max(1, min(chunk, 512, n_fields_i)))
 
 
-def resolve_apply_dtype(field: np.ndarray, explicit: Optional[np.dtype] = None) -> np.dtype:
+def resolve_apply_dtype(field: np.ndarray, explicit: np.dtype | None = None) -> np.dtype:
     """Pick result dtype: explicit → ``AETHER_APPLY_DTYPE`` → match float32 input → f64.
 
     Controls the dtype of the returned array only. SpMV always accumulates in
@@ -505,7 +501,7 @@ def apply_weights_vectorized(
     csr=None,
     touched=None,
     dtype=None,
-    field_chunk: Optional[int] = None,
+    field_chunk: int | None = None,
 ) -> np.ndarray:
     """Apply COO weights with SciPy CSR (BLAS/SIMD under the hood).
 
@@ -580,7 +576,7 @@ def apply_weights_vectorized(
 def reshape_apply_out(
     out_flat: np.ndarray,
     leading: tuple,
-    out_shape: Optional[Tuple[int, ...]] = None,
+    out_shape: tuple[int, ...] | None = None,
 ) -> np.ndarray:
     """Reshape ``(n_fields, n_dst)`` → ``leading + spatial`` without a C-copy.
 
@@ -590,7 +586,7 @@ def reshape_apply_out(
     """
     n_fields, n_dst = out_flat.shape
     if n_fields == 0:
-        spatial: Tuple[int, ...] = (n_dst,) if out_shape is None else tuple(out_shape)
+        spatial: tuple[int, ...] = (n_dst,) if out_shape is None else tuple(out_shape)
         return out_flat.reshape(leading + spatial)
     spatial = (n_dst,) if out_shape is None else tuple(out_shape)
     if int(np.prod(spatial, dtype=np.int64)) != n_dst:

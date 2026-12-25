@@ -11,6 +11,7 @@ from aether.rpn_grids import rotated_egrid_to_lonlat, wrap_longitude
 
 pytestmark = pytest.mark.h0
 
+
 def _smooth(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
     return np.cos(np.deg2rad(lat)) * np.sin(np.deg2rad(lon))
 
@@ -143,12 +144,8 @@ def test_rotated_z_to_l_roundtrip_indices():
     """Z with E-style rotation attrs: grid points map to integer indices."""
     src = _rotated_e(grtyp="Z")
     fx, fy = src.ll_to_xy(src.lon, src.lat)
-    np.testing.assert_allclose(
-        fx, np.broadcast_to(np.arange(src.nx)[None, :], src.shape), atol=1e-4
-    )
-    np.testing.assert_allclose(
-        fy, np.broadcast_to(np.arange(src.ny)[:, None], src.shape), atol=1e-4
-    )
+    np.testing.assert_allclose(fx, np.broadcast_to(np.arange(src.nx)[None, :], src.shape), atol=1e-4)
+    np.testing.assert_allclose(fy, np.broadcast_to(np.arange(src.ny)[:, None], src.shape), atol=1e-4)
 
 
 def test_e_to_l_and_l_to_e_compose_smooth():
@@ -178,9 +175,7 @@ def test_u_to_l(method):
     field_yang = _smooth(yang.lon, yang.lat)
     field_u = np.concatenate([field_yin, field_yang], axis=0)
 
-    dst = grids.global_latlon(
-        lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=5.0, dlat=5.0
-    )
+    dst = grids.global_latlon(lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=5.0, dlat=5.0)
     rg = Regridder.from_yin_yang(yin, yang, dst, method=method, extrap="undef")
     assert rg.grid_in.grtyp == "U"
     assert rg.grid_in.shape == field_u.shape
@@ -190,9 +185,7 @@ def test_u_to_l(method):
     truth = _smooth(dst.lon, dst.lat)
     # Only evaluate where dest falls inside either panel bbox
     lon, lat = dst.lon, dst.lat
-    in_yin = (
-        (lon >= -120.0) & (lon <= -60.0) & (lat >= 20.0) & (lat <= 60.0)
-    )
+    in_yin = (lon >= -120.0) & (lon <= -60.0) & (lat >= 20.0) & (lat <= 60.0)
     in_yang = (lon >= 60.0) & (lon <= 120.0) & (lat >= -40.0) & (lat <= 0.0)
     mask = np.isfinite(out) & (in_yin | in_yang)
     assert mask.sum() > 20, f"too few covered cells ({mask.sum()})"
@@ -213,9 +206,7 @@ def test_l_to_u(method):
         attrs={"subgrids": 2, "yin_ny": yin.ny},
     )
 
-    src = grids.global_latlon(
-        lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=3.0, dlat=3.0
-    )
+    src = grids.global_latlon(lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=3.0, dlat=3.0)
     field = _smooth(src.lon, src.lat)
     out = Regridder(src, dst_u, method=method, extrap="undef")(field)
     assert out.shape == dst_u.shape
@@ -231,13 +222,9 @@ def test_l_to_u(method):
 def test_u_to_l_covers_both_hemispheres_panels():
     """U→L puts finite values into both yin and yang footprints."""
     yin, yang = _yin_yang_panels()
-    field_u = np.concatenate(
-        [_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0
-    )
+    field_u = np.concatenate([_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0)
     dst = grids.global_latlon(dlon=10.0, dlat=10.0)
-    out = Regridder.from_yin_yang(yin, yang, dst, method="bilinear", extrap="undef")(
-        field_u
-    )
+    out = Regridder.from_yin_yang(yin, yang, dst, method="bilinear", extrap="undef")(field_u)
     yin_hit = np.isfinite(out) & (dst.lon < 0) & (dst.lat > 10)
     yang_hit = np.isfinite(out) & (dst.lon > 0) & (dst.lat < 10)
     assert yin_hit.sum() > 0 and yang_hit.sum() > 0

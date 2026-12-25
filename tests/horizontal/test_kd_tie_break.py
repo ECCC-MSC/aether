@@ -26,9 +26,7 @@ def test_equidistant_tie_picks_min_flat_index():
     # Swap column order so the geographically-west point is flat index 1.
     glon_swapped = np.array([[1.0, -1.0]], dtype=np.float64)
     glat_swapped = np.array([[0.0, 0.0]], dtype=np.float64)
-    ii2, jj2 = curvilinear_nearest_xy(
-        glon_swapped, glat_swapped, qlo, qla, far_gate=False
-    )
+    ii2, jj2 = curvilinear_nearest_xy(glon_swapped, glat_swapped, qlo, qla, far_gate=False)
     # Min flat index is still 0 (now the east point in lon space).
     assert float(ii2.ravel()[0]) == 0.0
     assert float(jj2.ravel()[0]) == 0.0

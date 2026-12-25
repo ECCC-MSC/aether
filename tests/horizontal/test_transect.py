@@ -132,7 +132,7 @@ def test_transect_off_grid_and_mixed_kwargs():
     da = _level_field()
     with pytest.raises(GridError, match="off-grid"):
         transect(da, i0=0, j0=0, i1=99, j1=0)
-    with pytest.raises(GridError, match="off-grid|lon/lat"):
+    with pytest.raises(GridError, match=r"off-grid|lon/lat"):
         transect(da, lon0=-180.0, lat0=-80.0, lon1=-179.0, lat1=-80.0)
     with pytest.raises(GridError, match="i0,j0,i1,j1"):
         transect(da, i0=0, j0=0, i1=1, j1=1, lon0=-80.0, lat0=40.0, lon1=-79.0, lat1=41.0)

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Optional, Union
+from typing import Union
 
 import numpy as np
 import xarray as xr
@@ -91,9 +91,9 @@ def _make_barbs(
     *,
     length: float = 1.0,
     pivot: Union[str, float] = "tip",
-    sizes: Optional[dict] = None,
+    sizes: dict | None = None,
     fill_empty: bool = False,
-    flip: Optional[np.ndarray] = None,
+    flip: np.ndarray | None = None,
 ) -> list[np.ndarray]:
     """matplotlib ``Barbs._make_barbs``; default sizes, unit staff when length=1."""
     u = np.asarray(u, dtype=np.float64).reshape(-1)
@@ -273,11 +273,9 @@ def _barbs_batch(
             if mod is not None and hasattr(mod, "barbs_batch"):
                 return _mojo.barbs_batch(u, v, flip)
             logger.debug("AETHER_BARBS_BACKEND=mojo but kernel unavailable; NumPy")
-        except Exception as exc:  # noqa: BLE001 — fall back to NumPy
+        except Exception as exc:
             logger.debug("Mojo barbs_batch failed (%s); using NumPy", exc)
-    return barbs_batch_numpy(
-        u, v, flip, rounding=rounding, pivot=pivot, fill_empty=fill_empty, length=1.0
-    )
+    return barbs_batch_numpy(u, v, flip, rounding=rounding, pivot=pivot, fill_empty=fill_empty, length=1.0)
 
 
 def _norm_units(raw: object) -> str:
@@ -285,7 +283,7 @@ def _norm_units(raw: object) -> str:
     return "".join(s.split())
 
 
-def _knot_scale(units: Optional[object]) -> float:
+def _knot_scale(units: object | None) -> float:
     if units is None or str(units).strip() == "":
         raise GridError("wind field needs units (kt/knots or m/s)")
     u = _norm_units(units)
@@ -296,7 +294,7 @@ def _knot_scale(units: Optional[object]) -> float:
     raise GridError(f"unsupported wind units {units!r}")
 
 
-def _units_of(da: xr.DataArray) -> Optional[object]:
+def _units_of(da: xr.DataArray) -> object | None:
     u = da.attrs.get("units")
     if u is None:
         u = da.encoding.get("units")
@@ -327,7 +325,7 @@ def _attach_pole_attrs(grid, da: xr.DataArray) -> None:
 def _geo_en(
     grid,
     uu: np.ndarray,
-    vv: Optional[np.ndarray],
+    vv: np.ndarray | None,
     *,
     lat: np.ndarray,
     lon: np.ndarray,
@@ -385,12 +383,12 @@ def _dataset(
 
 def barbs(
     *,
-    uu: Optional[xr.DataArray] = None,
-    vv: Optional[xr.DataArray] = None,
-    speed: Optional[xr.DataArray] = None,
-    direction: Optional[xr.DataArray] = None,
-    x_dim: Optional[str] = None,
-    y_dim: Optional[str] = None,
+    uu: xr.DataArray | None = None,
+    vv: xr.DataArray | None = None,
+    speed: xr.DataArray | None = None,
+    direction: xr.DataArray | None = None,
+    x_dim: str | None = None,
+    y_dim: str | None = None,
     stride: int = 8,
     flip: Union[bool, str] = "auto",
     pivot: Union[str, float] = "tip",
@@ -461,9 +459,7 @@ def barbs(
     j_ok = jj[ok].astype(np.int32, copy=False)
     u_ok = np.asarray(u_s[ok], dtype=np.float64).reshape(-1)
     v_ok = np.asarray(v_s[ok], dtype=np.float64).reshape(-1)
-    lon, lat = grid.xy_to_ll(
-        i_ok.astype(np.float64, copy=False), j_ok.astype(np.float64, copy=False)
-    )
+    lon, lat = grid.xy_to_ll(i_ok.astype(np.float64, copy=False), j_ok.astype(np.float64, copy=False))
     lon = np.asarray(lon, dtype=np.float64).reshape(-1)
     lat = np.asarray(lat, dtype=np.float64).reshape(-1)
     geo_ok = np.isfinite(lon) & np.isfinite(lat)

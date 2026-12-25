@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import warnings
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Optional, Sequence, Tuple, Union
+from typing import Any, Union
 
 import numpy as np
 
@@ -32,7 +33,7 @@ def hash_tile_axes(
     nj: int,
     ig3: int,
     ig4: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Slice parent ``>>``/``^^`` for a 1-based ``#`` window (``ig3``/``ig4`` origin).
 
     Returns length-``ni`` / ``nj`` axis views. Does **not** apply E-rotation —
@@ -46,8 +47,7 @@ def hash_tile_axes(
         raise ValueError(f"hash window ig3/ig4 must be 1-based; got {ig3}, {ig4}")
     if i0 + int(ni) > ax.size or j0 + int(nj) > ay.size:
         raise ValueError(
-            f"hash window [{i0}:{i0 + int(ni)}, {j0}:{j0 + int(nj)}] exceeds "
-            f"parent axes ax={ax.size} ay={ay.size}"
+            f"hash window [{i0}:{i0 + int(ni)}, {j0}:{j0 + int(nj)}] exceeds parent axes ax={ax.size} ay={ay.size}"
         )
     return ax[i0 : i0 + int(ni)].copy(), ay[j0 : j0 + int(nj)].copy()
 
@@ -82,7 +82,7 @@ def pick_open_dataset(datasets: Sequence[Any]):
 
 def load_positional_axes_from_fst(
     path: Union[str, Path],
-) -> Tuple[np.ndarray, np.ndarray, int, int]:
+) -> tuple[np.ndarray, np.ndarray, int, int]:
     """Load 2D ``>>`` / ``^^`` lon/lat for positional grids (``O`` / ``X``).
 
     Positional records are often tagged ``datyp=0`` but store IEEE floats;
@@ -121,7 +121,7 @@ def load_positional_axes_from_fst(
 
 def load_o_axes_from_fst(
     path: Union[str, Path],
-) -> Tuple[np.ndarray, np.ndarray, int, int]:
+) -> tuple[np.ndarray, np.ndarray, int, int]:
     """Alias for :func:`load_positional_axes_from_fst` (ORCA / tripole)."""
     return load_positional_axes_from_fst(path)
 
@@ -144,7 +144,7 @@ def grid_from_x_fst(path: Union[str, Path]):
 
 def attach_positional_lonlat(
     ds: Any,
-    path: Optional[Union[str, Path]] = None,
+    path: Union[str, Path] | None = None,
     *,
     grtyps: frozenset = _POSITIONAL_GRTYPS,
 ) -> Any:
@@ -170,9 +170,7 @@ def attach_positional_lonlat(
             if lon.T.shape == (ysz, xsz):
                 lon, lat = lon.T, lat.T
             else:
-                raise ValueError(
-                    f"positional axes {lon.shape} incompatible with ds y,x {(ysz, xsz)}"
-                )
+                raise ValueError(f"positional axes {lon.shape} incompatible with ds y,x {(ysz, xsz)}")
         ds = ds.assign_coords(lon=(("y", "x"), lon), lat=(("y", "x"), lat))
     else:
         ds = ds.assign_coords(lon=(("j", "i"), lon), lat=(("j", "i"), lat))
@@ -183,7 +181,7 @@ def attach_positional_lonlat(
 
 def attach_o_lonlat(
     ds: Any,
-    path: Optional[Union[str, Path]] = None,
+    path: Union[str, Path] | None = None,
 ) -> Any:
     """Attach 2D lon/lat for ``grtyp=='O'`` (see :func:`attach_positional_lonlat`)."""
     return attach_positional_lonlat(ds, path=path, grtyps=frozenset({"O"}))
@@ -191,7 +189,7 @@ def attach_o_lonlat(
 
 def attach_x_lonlat(
     ds: Any,
-    path: Optional[Union[str, Path]] = None,
+    path: Union[str, Path] | None = None,
 ) -> Any:
     """Attach 2D lon/lat for ``grtyp=='X'`` (see :func:`attach_positional_lonlat`)."""
     return attach_positional_lonlat(ds, path=path, grtyps=frozenset({"X"}))
@@ -268,7 +266,7 @@ def _index_headers_or_raise(path: Path, *, api: str):
     return hdr
 
 
-def grids_from_fst(path: Union[str, Path]) -> List[Any]:
+def grids_from_fst(path: Union[str, Path]) -> list[Any]:
     """One ``Grid`` per independent mesh in an FST gridfile (GenPhysX ``GridGet``).
 
     If ``>>``/``^^`` pairs exist: one Grid per unique ``(ip1, ip2, ip3)``
@@ -283,7 +281,7 @@ def grids_from_fst(path: Union[str, Path]) -> List[Any]:
     nom = hdr.nomvar.astype(str).str.strip()
     tic = hdr.loc[nom == ">>"]
     tac = hdr.loc[nom == "^^"]
-    out: List[Any] = []
+    out: list[Any] = []
     if not tic.empty and not tac.empty:
         seen: set[tuple[int, int, int]] = set()
         for _, trow in tic.iterrows():
@@ -354,7 +352,7 @@ def grids_from_fst_hash_tiles(
     path: Union[str, Path],
     *,
     nomvar: str = "ME",
-) -> List[HashTile]:
+) -> list[HashTile]:
     """Expand grtyp ``#`` data windows into per-tile ``Grid`` + field.
 
     USGS topo FSTs store many ``#`` records that are windows into a parent
@@ -385,8 +383,8 @@ def grids_from_fst_hash_tiles(
         raise GridError(f"{path}: no grtyp # records", path=str(path), grtyp="#")
 
     # Cache parent axes by (ip1, ip2, ip3) and by ip1 alone (ig1/ig2 selectors).
-    parents: dict[tuple[int, int, int], Tuple[np.ndarray, np.ndarray]] = {}
-    by_ip1: dict[int, Tuple[np.ndarray, np.ndarray]] = {}
+    parents: dict[tuple[int, int, int], tuple[np.ndarray, np.ndarray]] = {}
+    by_ip1: dict[int, tuple[np.ndarray, np.ndarray]] = {}
     for _, trow in tic.iterrows():
         key = (int(trow.ip1), int(trow.ip2), int(trow.ip3))
         match = tac[(tac.ip1 == trow.ip1) & (tac.ip2 == trow.ip2) & (tac.ip3 == trow.ip3)]
@@ -399,7 +397,7 @@ def grids_from_fst_hash_tiles(
         parents[key] = (ax1, ay1)
         by_ip1[int(trow.ip1)] = (ax1, ay1)
 
-    out: List[HashTile] = []
+    out: list[HashTile] = []
     for _, row in data.iterrows():
         ig1, ig2 = int(row.ig1), int(row.ig2)
         ig3, ig4 = int(row.ig3), int(row.ig4)

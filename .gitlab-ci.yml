@@ -1,5 +1,5 @@
 include:
-  - component: $CI_SERVER_FQDN/CMDS/ci-components/conda-publish@v1.0.2
+  - component: $CI_SERVER_FQDN/CMDS/ci-components/conda-publish@v1.1.0
     inputs:
       package_name: aether
       noarch: false
@@ -9,9 +9,6 @@ variables:
   ORD_SOUMET_CPUS: "4"
   ORD_SOUMET_M: "8G"
   ORD_SOUMET_TMPFS: "3999"
-  # Path roots (CMC_PUBLISH_DIR, PIXI_SSM, CMC_ORDENV_PROFILE, CMC_CI_SECRETS_FILE,
-  # CMC_MAMBA_DOT, SSM_DEPLOY_SSH_TARGET, AETHER_SSM_ROOT, AETHER_PUBLISH_SSH_TARGET)
-  # must be set as CI/CD variables or via a runner site.local.yaml — no absolute defaults here.
   AETHER_TEST_ENV: "aether-test-${CI_JOB_ID}"
   AETHER_PYTHON_VERSIONS: "3.12 3.13 3.14"
   CONDA_OVERRIDE_ARCHSPEC: "x86_64"
@@ -20,14 +17,26 @@ variables:
   XDG_CACHE_HOME: "${CI_PROJECT_DIR}/.cache"
 
 stages:
+  - lint
+  - test
   - conda_build
   - conda_test
   - conda_publish
-  - ssm_deploy
+  - weights_refresh
+
+.rules_ci_jobs:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
 
 .rules_conda_jobs:
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "web"'
@@ -45,16 +54,39 @@ stages:
     - cd "${CI_PROJECT_DIR}"
     - . ./scripts/site_env.sh
     - . r.load.dot "${PIXI_SSM:?set PIXI_SSM or pixi_ssm in site.local.yaml}"
-    - pixi install -e packaging
+
+lint:
+  extends: .rules_ci_jobs
+  stage: lint
+  before_script:
+    - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
+    - !reference [.setup_pixi_u3, before_script]
+    - pixi install -e dev
+  script:
+    - pixi run -e dev lint
+    - pixi run -e dev lint-format
+    - pixi run -e dev typecheck
+
+test-unit:
+  extends: .rules_ci_jobs
+  stage: test
+  before_script:
+    - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
+    - !reference [.setup_pixi_u3, before_script]
+    - pixi install -e dev
+  script:
+    - pixi run -e dev test-synthetic
 
 conda-build:
   extends: .rules_conda_jobs
   stage: conda_build
+  needs: []
   variables:
     GIT_DEPTH: "0"
   before_script:
     - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
     - !reference [.setup_pixi_u3, before_script]
+    - pixi install -e packaging
     - git fetch --tags --unshallow 2>/dev/null || git fetch --tags origin 2>/dev/null || true
   script:
     - make conda-build
@@ -72,6 +104,7 @@ conda-test:
   before_script:
     - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
     - !reference [.setup_pixi_u3, before_script]
+    - pixi install -e packaging
   script:
     - make conda-test
   artifacts:
@@ -81,21 +114,29 @@ conda-test:
     expire_in: 3 days
 
 # Publishing jobs (conda-publish-internal, conda-publish-fortiers, conda-publish-dev)
-# are provided by CMDS/ci-components/conda-publish@v1.0.2.
+# are provided by CMDS/ci-components/conda-publish@v1.1.0.
 
-ssm-deploy-release:
-  stage: ssm_deploy
+# Optional weights DB epoch check & refresh (opt-in via CI variables; no site paths in git).
+weights-db-check-and-refresh:
+  stage: weights_refresh
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
-  variables:
-    GIT_DEPTH: "0"
-    SSM_DEPLOY_CI: "1"
+    - if: '$AETHER_WEIGHTS_DB_REFRESH_ENABLED == "1" && $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      allow_failure: true
+    - if: '$AETHER_WEIGHTS_DB_REFRESH_ENABLED == "1" && ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web")'
+      allow_failure: true
   before_script:
     - . "${CMC_ORDENV_PROFILE:?set CMC_ORDENV_PROFILE}"
     - !reference [.setup_pixi_u3, before_script]
-    - git fetch --tags --unshallow 2>/dev/null || git fetch --tags origin 2>/dev/null || true
+    - pixi install -e packaging
   script:
-    - bash scripts/conda/assert_release_version.sh
-    - test -n "${SSM_DEPLOY_SSH_TARGET:-}" || { echo "set SSM_DEPLOY_SSH_TARGET" >&2; exit 1; }
-    - test -n "${AETHER_SSM_ROOT:-}" || { echo "set AETHER_SSM_ROOT" >&2; exit 1; }
-    - make ssm-deploy
+    - test -n "${AETHER_SITE_WEIGHTS_DB:-}" || { echo "set AETHER_SITE_WEIGHTS_DB" >&2; exit 1; }
+    - |
+      if [ "${AETHER_WEIGHTS_FORCE_REFRESH:-0}" != "1" ] && pixi run aether-weights verify --db "${AETHER_SITE_WEIGHTS_DB}"; then
+        echo "weights DB epochs are current."
+      elif [ -n "${AETHER_WEIGHTS_REFRESH_CMD:-}" ]; then
+        echo "weights DB refresh triggered (force=${AETHER_WEIGHTS_FORCE_REFRESH:-0}); invoking AETHER_WEIGHTS_REFRESH_CMD"
+        eval "${AETHER_WEIGHTS_REFRESH_CMD}"
+      else
+        echo "weights DB refresh required and AETHER_WEIGHTS_REFRESH_CMD unset" >&2
+        exit 1
+      fi

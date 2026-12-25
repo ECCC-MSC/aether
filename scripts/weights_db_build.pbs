@@ -1,0 +1,137 @@
+#!/bin/bash
+# Portable PBS Pro template for sharded aether weights DB builds on compute nodes.
+# Submit per shard (e.g. qsub -v MATRIX_FILE=...,STAGE_DIR=...,DB_ROOT=...,N_SHARDS=4,SHARD_IDX=0 ...),
+# then run publish + verify once all shards finish.
+#
+#PBS -N aether_weights_build
+#PBS -l select=1:ncpus=8:mem=32gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+export http_proxy="${http_proxy:-}"
+export https_proxy="${https_proxy:-$http_proxy}"
+export HTTP_PROXY="${HTTP_PROXY:-$http_proxy}"
+export HTTPS_PROXY="${HTTPS_PROXY:-$http_proxy}"
+export no_proxy="${no_proxy:-localhost,127.0.0.1,::1}"
+export NO_PROXY="${NO_PROXY:-$no_proxy}"
+
+: "${MATRIX_FILE:?set MATRIX_FILE to matrix.yaml or matrix.json}"
+: "${STAGE_DIR:?set STAGE_DIR to writable staging directory}"
+: "${DB_ROOT:?set DB_ROOT to target weights DB root}"
+N_SHARDS="${N_SHARDS:-1}"
+SHARD_IDX="${SHARD_IDX:-0}"
+ACTION="${ACTION:-build}"  # build | publish | verify | all
+PIXI_ENV="${PIXI_ENV:-}"
+PIXI_UPDATE="${PIXI_UPDATE:-0}"
+KEEP_RELEASES="${KEEP_RELEASES:-2}"
+CLEAN_STAGE="${CLEAN_STAGE:-1}"
+
+cd "${PBS_O_WORKDIR:-$PWD}"
+if [[ -n "${AETHER_REPO:-}" ]]; then
+  cd "${AETHER_REPO}"
+fi
+
+export AETHER_WEIGHTS_MODE=off
+
+ensure_pixi_env() {
+  if [[ -f "pixi.toml" || -f "pyproject.toml" ]]; then
+    if ! command -v pixi >/dev/null 2>&1; then
+      if [[ -n "${PIXI_SSM:-}" ]]; then
+        set +u
+        # shellcheck disable=SC1090
+        . r.load.dot "${PIXI_SSM}"
+        set -u
+      else
+        echo "pixi not on PATH and PIXI_SSM unset" >&2
+        exit 1
+      fi
+    fi
+    if [[ "${PIXI_UPDATE}" == "1" ]]; then
+      pixi update aether boreal-io
+    fi
+    if [[ -n "${PIXI_ENV}" ]]; then
+      pixi install -e "${PIXI_ENV}"
+    else
+      pixi install
+    fi
+  fi
+}
+
+run_cli() {
+  if [[ -f "pixi.toml" || -f "pyproject.toml" ]]; then
+    if [[ -n "${PIXI_ENV}" ]]; then
+      pixi run -e "${PIXI_ENV}" aether-weights "$@"
+    else
+      pixi run aether-weights "$@"
+    fi
+  elif command -v aether-weights >/dev/null 2>&1; then
+    aether-weights "$@"
+  else
+    echo "neither AETHER_REPO/(pixi|pyproject).toml nor aether-weights on PATH found" >&2
+    exit 1
+  fi
+}
+
+prune_releases() {
+  local releases_dir="${DB_ROOT}/releases"
+  if [[ ! "${KEEP_RELEASES}" =~ ^[1-9][0-9]*$ || ! -d "${releases_dir}" ]]; then
+    return 0
+  fi
+  local current_name=""
+  if [[ -e "${DB_ROOT}/current" ]]; then
+    current_name="$(basename "$(readlink -f "${DB_ROOT}/current")")"
+  fi
+  local kept=0
+  local dir name
+  while IFS= read -r dir; do
+    [[ -n "${dir}" ]] || continue
+    name="$(basename "${dir}")"
+    if [[ -n "${current_name}" && "${name}" == "${current_name}" ]]; then
+      kept=$((kept + 1))
+      continue
+    fi
+    if (( kept < KEEP_RELEASES )); then
+      kept=$((kept + 1))
+    else
+      echo "pruning old release: ${dir}"
+      rm -rf "${dir}"
+    fi
+  done < <(find "${releases_dir}" -mindepth 1 -maxdepth 1 -type d | sort -r)
+}
+
+clean_stage() {
+  if [[ "${CLEAN_STAGE}" == "1" ]]; then
+    rm -f "${STAGE_DIR}"/*.aetherpack
+  fi
+}
+
+ensure_pixi_env
+
+case "${ACTION}" in
+  build)
+    run_cli build \
+      --matrix "${MATRIX_FILE}" \
+      --out-dir "${STAGE_DIR}" \
+      --shard "${SHARD_IDX}/${N_SHARDS}"
+    ;;
+  publish)
+    run_cli publish --stage "${STAGE_DIR}" --db "${DB_ROOT}"
+    prune_releases
+    ;;
+  verify)
+    run_cli verify --db "${DB_ROOT}" --verify-crc --sample 5
+    ;;
+  all)
+    run_cli build --matrix "${MATRIX_FILE}" --out-dir "${STAGE_DIR}"
+    run_cli publish --stage "${STAGE_DIR}" --db "${DB_ROOT}"
+    run_cli verify --db "${DB_ROOT}" --verify-crc --sample 5
+    prune_releases
+    clean_stage
+    ;;
+  *)
+    echo "unknown ACTION=${ACTION!r}; expected build|publish|verify|all" >&2
+    exit 1
+    ;;
+esac

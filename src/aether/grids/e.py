@@ -8,7 +8,7 @@ interp (#17/#21/#22). Off-axis queries extrapolate; they are not NaN.
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -76,7 +76,7 @@ class EHandler(BaseGridHandler):
             y_axis=np.asarray(ay, dtype=np.float64),
         )
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)
         if not all(k in grid.attrs for k in ("xlat1", "xlon1", "xlat2", "xlon2")):
@@ -98,7 +98,7 @@ class EHandler(BaseGridHandler):
             return out
         return super().ll_to_xy(grid, lon, lat)
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         if not all(k in grid.attrs for k in ("xlat1", "xlon1", "xlat2", "xlon2")):
             return super().xy_to_ll(grid, x, y)
         if uses_analytic_e(grid):

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get
 import os
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any
 
 from aether.errors import GridError
+from aether.site_config import get as site_get
 
 if TYPE_CHECKING:
     import numpy as np
@@ -21,15 +22,15 @@ def _configure_gallery_backends() -> None:
     os.environ.setdefault("AETHER_BUILD_BACKEND", "auto")
 
 
-def find_gdps_pres(limit: int = 1) -> List[str]:
+def find_gdps_pres(limit: int = 1) -> list[str]:
     """Locate GDPS g1 prog/pres FST files under local-path"""
     import glob
 
-    site7 = Path((site_get("ops_suites_root") or ".cmc-no-site-root"))
+    site7 = Path(site_get("ops_suites_root") or ".cmc-no-site-root")
     patterns = [
         str(site7 / "gdps_*" / "g1" / "gridpt.usr" / "prog" / "pres" / "*"),
     ]
-    files: List[str] = []
+    files: list[str] = []
     for pat in patterns:
         files.extend(sorted(glob.glob(pat))[:limit])
         if files:
@@ -37,12 +38,12 @@ def find_gdps_pres(limit: int = 1) -> List[str]:
     return files[:limit]
 
 
-def _pick_var(ds, preferred: Optional[str] = None) -> str:
+def _pick_var(ds, preferred: str | None = None) -> str:
     """Thin alias for :func:`_pick_field_var` (nomvar / prefix matching)."""
     return _pick_field_var(ds, preferred)
 
 
-def _pick_field_var(ds, preferred: Optional[str] = None) -> str:
+def _pick_field_var(ds, preferred: str | None = None) -> str:
     if preferred:
         # Exact or CF long-name match
         if preferred in ds.data_vars:
@@ -60,17 +61,17 @@ def _pick_field_var(ds, preferred: Optional[str] = None) -> str:
     raise ValueError("no 2-D field variable found")
 
 
-def _open_ops_dataset(path: Path, nomvar: str, *, prefer_grtyp: Optional[str] = None):
+def _open_ops_dataset(path: Path, nomvar: str, *, prefer_grtyp: str | None = None):
     from boreal.io import open_fst
 
-    attempts: List[Optional[str]] = [nomvar]
+    attempts: list[str | None] = [nomvar]
     for nv in ("TT", "WH", "P0", "PN", "GZ", "DZ", "DIVI", "BIAS", "TM", "SSH"):
         if nv not in attempts:
             attempts.append(nv)
     attempts.append(None)
 
     dss = []
-    used_nv: Optional[str] = nomvar
+    used_nv: str | None = nomvar
     for nv in attempts:
         kwargs: dict = {"prefer_mojo": True, "chunks": False}
         if nv is not None:
@@ -103,7 +104,7 @@ def _open_ops_dataset(path: Path, nomvar: str, *, prefer_grtyp: Optional[str] = 
     return max(dss, key=_score)
 
 
-def _grid_from_ops_ds(ds, *, path: Optional[Path] = None) -> "Grid":
+def _grid_from_ops_ds(ds, *, path: Path | None = None) -> Grid:
     """Build aether Grid; attach yin_ny + rotated-pole params for U.
 
     For ``grtyp=='O'``, attach 2-D ``>>``/``^^`` lon/lat (open_fst skips them).
@@ -150,7 +151,7 @@ def _field2d(ds, var: str):
     return _mask_land_fill(data)
 
 
-def _mask_land_fill(data: "np.ndarray") -> "np.ndarray":
+def _mask_land_fill(data: np.ndarray) -> np.ndarray:
     """Mask constant high-end land fills so they are not remapped as data.
 
     GEWPS WH uses different yin vs yang fill plateaus (e.g. ~16.6 and ~13.0), and
@@ -188,7 +189,7 @@ def _mask_land_fill(data: "np.ndarray") -> "np.ndarray":
     return out
 
 
-def _unwrap_lon_rows(prlon: "np.ndarray") -> "np.ndarray":
+def _unwrap_lon_rows(prlon: np.ndarray) -> np.ndarray:
     """Row-wise continuous unwrap of rotated longitudes (vectorized)."""
     from aether.grids.u import unwrap_lon_rows
 
@@ -196,12 +197,12 @@ def _unwrap_lon_rows(prlon: "np.ndarray") -> "np.ndarray":
 
 
 def _panel_footprint_mask(
-    panel_lon: "np.ndarray",
-    panel_lat: "np.ndarray",
-    dst_lon: "np.ndarray",
-    dst_lat: "np.ndarray",
-    pole: Optional[Sequence[float]],
-) -> "np.ndarray":
+    panel_lon: np.ndarray,
+    panel_lat: np.ndarray,
+    dst_lon: np.ndarray,
+    dst_lat: np.ndarray,
+    pole: Sequence[float] | None,
+) -> np.ndarray:
     """True where dest points lie inside a U panel's native footprint."""
     from aether.grids.u import panel_footprint_mask
 
@@ -209,10 +210,10 @@ def _panel_footprint_mask(
 
 
 def _y_panel_from_u(
-    lon: "np.ndarray",
-    lat: "np.ndarray",
+    lon: np.ndarray,
+    lat: np.ndarray,
     base_attrs: Mapping[str, Any],
-    pole: Optional[Sequence[float]],
+    pole: Sequence[float] | None,
 ):
     """Build a Y panel Grid; attach rotated axes when ``pole`` is known."""
     from aether.grids.u import y_panel_from_u
@@ -220,16 +221,14 @@ def _y_panel_from_u(
     return y_panel_from_u(lon, lat, base_attrs, pole)
 
 
-def _regrid_panel_to_masked_dst(
-    panel, field, dst, mask, *, method: str, timings: Optional[dict] = None
-):
+def _regrid_panel_to_masked_dst(panel, field, dst, mask, *, method: str, timings: dict | None = None):
     """Remap ``panel`` onto dest points where ``mask`` is True; NaN elsewhere."""
     from aether.grids.u import regrid_panel_to_masked_dst
 
     return regrid_panel_to_masked_dst(panel, field, dst, mask, method=method, timings=timings)
 
 
-def _regrid_u_panels(src_grid, field, dst, *, method: str, timings: Optional[dict] = None):
+def _regrid_u_panels(src_grid, field, dst, *, method: str, timings: dict | None = None):
     """Remap stacked U by yin/yang panels separately, then merge."""
     from aether.grids.u import regrid_u_panels
 

@@ -12,10 +12,10 @@ Examples::
 
 from __future__ import annotations
 
+import os
 import argparse
 import shutil
 import sys
-import os
 import time
 from pathlib import Path
 from typing import Optional

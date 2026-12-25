@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, Dict, TypeVar
+from collections.abc import Callable
+from typing import TYPE_CHECKING, TypeVar
 
 from aether.errors import GridError
 
 if TYPE_CHECKING:
     from aether.grids.protocol import GridHandler
 
-_REGISTRY: Dict[str, "GridHandler"] = {}
+_REGISTRY: dict[str, GridHandler] = {}
 
 H = TypeVar("H", bound=type)
 
@@ -32,7 +33,7 @@ def _ensure() -> None:
         import aether.grids  # noqa: F401
 
 
-def get(grtyp: str) -> "GridHandler":
+def get(grtyp: str) -> GridHandler:
     _ensure()
     key = str(grtyp).strip().upper()
     if key not in _REGISTRY:

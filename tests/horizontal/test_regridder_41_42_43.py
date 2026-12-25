@@ -16,12 +16,8 @@ pytestmark = pytest.mark.h0
 
 
 def _src_dst():
-    src = grids.global_latlon(
-        lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=4.0, dlat=4.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=4.0, dlat=4.0
-    )
+    src = grids.global_latlon(lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=4.0, dlat=4.0)
+    dst = grids.global_latlon(lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=4.0, dlat=4.0)
     dst = Grid(
         dst.lon,
         dst.lat,
@@ -123,18 +119,14 @@ def test_uv_level_chunk_matches_full_cube(monkeypatch):
     monkeypatch.setenv("AETHER_UV_LEVEL_CHUNK", "1")
     out = rg(ds)
     both_ds = np.isfinite(out["UU"].values) & np.isfinite(u1)
-    np.testing.assert_allclose(
-        out["UU"].values[both_ds], u1[both_ds], atol=0.0, rtol=0.0
-    )
+    np.testing.assert_allclose(out["UU"].values[both_ds], u1[both_ds], atol=0.0, rtol=0.0)
 
 
 def test_from_yin_yang_single_panel_raises():
     """#43: single panel through stacked-U remapper raises, not empty Dataset."""
     yin = grids.latlon(np.linspace(-120.0, -60.0, 31), np.linspace(20.0, 60.0, 21))
     yang = grids.latlon(np.linspace(60.0, 120.0, 31), np.linspace(-40.0, 0.0, 21))
-    dst = grids.global_latlon(
-        lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=10.0, dlat=10.0
-    )
+    dst = grids.global_latlon(lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=10.0, dlat=10.0)
     rg = Regridder.from_yin_yang(yin, yang, dst, method="bilinear", extrap="undef")
     yin_ds = xr.Dataset(
         {
@@ -145,7 +137,7 @@ def test_from_yin_yang_single_panel_raises():
         },
         coords={"lon": (("y", "x"), yin.lon), "lat": (("y", "x"), yin.lat)},
     )
-    with pytest.raises(MethodError, match="stacked U|single panel"):
+    with pytest.raises(MethodError, match=r"stacked U|single panel"):
         rg(yin_ds)
 
     field_u = np.concatenate(

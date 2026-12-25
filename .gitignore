@@ -19,3 +19,6 @@ inspiration/
 
 # Local OSS scrub playbook (site paths / names)
 CLEANUP_GUIDE.md
+conda-recipe/recipe.yaml
+.pixi-home/
+.cache/

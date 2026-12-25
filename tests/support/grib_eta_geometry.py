@@ -9,6 +9,6 @@ _SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
-from grib_eta_geometry import GeomReport, compare_fst_geometry, summarize_scan  # noqa: E402
+from grib_eta_geometry import GeomReport, compare_fst_geometry, summarize_scan
 
 __all__ = ["GeomReport", "compare_fst_geometry", "summarize_scan"]

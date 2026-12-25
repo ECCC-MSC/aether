@@ -1,5 +1,7 @@
 """grtyp → human family label."""
+
 from __future__ import annotations
+
 
 def fst_family(grtyp: str) -> str:
     """Return the FST horizontal-grid family for a grtyp letter."""

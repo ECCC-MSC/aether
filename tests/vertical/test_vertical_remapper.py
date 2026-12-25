@@ -12,6 +12,7 @@ from aether.vertical import VerticalGrid, VerticalInterpolator
 
 pytestmark = pytest.mark.v0
 
+
 def _pres_cube(
     *,
     levels_hpa: np.ndarray,
@@ -383,9 +384,7 @@ def test_visint_fixed_guides_reach_extrap_levels():
     # sigma→pressure uses Visint (not ZRef); P = σ·P0 → 200/500/900 hPa.
     sigma_src = np.array([0.2, 0.5, 0.9])
     ny, nx = 2, 2
-    state = np.broadcast_to(
-        np.array([10.0, 20.0, 30.0]).reshape(1, 3, 1, 1), (1, 3, ny, nx)
-    ).copy()
+    state = np.broadcast_to(np.array([10.0, 20.0, 30.0]).reshape(1, 3, 1, 1), (1, 3, ny, nx)).copy()
     da = xr.DataArray(
         state,
         dims=("time", "vertical", "y", "x"),
@@ -398,9 +397,7 @@ def test_visint_fixed_guides_reach_extrap_levels():
         name="TT",
         attrs={"vctype": "sigma"},
     )
-    p0 = xr.DataArray(
-        np.full((ny, nx), 1000.0), dims=("y", "x"), name="P0", attrs={"units": "hPa"}
-    )
+    p0 = xr.DataArray(np.full((ny, nx), 1000.0), dims=("y", "x"), name="P0", attrs={"units": "hPa"})
     out = VerticalRemapper(
         levels.pressure_hpa([1.0, 500.0, 1100.0]),
         method="linear",

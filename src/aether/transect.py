@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, Sequence, Tuple, Union
+from collections.abc import Sequence
+from typing import Any, Union
 
 import numpy as np
 import xarray as xr
@@ -20,9 +21,9 @@ from aether.methods import Extrap, Method
 from aether.vectorized import build_stencil_vectorized
 from aether.weights import Weights
 
-_VERTICAL_DIMS: Tuple[str, ...] = ("vertical", "level", "lev", "hybrid", "pres")
+_VERTICAL_DIMS: tuple[str, ...] = ("vertical", "level", "lev", "hybrid", "pres")
 _EARTH_RADIUS_M = EARTH_RADIUS_M
-_Shape = Union[Tuple[int, int], Sequence[int]]
+_Shape = Union[tuple[int, int], Sequence[int]]
 
 
 def bresenham_line(
@@ -31,8 +32,8 @@ def bresenham_line(
     i1: int,
     j1: int,
     *,
-    shape: Optional[_Shape] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    shape: _Shape | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Integer column/row indices along the grid line, inclusive endpoints.
 
     ``i`` is the x-like column (``nx``), ``j`` is the y-like row (``ny``) —
@@ -96,11 +97,11 @@ def _as_float(value: Any, *, name: str) -> float:
     return float(arr[0])
 
 
-def _horizontal_dims(da: xr.DataArray) -> Tuple[str, str]:
+def _horizontal_dims(da: xr.DataArray) -> tuple[str, str]:
     return horizontal_dims(da)
 
 
-def _vertical_dim(da: xr.DataArray, explicit: Optional[str]) -> str:
+def _vertical_dim(da: xr.DataArray, explicit: str | None) -> str:
     if explicit is not None:
         name = str(explicit)
         if name not in da.dims:
@@ -177,7 +178,7 @@ def _lonlat_to_xyz(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
     return np.stack((cl * np.cos(lon_r), cl * np.sin(lon_r), np.sin(lat_r)), axis=-1)
 
 
-def _xyz_to_lonlat(xyz: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _xyz_to_lonlat(xyz: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     x = xyz[..., 0]
     y = xyz[..., 1]
     z = xyz[..., 2]
@@ -200,7 +201,7 @@ def great_circle_lonlat(
     n: int,
     *,
     radius_m: float = _EARTH_RADIUS_M,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Equal-arc samples on the sphere, inclusive endpoints.
 
     Returns ``(lon, lat, distance_m)`` length ``n`` (``n >= 2``).
@@ -224,9 +225,7 @@ def great_circle_lonlat(
         dist = np.zeros(n, dtype=np.float64)
     else:
         so = np.sin(omega)
-        xyz = (
-            np.sin((1.0 - t)[:, None] * omega) * a + np.sin(t[:, None] * omega) * b
-        ) / so
+        xyz = (np.sin((1.0 - t)[:, None] * omega) * a + np.sin(t[:, None] * omega) * b) / so
         xyz = xyz / np.linalg.norm(xyz, axis=1, keepdims=True)
         dist = t * omega * float(radius_m)
     lon, lat = _xyz_to_lonlat(xyz)
@@ -281,23 +280,23 @@ def _default_n(
 def _endpoints(
     da: xr.DataArray,
     *,
-    i0: Optional[Any],
-    j0: Optional[Any],
-    i1: Optional[Any],
-    j1: Optional[Any],
-    lon0: Optional[Any],
-    lat0: Optional[Any],
-    lon1: Optional[Any],
-    lat1: Optional[Any],
+    i0: Any | None,
+    j0: Any | None,
+    i1: Any | None,
+    j1: Any | None,
+    lon0: Any | None,
+    lat0: Any | None,
+    lon1: Any | None,
+    lat1: Any | None,
     ny: int,
     nx: int,
-) -> Tuple[float, float, float, float, Grid, Optional[Tuple[int, int, int, int]]]:
+) -> tuple[float, float, float, float, Grid, tuple[int, int, int, int] | None]:
     have_ij = all(v is not None for v in (i0, j0, i1, j1))
     have_ll = all(v is not None for v in (lon0, lat0, lon1, lat1))
     if have_ij == have_ll:
         raise GridError("pass i0,j0,i1,j1 or lon0,lat0,lon1,lat1 (not both)")
     grid = _grid_from_field(da)
-    ij: Optional[Tuple[int, int, int, int]] = None
+    ij: tuple[int, int, int, int] | None = None
     if have_ij:
         ia = _as_index(i0, name="i0")
         ja = _as_index(j0, name="j0")
@@ -323,9 +322,7 @@ def _endpoints(
     )
     fx = np.asarray(fx, dtype=np.float64).reshape(-1)
     fy = np.asarray(fy, dtype=np.float64).reshape(-1)
-    if fx.size != 2 or fy.size != 2 or not np.all(np.isfinite(fx)) or not np.all(
-        np.isfinite(fy)
-    ):
+    if fx.size != 2 or fy.size != 2 or not np.all(np.isfinite(fx)) or not np.all(np.isfinite(fy)):
         raise GridError("lon/lat did not map to finite grid indices", grtyp=grid.grtyp)
     _in_grid(int(np.rint(fx[0])), int(np.rint(fy[0])), ny, nx, name="start")
     _in_grid(int(np.rint(fx[1])), int(np.rint(fy[1])), ny, nx, name="end")
@@ -345,7 +342,7 @@ def _sample_bilinear(
     lat: np.ndarray,
     x_dim: str,
     y_dim: str,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     fx, fy = grid.ll_to_xy(lon, lat)
     fx = np.ascontiguousarray(np.asarray(fx, dtype=np.float64).reshape(-1))
     fy = np.ascontiguousarray(np.asarray(fy, dtype=np.float64).reshape(-1))
@@ -385,7 +382,7 @@ def _geodesic_transect(
     grid: Grid,
     x_dim: str,
     y_dim: str,
-    n: Optional[int],
+    n: int | None,
 ) -> xr.DataArray:
     ny = int(da.sizes[y_dim])
     nx = int(da.sizes[x_dim])
@@ -448,9 +445,7 @@ def _bresenham_transect(
     lat = np.asarray(lat, dtype=np.float64).reshape(-1)
     dist = np.zeros(i_idx.size, dtype=np.float64)
     for k in range(1, i_idx.size):
-        dist[k] = dist[k - 1] + _haversine_m(
-            float(lon[k - 1]), float(lat[k - 1]), float(lon[k]), float(lat[k])
-        )
+        dist[k] = dist[k - 1] + _haversine_m(float(lon[k - 1]), float(lat[k - 1]), float(lon[k]), float(lat[k]))
     coords["lon"] = ("along", lon)
     coords["lat"] = ("along", lat)
     coords["distance_m"] = ("along", dist)
@@ -460,19 +455,19 @@ def _bresenham_transect(
 def transect(
     da: xr.DataArray,
     *,
-    i0: Optional[Any] = None,
-    j0: Optional[Any] = None,
-    i1: Optional[Any] = None,
-    j1: Optional[Any] = None,
-    lon0: Optional[Any] = None,
-    lat0: Optional[Any] = None,
-    lon1: Optional[Any] = None,
-    lat1: Optional[Any] = None,
-    x_dim: Optional[str] = None,
-    y_dim: Optional[str] = None,
-    vertical_dim: Optional[str] = None,
+    i0: Any | None = None,
+    j0: Any | None = None,
+    i1: Any | None = None,
+    j1: Any | None = None,
+    lon0: Any | None = None,
+    lat0: Any | None = None,
+    lon1: Any | None = None,
+    lat1: Any | None = None,
+    x_dim: str | None = None,
+    y_dim: str | None = None,
+    vertical_dim: str | None = None,
     method: str = "geodesic",
-    n: Optional[int] = None,
+    n: int | None = None,
 ) -> xr.DataArray:
     """Extract ``da`` along a path between two map points, all vertical levels.
 

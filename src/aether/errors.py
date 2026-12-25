@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 
 class AetherError(Exception):
     """Base for all aether errors."""
 
     def __init__(self, message: str = "", **ctx: Any) -> None:
-        self.grtyp: Optional[str] = ctx.pop("grtyp", None)
-        self.method: Optional[str] = ctx.pop("method", None)
+        self.grtyp: str | None = ctx.pop("grtyp", None)
+        self.method: str | None = ctx.pop("method", None)
         self.shape: Any = ctx.pop("shape", None)
-        self.n_src: Optional[int] = ctx.pop("n_src", None)
-        self.n_dst: Optional[int] = ctx.pop("n_dst", None)
-        self.variable: Optional[str] = ctx.pop("variable", None)
-        self.path: Optional[str] = ctx.pop("path", None)
-        self.backend: Optional[str] = ctx.pop("backend", None)
+        self.n_src: int | None = ctx.pop("n_src", None)
+        self.n_dst: int | None = ctx.pop("n_dst", None)
+        self.variable: str | None = ctx.pop("variable", None)
+        self.path: str | None = ctx.pop("path", None)
+        self.backend: str | None = ctx.pop("backend", None)
         self._extra = ctx
         bits: list[str] = []
         if self.grtyp is not None:

@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from aether.grid import Grid
 
 
-def _make_rotated_e_for_gallery(*, ni: int = 61, nj: int = 41) -> "Grid":
+def _make_rotated_e_for_gallery(*, ni: int = 61, nj: int = 41) -> Grid:
     import numpy as np
 
     from aether.grid import Grid
@@ -35,7 +35,7 @@ def _make_rotated_e_for_gallery(*, ni: int = 61, nj: int = 41) -> "Grid":
     )
 
 
-def _make_yin_yang_for_gallery() -> tuple["Grid", "Grid"]:
+def _make_yin_yang_for_gallery() -> tuple[Grid, Grid]:
     import numpy as np
 
     from aether import grids
@@ -64,6 +64,7 @@ def _smooth_field(lon, lat):
     import numpy as np
 
     return np.cos(np.deg2rad(lat)) * np.sin(np.deg2rad(lon))
+
 
 def _synthetic_l_global():
     """Global L dest/src used when type id is ``L_global``."""

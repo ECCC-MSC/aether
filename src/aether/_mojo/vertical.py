@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether._mojo.loader import _load, _reload
@@ -25,7 +23,7 @@ def interp_linear(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
 ) -> np.ndarray:
@@ -107,8 +105,8 @@ def interp_linear_uniform_zyx(
 
 
 def _posn_or_find(
-    v_src: np.ndarray, v_dst: np.ndarray, posn: Optional[np.ndarray]
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    v_src: np.ndarray, v_dst: np.ndarray, posn: np.ndarray | None
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     v_src_c = np.ascontiguousarray(v_src, dtype=np.float64)
     v_dst_c = np.ascontiguousarray(v_dst, dtype=np.float64)
     if posn is None:
@@ -122,7 +120,7 @@ def interp_nearest(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
 ) -> np.ndarray:
@@ -147,7 +145,7 @@ def interp_cubic_lagrange(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
 ) -> np.ndarray:
@@ -173,14 +171,12 @@ def interp_cubic_with_derivs(
     state_src: np.ndarray,
     state_deriv_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     if str(extrap).strip().lower() != "clamped":
-        raise ValueError(
-            "Mojo interp_cubic_with_derivs only supports extrap='clamped'"
-        )
+        raise ValueError("Mojo interp_cubic_with_derivs only supports extrap='clamped'")
     mod = _load()
     if mod is None or not hasattr(mod, "interp_cubic_with_derivs"):
         mod = _reload()
@@ -244,17 +240,17 @@ def levels(
     vcode: int,
     *,
     a: np.ndarray,
-    b: Optional[np.ndarray] = None,
-    c: Optional[np.ndarray] = None,
-    p0: Optional[np.ndarray] = None,
-    p0_ls: Optional[np.ndarray] = None,
-    pref: Optional[float] = None,
+    b: np.ndarray | None = None,
+    c: np.ndarray | None = None,
+    p0: np.ndarray | None = None,
+    p0_ls: np.ndarray | None = None,
+    pref: float | None = None,
     in_log: bool = True,
-    ip1: Optional[np.ndarray] = None,
-    hyb: Optional[np.ndarray] = None,
-    kind: Optional[np.ndarray] = None,
-    n_ij: Optional[int] = None,
-    ref_namel: Optional[str] = None,
+    ip1: np.ndarray | None = None,
+    hyb: np.ndarray | None = None,
+    kind: np.ndarray | None = None,
+    n_ij: int | None = None,
+    ref_namel: str | None = None,
 ) -> np.ndarray:
     """Mojo vgrid level cube (M3 + M3b)."""
     from aether.errors import MethodError
@@ -303,14 +299,8 @@ def levels(
         # Same rule as levels_numpy: 5100 and a named 21001 large-scale
         # surface are not filled from p0. Other vcodes still broadcast p0
         # because this kernel has a single signature.
-        if int(vcode_i) == 5100 or (
-            int(vcode_i) == 21001 and str(ref_namel or "").strip()
-        ):
-            raise ValueError(
-                "5100 requires two surface fields"
-                if int(vcode_i) == 5100
-                else "sfc_ls is required"
-            )
+        if int(vcode_i) == 5100 or (int(vcode_i) == 21001 and str(ref_namel or "").strip()):
+            raise ValueError("5100 requires two surface fields" if int(vcode_i) == 5100 else "sfc_ls is required")
         p0_ls_c = p0_c.copy()
     else:
         p0_ls_c = np.ascontiguousarray(np.asarray(p0_ls, dtype=np.float64).reshape(-1))

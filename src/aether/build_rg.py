@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Tuple
-
 import numpy as np
 
 from aether.errors import ExtrapAbort, MethodError
@@ -24,9 +22,7 @@ _RG_STENCIL_OK = frozenset(
 )
 
 
-def rg_lon_brackets(
-    lon_deg: np.ndarray, nlon: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def rg_lon_brackets(lon_deg: np.ndarray, nlon: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Periodic lon brackets on rows with per-row ``nlon``.
 
     Returns ``(i0, i1, tx)`` with ``lon = (i0 + tx) * (360/nlon)`` modulo row.
@@ -57,8 +53,7 @@ def build_reduced_gg_weights(
     """Nearest / bilinear on reduced-Gaussian ``pl`` rows (vectorized NumPy)."""
     if method not in _RG_STENCIL_OK:
         raise MethodError(
-            f"RG-grid does not support method {method.value!r} "
-            "(use nearest, linear/bilinear, or cubic≈bilinear)",
+            f"RG-grid does not support method {method.value!r} (use nearest, linear/bilinear, or cubic≈bilinear)",
             method=method.value,
             grtyp="RG",
         )

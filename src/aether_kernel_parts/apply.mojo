@@ -143,48 +143,29 @@ def apply_weights(
     return out
 
 
-def apply_weights_csr(
-    flat_obj: PythonObject,
-    indptr_obj: PythonObject,
-    indices_obj: PythonObject,
-    data_obj: PythonObject,
-    extrap_value_obj: PythonObject,
+def _apply_csr_loop[idx_t: DType](
+    np: PythonObject,
+    flat64: PythonObject,
+    indptr: PythonObject,
+    indices: PythonObject,
+    data64: PythonObject,
+    n_fields: Int,
+    n_src: Int,
+    n_dst: Int,
+    extrap_value: Float64,
 ) raises -> PythonObject:
-    """CSR SpMV / SpMM in float64 (SciPy sparsetools csr_matvec / csr_matvecs).
-
-    ``flat`` is ``(n_fields, n_src)`` C-contiguous. Inputs are promoted to
-    float64; Python casts the result to the requested apply dtype (#44).
-    Multi-RHS uses SciPy's ``(n, n_vecs)`` layout internally (row-parallel,
-    no per-worker scratch). Empty CSR rows receive ``extrap_value``.
-    """
-    var np = Python.import_module("numpy")
-    var flat_in = np.ascontiguousarray(flat_obj)
-    if Int(py=flat_in.ndim) == 1:
-        flat_in = flat_in.reshape(Python.tuple(1, Int(py=flat_in.shape[0])))
-    var n_fields = Int(py=flat_in.shape[0])
-    var n_src = Int(py=flat_in.shape[1])
-    var indptr = _writable_1d(np, indptr_obj, np.int64)
-    var indices = _writable_1d(np, indices_obj, np.int64)
-    var n_dst = Int(py=indptr.shape[0]) - 1
-    if n_dst < 0:
-        raise Error("apply_weights_csr: indptr length < 1")
-    var extrap_value = Float64(py=extrap_value_obj)
-
     var Ap_s = from_numpy_array[DType.int64](indptr)
-    var Aj_s = from_numpy_array[DType.int64](indices)
+    var Aj_s = from_numpy_array[idx_t](indices)
+    var Ax64_s = from_numpy_array[DType.float64](data64)
     var Ap = Ap_s.unsafe_ptr()
     var Aj = Aj_s.unsafe_ptr()
+    var Ax64 = Ax64_s.unsafe_ptr()
     var workers = _nworkers(n_dst)
     if workers < 1:
         workers = 1
     var row_chunk = (n_dst + workers - 1) // workers
     if row_chunk < 1:
         row_chunk = 1
-
-    var data64 = _writable_1d(np, data_obj, np.float64)
-    var flat64 = np.ascontiguousarray(flat_in, dtype=np.float64)
-    var Ax64_s = from_numpy_array[DType.float64](data64)
-    var Ax64 = Ax64_s.unsafe_ptr()
 
     if n_fields == 1:
         var Xx64_s = from_numpy_array[DType.float64](
@@ -290,6 +271,46 @@ def apply_weights_csr(
     if guard_m64 < 0:
         raise Error("apply_weights_csr: impossible span length")
     return out_m64
+
+
+def apply_weights_csr(
+    flat_obj: PythonObject,
+    indptr_obj: PythonObject,
+    indices_obj: PythonObject,
+    data_obj: PythonObject,
+    extrap_value_obj: PythonObject,
+) raises -> PythonObject:
+    """CSR SpMV / SpMM in float64 (SciPy sparsetools csr_matvec / csr_matvecs).
+
+    ``flat`` is ``(n_fields, n_src)`` C-contiguous. Inputs are promoted to
+    float64; Python casts the result to the requested apply dtype (#44).
+    ``indices`` may be ``int32`` (compact mmap packs) or ``int64``.
+    Multi-RHS uses SciPy's ``(n, n_vecs)`` layout internally (row-parallel,
+    no per-worker scratch). Empty CSR rows receive ``extrap_value``.
+    """
+    var np = Python.import_module("numpy")
+    var flat_in = np.ascontiguousarray(flat_obj)
+    if Int(py=flat_in.ndim) == 1:
+        flat_in = flat_in.reshape(Python.tuple(1, Int(py=flat_in.shape[0])))
+    var n_fields = Int(py=flat_in.shape[0])
+    var n_src = Int(py=flat_in.shape[1])
+    var indptr = _writable_1d(np, indptr_obj, np.int64)
+    var n_dst = Int(py=indptr.shape[0]) - 1
+    if n_dst < 0:
+        raise Error("apply_weights_csr: indptr length < 1")
+    var extrap_value = Float64(py=extrap_value_obj)
+    var data64 = _writable_1d(np, data_obj, np.float64)
+    var flat64 = np.ascontiguousarray(flat_in, dtype=np.float64)
+    var is_i32 = Int(py=np.asarray(indices_obj).dtype.itemsize) == 4
+    if is_i32:
+        var indices32 = _writable_1d(np, indices_obj, np.int32)
+        return _apply_csr_loop[DType.int32](
+            np, flat64, indptr, indices32, data64, n_fields, n_src, n_dst, extrap_value
+        )
+    var indices64 = _writable_1d(np, indices_obj, np.int64)
+    return _apply_csr_loop[DType.int64](
+        np, flat64, indptr, indices64, data64, n_fields, n_src, n_dst, extrap_value
+    )
 
 
 def apply_weights_gpu(

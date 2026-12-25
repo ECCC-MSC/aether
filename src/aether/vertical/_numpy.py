@@ -6,8 +6,6 @@ Fortran Interp1D uses the same logical shape with 1-based ``posn``.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.errors import ExtrapAbort, MethodError
@@ -26,9 +24,7 @@ def _broadcast_src(v_src: np.ndarray, n_ij: int) -> np.ndarray:
     if v_src.shape[0] == 1 and n_ij > 1:
         return np.broadcast_to(v_src, (n_ij, v_src.shape[1])).copy()
     if v_src.shape[0] != n_ij:
-        raise ValueError(
-            f"n_ij mismatch: v_src has {v_src.shape[0]} columns, expected {n_ij}"
-        )
+        raise ValueError(f"n_ij mismatch: v_src has {v_src.shape[0]} columns, expected {n_ij}")
     return v_src
 
 
@@ -37,7 +33,7 @@ def _ascending_findpos(v_src: np.ndarray) -> bool:
     return bool(v_src[0, 1] > v_src[0, 0])
 
 
-def _edge_indices(v_src: np.ndarray) -> Tuple[int, int]:
+def _edge_indices(v_src: np.ndarray) -> tuple[int, int]:
     """Linear/cubic clamp edges: ascending iff v[0,0] < v[0,1]."""
     n_src = v_src.shape[1]
     if bool(v_src[0, 0] < v_src[0, 1]):
@@ -49,19 +45,17 @@ def _prepare(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray],
+    posn: np.ndarray | None,
     *,
     min_levels: int,
     name: str,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, int, int]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int, int, int]:
     v_dst = _as_ij_lev(v_dst, "v_dst")
     n_ij, n_dst = v_dst.shape
     v_src = _broadcast_src(_as_ij_lev(v_src, "v_src"), n_ij)
     state_src = _broadcast_src(_as_ij_lev(state_src, "state_src"), n_ij)
     if state_src.shape[1] != v_src.shape[1]:
-        raise ValueError(
-            f"state_src levels {state_src.shape[1]} != v_src levels {v_src.shape[1]}"
-        )
+        raise ValueError(f"state_src levels {state_src.shape[1]} != v_src levels {v_src.shape[1]}")
     n_src = v_src.shape[1]
     if n_src < min_levels:
         raise ValueError(f"{name} requires n_src >= {min_levels}; got {n_src}")
@@ -116,14 +110,10 @@ def find_pos_numpy(v_src: np.ndarray, v_dst: np.ndarray) -> np.ndarray:
             v_jp1 = v_src[np.arange(n_ij), j + 1]
             if ascending:
                 index_real = np.where(dest >= v_j, index_real + uncertainty, index_real)
-                index_real = np.where(
-                    dest <= v_jp1, index_real - uncertainty, index_real
-                )
+                index_real = np.where(dest <= v_jp1, index_real - uncertainty, index_real)
             else:
                 index_real = np.where(dest >= v_j, index_real - uncertainty, index_real)
-                index_real = np.where(
-                    dest <= v_jp1, index_real + uncertainty, index_real
-                )
+                index_real = np.where(dest <= v_jp1, index_real + uncertainty, index_real)
         posn[:, t] = index_real.astype(np.int64) - 1
 
     return posn
@@ -133,7 +123,7 @@ def interp_linear_numpy(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap_enable_down: bool = False,
     extrap_enable_up: bool = False,
@@ -172,7 +162,7 @@ def interp_nearest_numpy(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap_enable_down: bool = False,
     extrap_enable_up: bool = False,
@@ -208,7 +198,7 @@ def interp_cubic_lagrange_numpy(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap_enable_down: bool = False,
     extrap_enable_up: bool = False,
@@ -246,10 +236,7 @@ def interp_cubic_lagrange_numpy(
         a1 = z1
         a2 = cx1 * (z2 - z1)
         a3 = cx2 * (cx3 * (z3 - z2) - cx1 * (z2 - z1))
-        a4 = cx4 * (
-            cx5 * (cx6 * (z4 - z3) - cx3 * (z3 - z2))
-            - cx2 * (cx3 * (z3 - z2) - cx1 * (z2 - z1))
-        )
+        a4 = cx4 * (cx5 * (cx6 * (z4 - z3) - cx3 * (z3 - z2)) - cx2 * (cx3 * (z3 - z2) - cx1 * (z2 - z1)))
         xt = v_dst[:, t]
         vals = a1 + (xt - x1) * (a2 + (xt - x2) * (a3 + a4 * (xt - x3)))
         out[:, t] = _clamp_state(
@@ -271,11 +258,11 @@ def interp_cubic_with_derivs_numpy(
     state_src: np.ndarray,
     state_deriv_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap_enable_down: bool = False,
     extrap_enable_up: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Cubic with derivatives (librmn Interp1D_CubicWithDerivs).
 
     Returns ``(state_out, deriv_out)``.
@@ -288,9 +275,7 @@ def interp_cubic_with_derivs_numpy(
         min_levels=2,
         name="Interp1D_CubicWithDerivs",
     )
-    state_deriv_src = _broadcast_src(
-        _as_ij_lev(state_deriv_src, "state_deriv_src"), n_ij
-    )
+    state_deriv_src = _broadcast_src(_as_ij_lev(state_deriv_src, "state_deriv_src"), n_ij)
     if state_deriv_src.shape[1] != n_src:
         raise ValueError("state_deriv_src level count mismatch")
     smallest, largest = _edge_indices(v_src)
@@ -356,7 +341,7 @@ def normalize_extrap_mode(extrap: str) -> str:
     return mode
 
 
-def _extrap_edge_meta(v_src: np.ndarray) -> Tuple[int, int, int, int]:
+def _extrap_edge_meta(v_src: np.ndarray) -> tuple[int, int, int, int]:
     """Return (indexLowest, indexHighest, lowestPossiblePosn, highestPossiblePosn).
 
     0-based indices matching librmn Extrap1D_*_Body.inc (Fortran 1-based − 1).
@@ -390,8 +375,7 @@ def apply_extrap_numpy(
         return np.ascontiguousarray(np.asarray(state_dst, dtype=np.float64))
     if mode_n in ("surface", "surfacewind"):
         raise MethodError(
-            "surface/surfacewind need height cubes and surface-layer fields; "
-            "use VerticalInterpolator.videfset_surface",
+            "surface/surfacewind need height cubes and surface-layer fields; use VerticalInterpolator.videfset_surface",
             method=mode,
         )
 
@@ -424,9 +408,7 @@ def apply_extrap_numpy(
                     )
                 if mode_n == "lapserate":
                     v_edge = float(v_src[i, idx_lo])
-                    out[i, t] = float(state_src[i, idx_lo]) + g_down * (
-                        dest - v_edge
-                    )
+                    out[i, t] = float(state_src[i, idx_lo]) + g_down * (dest - v_edge)
                 elif mode_n == "fixed":
                     out[i, t] = g_down
             elif extrap_enable_up and p == pos_hi and dest > float(v_src[i, idx_hi]):
@@ -437,9 +419,7 @@ def apply_extrap_numpy(
                     )
                 if mode_n == "lapserate":
                     v_edge = float(v_src[i, idx_hi])
-                    out[i, t] = float(state_src[i, idx_hi]) + g_up * (
-                        dest - v_edge
-                    )
+                    out[i, t] = float(state_src[i, idx_hi]) + g_up * (dest - v_edge)
                 elif mode_n == "fixed":
                     out[i, t] = g_up
     return out

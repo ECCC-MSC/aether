@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Union
+from typing import Union
 
 from .cross import gallery_cross_regrids
 from .gdps import gallery_gdps_regrids
 from .html import _append_manifest, _load_manifest_latest, slugify, write_gallery_html
 from .jobs import default_cross_jobs, default_gdps_jobs, default_synthetic_cross_jobs
 
+
 def gallery_regrids(
     out_dir: Union[str, Path] = "out/regrid_gallery",
     *,
-    fst_paths: Optional[Sequence[str]] = None,
+    fst_paths: Sequence[str] | None = None,
     methods: Sequence[str] = ("nearest", "bilinear", "cubic"),
     cross_methods: Sequence[str] = ("bilinear",),
     nomvar: str = "TT",
@@ -33,9 +35,7 @@ def gallery_regrids(
     (out_dir / "panels").mkdir(parents=True, exist_ok=True)
     (out_dir / "weights").mkdir(parents=True, exist_ok=True)
 
-    gdps_jobs = (
-        default_gdps_jobs(methods=methods, var=nomvar) if include_gdps else []
-    )
+    gdps_jobs = default_gdps_jobs(methods=methods, var=nomvar) if include_gdps else []
     if include_cross:
         cross_jobs = (
             default_synthetic_cross_jobs(methods=cross_methods)
@@ -152,8 +152,8 @@ def gallery_synthetic_smoke(
     field = np.cos(np.deg2rad(lat2d)) * np.sin(np.deg2rad(lon2d))
     dst = grids.global_latlon(dlon=20.0, dlat=20.0)
 
-    keys: List[str] = []
-    latest: Dict[str, dict] = _load_manifest_latest(manifest)
+    keys: list[str] = []
+    latest: dict[str, dict] = _load_manifest_latest(manifest)
     rendered = 0
     for method in methods:
         key = f"synth/L20/{method}"

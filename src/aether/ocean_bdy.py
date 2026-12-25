@@ -7,7 +7,7 @@ converts to aether's 0-based ``(i, j)`` with ``i`` along ``nx`` and ``j`` along 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -28,7 +28,7 @@ class OceanBdy:
         return bool(self.webdy) or str(self.nbdy).strip().upper() in {"T", "F", "N"}
 
     @classmethod
-    def from_attrs(cls, attrs: Optional[Dict[str, Any]]) -> "OceanBdy":
+    def from_attrs(cls, attrs: dict[str, Any] | None) -> OceanBdy:
         if not attrs:
             return cls()
         nbdy = str(attrs.get("nbdy", "") or "").strip().upper()
@@ -44,7 +44,7 @@ class OceanBdy:
             werepeat=werepeat,
         )
 
-    def to_attrs(self) -> Dict[str, Any]:
+    def to_attrs(self) -> dict[str, Any]:
         return {
             "nbdy": self.nbdy,
             "webdy": self.webdy,
@@ -53,7 +53,7 @@ class OceanBdy:
         }
 
 
-def _ew_bounds(nx: int, werepeat: int) -> Tuple[int, int]:
+def _ew_bounds(nx: int, werepeat: int) -> tuple[int, int]:
     """1-based ``(ipl, ipr)`` from cstintrp ``set_grid``."""
     if werepeat == 0:
         return 1, nx
@@ -69,10 +69,10 @@ def ocean_neighbor(
     dj: int,
     nx: int,
     ny: int,
-    bdy: Optional[OceanBdy] = None,
+    bdy: OceanBdy | None = None,
     *,
     extend: bool = False,
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
     """Map ``(i,j) + (di,dj)`` with E–W wrap / T/F fold (0-based in/out).
 
     Always returns an in-domain index (clamp when topology inactive), matching
@@ -169,13 +169,13 @@ def apply_nbdyf_rim(field: np.ndarray, nbdyf: int) -> np.ndarray:
 
 
 def merge_bdy_kwargs(
-    attrs: Dict[str, Any],
+    attrs: dict[str, Any],
     *,
-    snbdy: Optional[str] = None,
-    sebdy: Optional[bool] = None,
-    snrep: Optional[int] = None,
-    serep: Optional[int] = None,
-) -> Dict[str, Any]:
+    snbdy: str | None = None,
+    sebdy: bool | None = None,
+    snrep: int | None = None,
+    serep: int | None = None,
+) -> dict[str, Any]:
     """Merge source-side Regridder kwargs into grid attrs (cstintrp auto-reps).
 
     Inactive defaults (``snbdy=""``, ``sebdy=False``, zero reps) leave existing
@@ -214,13 +214,13 @@ def merge_bdy_kwargs(
 
 
 def merge_dest_bdy_kwargs(
-    attrs: Dict[str, Any],
+    attrs: dict[str, Any],
     *,
-    dnbdy: Optional[str] = None,
-    debdy: Optional[bool] = None,
-    dnrep: Optional[int] = None,
-    derep: Optional[int] = None,
-) -> Dict[str, Any]:
+    dnbdy: str | None = None,
+    debdy: bool | None = None,
+    dnrep: int | None = None,
+    derep: int | None = None,
+) -> dict[str, Any]:
     """Dest-side alias of :func:`merge_bdy_kwargs`."""
     return merge_bdy_kwargs(
         attrs,

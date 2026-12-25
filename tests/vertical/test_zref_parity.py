@@ -5,7 +5,7 @@ Requires horizontal georef 1.6.0 stack::
     . r.load.dot rpn/libs/20260316-beta/vgrid_6.9.11.1-inteloneapi-2025.1.0_rhel-9-graniterapids-64
     . r.load.dot rpn/libs/20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64
     . r.load.dot rpn/libs/20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-georef-vertical
 
 Each (interp, extrap, orientation) runs in a forked child (sticky
@@ -30,7 +30,7 @@ from support.parity_harness import DiffReport, assert_near, compare_fields, run_
 pytestmark = pytest.mark.georef_vertical
 
 # Measured against georef 1.6.0 float32 ZRefInterp (LVL_PRES); tighten via DEV_LOG.
-METHOD_TOL: Dict[str, float] = {
+METHOD_TOL: dict[str, float] = {
     "NEAREST": 1e-4,
     "LINEAR": 1e-4,
     "CUBIC": 5e-4,
@@ -67,14 +67,15 @@ def _src_levels(orient: str) -> np.ndarray:
     return SRC_ASC_MB[::-1].copy()
 
 
-def _run_one_case(interp: str, extrap: str, orient: str) -> Dict[str, Any]:
+def _run_one_case(interp: str, extrap: str, orient: str) -> dict[str, Any]:
     """Child worker: aether vs georef; return DiffReport fields + max_abs."""
     import aether._mojo as _mojo
 
     _mojo.available = lambda: False  # type: ignore[method-assign]
 
-    from aether.vertical import LVL_PRES, ZRefInterpolator
     from support.zref_oracle import require_zref, zref_interp_pres
+
+    from aether.vertical import LVL_PRES, ZRefInterpolator
 
     require_zref()
 

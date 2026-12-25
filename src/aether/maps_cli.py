@@ -39,18 +39,10 @@ def main(argv: list[str] | None = None) -> int:
 
         from aether.fst_io import pick_open_dataset
 
-        ds = pick_open_dataset(
-            open_fst(
-                [str(args.fst)], prefer_mojo=True, nomvars=[args.nomvar], chunks=False
-            )
-        )
+        ds = pick_open_dataset(open_fst([str(args.fst)], prefer_mojo=True, nomvars=[args.nomvar], chunks=False))
         var = args.var
         if var is None:
-            var = next(
-                n
-                for n, da in ds.data_vars.items()
-                if da.ndim >= 2 and "grid_mapping_name" not in da.attrs
-            )
+            var = next(n for n, da in ds.data_vars.items() if da.ndim >= 2 and "grid_mapping_name" not in da.attrs)
         rg = Regridder(ds, dst, method=args.method, extrap="undef")
         out = rg(ds[[var]])
         plot_regrid_triptych(
@@ -80,10 +72,10 @@ def main(argv: list[str] | None = None) -> int:
     ds = xr.open_dataset(args.input)
     rg = Regridder(ds, dst, method=args.method)
     out = rg(ds)
-    name = args.var or list(out.data_vars)[0]
+    name = args.var or next(iter(out.data_vars))
     if args.triptych:
         plot_regrid_triptych(
-            ds[name] if name in ds else ds[list(ds.data_vars)[0]],
+            ds[name] if name in ds else ds[next(iter(ds.data_vars))],
             out[name],
             src_grid=rg.grid_in,
             dst_grid=dst,

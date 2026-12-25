@@ -25,7 +25,7 @@ east/north, not meteorological WD).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Union
 
 import numpy as np
 
@@ -46,7 +46,7 @@ _RAD2DEG = RAD2DEG
 _LABG = frozenset({"L", "A", "B", "G"})
 _OX = frozenset({"O", "X"})
 _UNSUPPORTED = frozenset({"T", "!", "Q", "W", "R"})
-_Pole = Tuple[float, float, float, float]
+_Pole = tuple[float, float, float, float]
 
 
 def rotate_uv(
@@ -54,7 +54,7 @@ def rotate_uv(
     vv: np.ndarray,
     cosa: np.ndarray,
     sina: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Georef weightindex UV rotation (per-destination angles)."""
     u = np.asarray(uu, dtype=np.float64)
     v = np.asarray(vv, dtype=np.float64)
@@ -73,17 +73,49 @@ def rotate_uv(
     return u_out.reshape(shape), v_out.reshape(shape)
 
 
-def angles_from_ang_deg(ang_deg: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def angles_from_ang_deg(ang_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Coupling reindexer convention: ``a = -ANG * π/180``."""
     a = -np.asarray(ang_deg, dtype=np.float64) * _DEG2RAD
     return np.cos(a), np.sin(a)
+
+
+def compute_weightindex_angles(
+    grid_in: Grid,
+    grid_out: Grid,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute per-destination ``(cosa, sina)`` matching ``rotate_uv``.
+
+    Evaluates ``uv2wd(grid_in) -> wd2uv(grid_out)`` on unit basis vectors
+    ``(1, 0)`` and ``(0, 1)`` at destination lon/lat coordinates. Raises
+    :class:`MethodError` if the transform is not a proper rotation (e.g.
+    polar-stereo hemisphere reflection).
+    """
+    ones = np.ones(grid_out.shape, dtype=np.float64)
+    zeros = np.zeros(grid_out.shape, dtype=np.float64)
+    spd0, wd0 = uv2wd(grid_in, ones, zeros, grid_out.lat, grid_out.lon)
+    u0, v0 = wd2uv(grid_out, spd0, wd0, grid_out.lat, grid_out.lon)
+    spd1, wd1 = uv2wd(grid_in, zeros, ones, grid_out.lat, grid_out.lon)
+    u1, v1 = wd2uv(grid_out, spd1, wd1, grid_out.lat, grid_out.lon)
+    # rotate_uv does: u' = cosa*u - sina*v, v' = sina*u + cosa*v.
+    # For a proper rotation: det = u0*v1 - u1*v0 = +1, u0 == v1, v0 == -u1.
+    det = u0 * v1 - u1 * v0
+    finite = np.isfinite(det)
+    if np.any(finite) and bool(np.any(det[finite] < 0.0)):
+        raise MethodError(
+            "weightindex cosa/sina unsupported for reflection transform "
+            f"({grid_in.grtyp} -> {grid_out.grtyp}); use mode='interpuv'",
+            method="uv_weightindex",
+        )
+    cosa = np.asarray(u0, dtype=np.float64).reshape(-1)
+    sina = np.asarray(v0, dtype=np.float64).reshape(-1)
+    return cosa, sina
 
 
 def _mod360(x: np.ndarray) -> np.ndarray:
     return np.mod(np.mod(x, 360.0) + 360.0, 360.0)
 
 
-def _labg_uv2wd(uu: np.ndarray, vv: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _labg_uv2wd(uu: np.ndarray, vv: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``ez_llwfgdw`` for A/B/G/L."""
     uu = np.asarray(uu, dtype=np.float64)
     vv = np.asarray(vv, dtype=np.float64)
@@ -99,7 +131,7 @@ def _labg_uv2wd(uu: np.ndarray, vv: np.ndarray) -> Tuple[np.ndarray, np.ndarray]
     return spd, _mod360(dir0)
 
 
-def _labg_wd2uv(spd: np.ndarray, direction: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _labg_wd2uv(spd: np.ndarray, direction: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``ez_gdwfllw`` for A/B/G/L."""
     spd = np.asarray(spd, dtype=np.float64)
     direction = np.asarray(direction, dtype=np.float64)
@@ -107,7 +139,7 @@ def _labg_wd2uv(spd: np.ndarray, direction: np.ndarray) -> Tuple[np.ndarray, np.
     return np.cos(psi) * spd, np.sin(psi) * spd
 
 
-def _ps_dgrw(grid: "Grid") -> float:
+def _ps_dgrw(grid: Grid) -> float:
     if "ps_dlon" in grid.attrs:
         return float(grid.attrs["ps_dlon"])
     raise MethodError(
@@ -117,9 +149,7 @@ def _ps_dgrw(grid: "Grid") -> float:
     )
 
 
-def _n_uv2wd(
-    uu: np.ndarray, vv: np.ndarray, lon: np.ndarray, dgrw: float
-) -> Tuple[np.ndarray, np.ndarray]:
+def _n_uv2wd(uu: np.ndarray, vv: np.ndarray, lon: np.ndarray, dgrw: float) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``ez_llwfgdw`` for grtyp N."""
     uu = np.asarray(uu, dtype=np.float64)
     vv = np.asarray(vv, dtype=np.float64)
@@ -136,9 +166,7 @@ def _n_uv2wd(
     return spd, _mod360(dir0)
 
 
-def _n_wd2uv(
-    spd: np.ndarray, direction: np.ndarray, lon: np.ndarray, dgrw: float
-) -> Tuple[np.ndarray, np.ndarray]:
+def _n_wd2uv(spd: np.ndarray, direction: np.ndarray, lon: np.ndarray, dgrw: float) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``ez_gdwfllw`` for grtyp N."""
     spd = np.asarray(spd, dtype=np.float64)
     direction = np.asarray(direction, dtype=np.float64)
@@ -147,9 +175,7 @@ def _n_wd2uv(
     return np.cos(psi) * spd, np.sin(psi) * spd
 
 
-def _s_uv2wd(
-    uu: np.ndarray, vv: np.ndarray, lon: np.ndarray, dgrw: float
-) -> Tuple[np.ndarray, np.ndarray]:
+def _s_uv2wd(uu: np.ndarray, vv: np.ndarray, lon: np.ndarray, dgrw: float) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``ez_llwfgdw`` for grtyp S."""
     uu = np.asarray(uu, dtype=np.float64)
     vv = np.asarray(vv, dtype=np.float64)
@@ -170,9 +196,7 @@ def _s_uv2wd(
     return spd, _mod360(dir0)
 
 
-def _s_wd2uv(
-    spd: np.ndarray, direction: np.ndarray, lon: np.ndarray, dgrw: float
-) -> Tuple[np.ndarray, np.ndarray]:
+def _s_wd2uv(spd: np.ndarray, direction: np.ndarray, lon: np.ndarray, dgrw: float) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``ez_gdwfllw`` for grtyp S."""
     spd = np.asarray(spd, dtype=np.float64)
     direction = np.asarray(direction, dtype=np.float64)
@@ -194,7 +218,7 @@ def _uv_to_xyz(uu: np.ndarray, vv: np.ndarray, lon: np.ndarray, lat: np.ndarray)
     return u_b * uu + v_b * vv
 
 
-def _xyz_to_uv(xyz: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def _xyz_to_uv(xyz: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     lon_r = np.asarray(lon, dtype=np.float64) * _DEG2RAD
     lat_r = np.asarray(lat, dtype=np.float64) * _DEG2RAD
     slat, clat = np.sin(lat_r), np.cos(lat_r)
@@ -206,7 +230,7 @@ def _xyz_to_uv(xyz: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> Tuple[np.nd
     return uu, vv
 
 
-def _e_pole(grid: "Grid") -> Tuple[float, float, float, float]:
+def _e_pole(grid: Grid) -> tuple[float, float, float, float]:
     attrs = grid.attrs
     keys = ("xlat1", "xlon1", "xlat2", "xlon2")
     if all(k in attrs for k in keys):
@@ -221,11 +245,11 @@ def _e_pole(grid: "Grid") -> Tuple[float, float, float, float]:
     )
 
 
-def _grtyp(grid: "Grid") -> str:
+def _grtyp(grid: Grid) -> str:
     return str(grid.grtyp).strip().upper()
 
 
-def _is_e_like(grid: "Grid") -> bool:
+def _is_e_like(grid: Grid) -> bool:
     g = _grtyp(grid)
     if g == "E":
         return True
@@ -239,7 +263,7 @@ def _is_e_like(grid: "Grid") -> bool:
     return False
 
 
-def _u_split_meta(grid: "Grid") -> Tuple[int, _Pole, _Pole]:
+def _u_split_meta(grid: Grid) -> tuple[int, _Pole, _Pole]:
     """Yin/Yang split and poles; raise if a stacked U cube cannot be split."""
     attrs = grid.attrs
     yin_ny = attrs.get("yin_ny")
@@ -276,7 +300,7 @@ def _u_split_meta(grid: "Grid") -> Tuple[int, _Pole, _Pole]:
     )
 
 
-def _e_panel(lon: np.ndarray, lat: np.ndarray, pole: _Pole) -> "Grid":
+def _e_panel(lon: np.ndarray, lat: np.ndarray, pole: _Pole) -> Grid:
     """E grid for one Yin-Yang panel (rotation uses pole attrs only)."""
     from aether.grid import Grid
 
@@ -296,18 +320,18 @@ def _e_panel(lon: np.ndarray, lat: np.ndarray, pole: _Pole) -> "Grid":
     )
 
 
-def _slice_u(arr: np.ndarray, yin_ny: int) -> Tuple[np.ndarray, np.ndarray]:
+def _slice_u(arr: np.ndarray, yin_ny: int) -> tuple[np.ndarray, np.ndarray]:
     a = np.asarray(arr)
     return a[..., :yin_ny, :], a[..., yin_ny:, :]
 
 
 def _u_panel_rlat_rlon(
-    rlat: Optional[np.ndarray],
-    rlon: Optional[np.ndarray],
+    rlat: np.ndarray | None,
+    rlon: np.ndarray | None,
     yin_ny: int,
-) -> Tuple[Dict[str, np.ndarray], Dict[str, np.ndarray]]:
-    yin_kw: Dict[str, np.ndarray] = {}
-    yang_kw: Dict[str, np.ndarray] = {}
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    yin_kw: dict[str, np.ndarray] = {}
+    yang_kw: dict[str, np.ndarray] = {}
     if rlat is not None:
         rlat_y, rlat_a = _slice_u(rlat, yin_ny)
         yin_kw["rlat"] = rlat_y
@@ -320,16 +344,16 @@ def _u_panel_rlat_rlon(
 
 
 def _u_uv2wd(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
     want_speed: bool = True,
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     yin_ny, yin_pole, yang_pole = _u_split_meta(grid)
     lat_y, lat_a = _slice_u(lat, yin_ny)
     lon_y, lon_a = _slice_u(lon, yin_ny)
@@ -351,15 +375,15 @@ def _u_uv2wd(
 
 
 def _u_wd2uv(
-    grid: "Grid",
+    grid: Grid,
     spd: np.ndarray,
     direction: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     yin_ny, yin_pole, yang_pole = _u_split_meta(grid)
     lat_y, lat_a = _slice_u(lat, yin_ny)
     lon_y, lon_a = _slice_u(lon, yin_ny)
@@ -384,14 +408,14 @@ def _as_f64(arr: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(a, dtype=np.float64)
 
 
-def _lon_for_uv(grid: "Grid", lon: np.ndarray) -> np.ndarray:
+def _lon_for_uv(grid: Grid, lon: np.ndarray) -> np.ndarray:
     """Reuse ``grid.lon`` (already wrapped); otherwise wrap a copy."""
     if lon is grid.lon:
         return lon
     return wrap_longitude(_as_f64(lon))
 
 
-def _ravel_like(arr: np.ndarray, shape: Tuple[int, ...]) -> np.ndarray:
+def _ravel_like(arr: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
     """Broadcast ``arr`` to ``shape`` and return a contiguous 1-D view."""
     a = np.asarray(arr, dtype=np.float64)
     if a.shape == shape:
@@ -404,9 +428,9 @@ def _ravel_like(arr: np.ndarray, shape: Tuple[int, ...]) -> np.ndarray:
 def _pack_uv2wd(
     spd: np.ndarray,
     direction: np.ndarray,
-    shape: Tuple[int, ...],
+    shape: tuple[int, ...],
     want_speed: bool,
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     direction = np.asarray(direction, dtype=np.float64).reshape(shape)
     if not want_speed:
         return direction
@@ -417,7 +441,7 @@ def _labg_uv2wd_mojo(
     uu: np.ndarray,
     vv: np.ndarray,
     want_speed: bool,
-) -> Optional[Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]] | None:
     try:
         from aether import _mojo
 
@@ -429,7 +453,7 @@ def _labg_uv2wd_mojo(
             want_speed,
         )
         return _pack_uv2wd(spd, direction, uu.shape, want_speed)
-    except Exception:  # noqa: BLE001 — NumPy fallback
+    except Exception:
         return None
 
 
@@ -440,7 +464,7 @@ def _ns_uv2wd_mojo(
     lon: np.ndarray,
     dgrw: float,
     want_speed: bool,
-) -> Optional[Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]] | None:
     name = "n_uv2wd_compact" if kind == "N" else "s_uv2wd_compact"
     try:
         from aether import _mojo
@@ -456,7 +480,7 @@ def _ns_uv2wd_mojo(
             want_speed,
         )
         return _pack_uv2wd(spd, direction, uu.shape, want_speed)
-    except Exception:  # noqa: BLE001 — NumPy fallback
+    except Exception:
         return None
 
 
@@ -468,7 +492,7 @@ def _e_uv2wd_mojo(
     rlat: np.ndarray,
     rlon: np.ndarray,
     rot: np.ndarray,
-) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+) -> tuple[np.ndarray, np.ndarray] | None:
     """Fused E UV2WD via ``e_uv2wd_compact`` (on-grid or compact 1-D)."""
     try:
         from aether import _mojo
@@ -489,20 +513,20 @@ def _e_uv2wd_mojo(
             np.asarray(spd, dtype=np.float64).reshape(shape),
             np.asarray(direction, dtype=np.float64).reshape(shape),
         )
-    except Exception:  # noqa: BLE001 — NumPy fallback
+    except Exception:
         return None
 
 
 def _e_grid_uv_to_en(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """E-like grid UU/VV → geographic east/north (librmn ``ez_llwfgff``)."""
     xlat1, xlon1, xlat2, xlon2 = _e_pole(grid)
     if rlat is None or rlon is None:
@@ -517,18 +541,18 @@ def _e_grid_uv_to_en(
 
 
 def _uv2wd(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-    di: Optional[np.ndarray] = None,
-    dj: Optional[np.ndarray] = None,
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+    di: np.ndarray | None = None,
+    dj: np.ndarray | None = None,
     want_speed: bool = True,
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     g = _grtyp(grid)
     if g in _UNSUPPORTED:
         raise MethodError(
@@ -543,9 +567,7 @@ def _uv2wd(
         lat = _as_f64(lat) if lat is not grid.lat else lat
         lon = _lon_for_uv(grid, lon)
     if g == "U":
-        return _u_uv2wd(
-            grid, uu, vv, lat, lon, rlat=rlat, rlon=rlon, want_speed=want_speed
-        )
+        return _u_uv2wd(grid, uu, vv, lat, lon, rlat=rlat, rlon=rlon, want_speed=want_speed)
     if g in _OX:
         from aether.uv_ocean import o_uv2wd
 
@@ -556,9 +578,7 @@ def _uv2wd(
         mojo = _ns_uv2wd_mojo(g, uu, vv, lon, dgrw, want_speed)
         if mojo is not None:
             return mojo
-        spd, direction = (
-            _n_uv2wd(uu, vv, lon, dgrw) if g == "N" else _s_uv2wd(uu, vv, lon, dgrw)
-        )
+        spd, direction = _n_uv2wd(uu, vv, lon, dgrw) if g == "N" else _s_uv2wd(uu, vv, lon, dgrw)
         return (spd, direction) if want_speed else direction
     if _is_e_like(grid):
         xlat1, xlon1, xlat2, xlon2 = _e_pole(grid)
@@ -589,17 +609,17 @@ def _uv2wd(
 
 
 def uv2wd(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-    di: Optional[np.ndarray] = None,
-    dj: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+    di: np.ndarray | None = None,
+    dj: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Grid UU/VV → meteorological speed / direction (georef ``UV2WD``).
 
     Optional ``rlat``/``rlon`` (E-like) or ``di``/``dj`` (O/X) skip warm
@@ -607,48 +627,44 @@ def uv2wd(
     ``grid.lon`` is already wrapped; passing it skips ``wrap_longitude``.
     L/A/B/G ignore ``lat``/``lon``. Direction-only: :func:`uv2dir`.
     """
-    out = _uv2wd(
-        grid, uu, vv, lat, lon, rlat=rlat, rlon=rlon, di=di, dj=dj, want_speed=True
-    )
+    out = _uv2wd(grid, uu, vv, lat, lon, rlat=rlat, rlon=rlon, di=di, dj=dj, want_speed=True)
     assert isinstance(out, tuple)
     return out
 
 
 def uv2dir(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-    di: Optional[np.ndarray] = None,
-    dj: Optional[np.ndarray] = None,
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+    di: np.ndarray | None = None,
+    dj: np.ndarray | None = None,
 ) -> np.ndarray:
     """Meteorological wind direction only (same as ``uv2wd(...)[1]``).
 
     Skips allocating/storing speed on L/A/B/G/N/S Mojo paths.
     """
-    out = _uv2wd(
-        grid, uu, vv, lat, lon, rlat=rlat, rlon=rlon, di=di, dj=dj, want_speed=False
-    )
+    out = _uv2wd(grid, uu, vv, lat, lon, rlat=rlat, rlon=rlon, di=di, dj=dj, want_speed=False)
     assert not isinstance(out, tuple)
     return out
 
 
 def wd2uv(
-    grid: "Grid",
+    grid: Grid,
     spd: np.ndarray,
     direction: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-    di: Optional[np.ndarray] = None,
-    dj: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+    di: np.ndarray | None = None,
+    dj: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Meteorological speed / direction → grid UU/VV (georef ``WD2UV``).
 
     Optional ``rlat``/``rlon`` (E-like) or ``di``/``dj`` (O/X) skip warm
@@ -697,15 +713,15 @@ def wd2uv(
 
 
 def grid_uv_to_en(
-    grid: "Grid",
+    grid: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
-    lat: Optional[np.ndarray] = None,
-    lon: Optional[np.ndarray] = None,
+    lat: np.ndarray | None = None,
+    lon: np.ndarray | None = None,
     *,
-    rlat: Optional[np.ndarray] = None,
-    rlon: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    rlat: np.ndarray | None = None,
+    rlon: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Grid UU/VV → geographic east/north (georef ``UV2UV`` / ezscint ``gdlluvfuv``).
 
     Default ``lat``/``lon`` are ``grid.lat``/``grid.lon``. E-like grids use the
@@ -757,9 +773,7 @@ def _take_fin_vec3(arr: np.ndarray, idx: np.ndarray) -> np.ndarray:
     return np.asarray(arr).reshape(-1, 3)[np.asarray(idx)]
 
 
-def _spatial_fin_indices(
-    idx: np.ndarray, n_spatial: int
-) -> np.ndarray:
+def _spatial_fin_indices(idx: np.ndarray, n_spatial: int) -> np.ndarray:
     """Map flat indices of ``(..., ny, nx)`` fields onto the dest mesh.
 
     Lat/lon (and O ``di``/``dj``) are sized ``n_spatial``; UV remaps may carry
@@ -773,9 +787,7 @@ def _spatial_fin_indices(
     return np.mod(np.asarray(idx, dtype=np.int64), int(n_spatial))
 
 
-def _broadcast_dst_mask(
-    dst_mask: np.ndarray, shape: Tuple[int, ...], n_spatial: int
-) -> np.ndarray:
+def _broadcast_dst_mask(dst_mask: np.ndarray, shape: tuple[int, ...], n_spatial: int) -> np.ndarray:
     wet = np.asarray(dst_mask, dtype=bool)
     if wet.shape == shape:
         return wet
@@ -789,15 +801,15 @@ def _broadcast_dst_mask(
 
 
 def _compact_interpuv_rotate(
-    grid_in: "Grid",
-    grid_out: "Grid",
+    grid_in: Grid,
+    grid_out: Grid,
     uu_r: np.ndarray,
     vv_r: np.ndarray,
     lat: np.ndarray,
     lon: np.ndarray,
     *,
-    dst_mask: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    dst_mask: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """UV2WD(src)→WD2UV(dst) on finite (and optionally wet) dest samples.
 
     Warms full-mesh O ``di``/``dj`` caches once, then gathers compact samples
@@ -854,13 +866,9 @@ def _compact_interpuv_rotate(
 
             di_out, dj_out = _dij_at_ll(grid_out, lat2, lon2)
         with uv_stage("u_uv2wd"):
-            spd, direction = uv2wd(
-                grid_in, uu_r, vv_r, lat_b, lon_b, di=di_in, dj=dj_in
-            )
+            spd, direction = uv2wd(grid_in, uu_r, vv_r, lat_b, lon_b, di=di_in, dj=dj_in)
         with uv_stage("u_wd2uv"):
-            u, v = wd2uv(
-                grid_out, spd, direction, lat_b, lon_b, di=di_out, dj=dj_out
-            )
+            u, v = wd2uv(grid_out, spd, direction, lat_b, lon_b, di=di_out, dj=dj_out)
         uu_out = np.where(fin, u, uu_out)
         vv_out = np.where(fin, v, vv_out)
         return uu_out, vv_out
@@ -899,13 +907,13 @@ def _compact_interpuv_rotate(
 
 
 def apply_uv_weightindex(
-    weights: "Weights",
+    weights: Weights,
     uu: np.ndarray,
     vv: np.ndarray,
     *,
     extrap_value: float = np.nan,
-    out_shape: Optional[Tuple[int, ...]] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    out_shape: tuple[int, ...] | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """SpMV UU/VV then per-dest cosa/sina rotate."""
     from aether.build import apply_weights
 
@@ -943,15 +951,15 @@ def apply_uv_weightindex(
 
 
 def apply_uv_interpuv(
-    weights: "Weights",
-    grid_in: "Grid",
-    grid_out: "Grid",
+    weights: Weights,
+    grid_in: Grid,
+    grid_out: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     *,
     extrap_value: float = np.nan,
-    dst_mask: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    dst_mask: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """SpMV UU/VV then UV2WD(src) → WD2UV(dst) at destination lon/lat."""
     from aether.build import apply_weights
     from aether.uv_profile import uv_stage
@@ -983,8 +991,8 @@ class ToUUvCache:
     method: str = ""
     yin: Any = None
     yang: Any = None
-    w_yin: Optional["Weights"] = None
-    w_yang: Optional["Weights"] = None
+    w_yin: Weights | None = None
+    w_yang: Weights | None = None
     yin_ny: int = 0
 
     def ready(self, method: str) -> bool:
@@ -999,17 +1007,17 @@ class ToUUvCache:
 
 
 def apply_uv_interpuv_to_u(
-    grid_in: "Grid",
-    grid_out: "Grid",
+    grid_in: Grid,
+    grid_out: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     *,
     method: str = "bilinear",
     extrap_value: float = np.nan,
-    dst_mask: Optional[np.ndarray] = None,
-    cache: Optional[ToUUvCache] = None,
+    dst_mask: np.ndarray | None = None,
+    cache: ToUUvCache | None = None,
     extrap: str = "undef",
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Non-U → U UV remap (georef ``InterpYYUV`` when ``yyin==0 && yyout==1``).
 
     Runs full InterpUV (SpMV + UV2WD(src) + WD2UV(panel)) onto each Yin/Yang
@@ -1089,13 +1097,9 @@ def apply_uv_interpuv_to_u(
             )
 
     with uv_stage("to_u_yin"):
-        uu_y, vv_y = apply_uv_interpuv(
-            w_yin, grid_in, yin, uu, vv, extrap_value=extrap_value, dst_mask=dst_yin
-        )
+        uu_y, vv_y = apply_uv_interpuv(w_yin, grid_in, yin, uu, vv, extrap_value=extrap_value, dst_mask=dst_yin)
     with uv_stage("to_u_yang"):
-        uu_a, vv_a = apply_uv_interpuv(
-            w_yang, grid_in, yang, uu, vv, extrap_value=extrap_value, dst_mask=dst_yang
-        )
+        uu_a, vv_a = apply_uv_interpuv(w_yang, grid_in, yang, uu, vv, extrap_value=extrap_value, dst_mask=dst_yang)
     return (
         np.concatenate([uu_y, uu_a], axis=-2),
         np.concatenate([vv_y, vv_a], axis=-2),
@@ -1109,17 +1113,17 @@ class YyUvCache:
     method: str = ""
     yin: Any = None
     yang: Any = None
-    mask_yin: Optional[np.ndarray] = None
-    mask_yang: Optional[np.ndarray] = None
+    mask_yin: np.ndarray | None = None
+    mask_yang: np.ndarray | None = None
     rg_yin: Any = None
     rg_yang: Any = None
     yin_ny: int = 0
-    yang_owned: Optional[np.ndarray] = None
+    yang_owned: np.ndarray | None = None
     # Warm dest geometry for panel E UV2WD (full dest mesh).
-    yin_rlat: Optional[np.ndarray] = None
-    yin_rlon: Optional[np.ndarray] = None
-    yang_rlat: Optional[np.ndarray] = None
-    yang_rlon: Optional[np.ndarray] = None
+    yin_rlat: np.ndarray | None = None
+    yin_rlon: np.ndarray | None = None
+    yang_rlat: np.ndarray | None = None
+    yang_rlon: np.ndarray | None = None
 
     def ready(self, method: str) -> bool:
         """True when warm path can reuse panel remappers (empty footprint → ``rg_*`` may be None)."""
@@ -1143,9 +1147,9 @@ def _yy_panel_rlat_rlon(
     panel: Any,
     lat: np.ndarray,
     lon: np.ndarray,
-    cache: Optional["YyUvCache"],
+    cache: YyUvCache | None,
     which: str,
-) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+) -> tuple[np.ndarray | None, np.ndarray | None]:
     """Full-mesh rotated E axes for a YY panel; cache on ``YyUvCache``."""
     if not _is_e_like(panel):
         return None, None
@@ -1154,12 +1158,7 @@ def _yy_panel_rlat_rlon(
     if cache is not None:
         rlat = getattr(cache, attr_lat, None)
         rlon = getattr(cache, attr_lon, None)
-        if (
-            rlat is not None
-            and rlon is not None
-            and rlat.shape == lat.shape
-            and rlon.shape == lon.shape
-        ):
+        if rlat is not None and rlon is not None and rlat.shape == lat.shape and rlon.shape == lon.shape:
             return rlat, rlon
     xlat1, xlon1, xlat2, xlon2 = _e_pole(panel)
     rlat, rlon = geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, lat, lon)
@@ -1172,7 +1171,7 @@ def _yy_panel_rlat_rlon(
 def _yy_yang_owned(
     yin: Any,
     yang: Any,
-    grid_out: "Grid",
+    grid_out: Grid,
     lon: np.ndarray,
     lat: np.ndarray,
 ) -> np.ndarray:
@@ -1196,19 +1195,19 @@ def _yy_yang_owned(
 
 
 def apply_uv_interpuv_yy(
-    grid_in: "Grid",
-    grid_out: "Grid",
+    grid_in: Grid,
+    grid_out: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     *,
     method: str = "bilinear",
     extrap_value: float = np.nan,
-    cache: Optional[YyUvCache] = None,
+    cache: YyUvCache | None = None,
     nsprd: int = 0,
-    src_mask: Optional[np.ndarray] = None,
-    dst_mask: Optional[np.ndarray] = None,
+    src_mask: np.ndarray | None = None,
+    dst_mask: np.ndarray | None = None,
     nearest: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Yin-Yang → single-grid UV (georef ``InterpYYUV`` U→L style).
 
     Remap each panel's UU/VV, UV2WD per panel, MaskYY-merge speed/direction,
@@ -1285,16 +1284,8 @@ def apply_uv_interpuv_yy(
         )
         mask_yin = panel_footprint_mask(yin.lon, yin.lat, grid_out.lon, grid_out.lat, yin_pole)
         mask_yang = panel_footprint_mask(yang.lon, yang.lat, grid_out.lon, grid_out.lat, yang_pole)
-        rg_yin = (
-            build_panel_masked_regridder(yin, grid_out, mask_yin, method_key)
-            if np.any(mask_yin)
-            else None
-        )
-        rg_yang = (
-            build_panel_masked_regridder(yang, grid_out, mask_yang, method_key)
-            if np.any(mask_yang)
-            else None
-        )
+        rg_yin = build_panel_masked_regridder(yin, grid_out, mask_yin, method_key) if np.any(mask_yin) else None
+        rg_yang = build_panel_masked_regridder(yang, grid_out, mask_yang, method_key) if np.any(mask_yang) else None
         yang_owned = None
         if cache is not None:
             cache.method = method_key
@@ -1315,9 +1306,7 @@ def apply_uv_interpuv_yy(
 
     def _panel_uv(rg, panel, uu_p, vv_p, mask):
         stacked = np.stack([uu_p, vv_p], axis=0)
-        remapped = regrid_panel_to_masked_dst(
-            panel, stacked, grid_out, mask, method=method_key, rg=rg
-        )
+        remapped = regrid_panel_to_masked_dst(panel, stacked, grid_out, mask, method=method_key, rg=rg)
         return remapped[0], remapped[1]
 
     with uv_stage("spmv_yy"):
@@ -1449,7 +1438,7 @@ def apply_uv_interpuv_yy(
             else:
                 idx = _fin_indices(fin)
                 sidx = _spatial_fin_indices(idx, n_spatial)
-                di_kw: Dict[str, Any] = {}
+                di_kw: dict[str, Any] = {}
                 if _grtyp(grid_out) in _OX:
                     from aether.uv_ocean import _dij_at_ll
 
@@ -1474,16 +1463,16 @@ def apply_uv_interpuv_yy(
 
 
 def apply_uv(
-    weights: "Weights",
-    grid_in: "Grid",
-    grid_out: "Grid",
+    weights: Weights,
+    grid_in: Grid,
+    grid_out: Grid,
     uu: np.ndarray,
     vv: np.ndarray,
     *,
     mode: str = "auto",
     extrap_value: float = np.nan,
-    dst_mask: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    dst_mask: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Dispatch UV remap: ``auto`` → weightindex if angles present else interpuv."""
     m = str(mode).strip().lower()
     if m == "auto":

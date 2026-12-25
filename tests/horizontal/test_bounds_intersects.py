@@ -42,9 +42,7 @@ def _regional_rotated_z(
     )
 
 
-def _aabb_contains(
-    west: float, south: float, east: float, north: float, lon: float, lat: float
-) -> bool:
+def _aabb_contains(west: float, south: float, east: float, north: float, lon: float, lat: float) -> bool:
     """Naive geographic AABB (no dateline); matches crude bounds use."""
     return west <= lon <= east and south <= lat <= north
 
@@ -94,16 +92,9 @@ def test_rotated_e_crude_aabb_false_exclude_or_include():
     mid_lon = 0.5 * (west + east)
     mid_lat = 0.5 * (south + north)
     di, dj = g.ll_to_xy(np.array([mid_lon]), np.array([mid_lat]))
-    in_grid = (
-        np.isfinite(di[0])
-        and np.isfinite(dj[0])
-        and 0.0 <= float(di[0]) < g.nx
-        and 0.0 <= float(dj[0]) < g.ny
-    )
+    in_grid = np.isfinite(di[0]) and np.isfinite(dj[0]) and 0.0 <= float(di[0]) < g.nx and 0.0 <= float(dj[0]) < g.ny
     if not in_grid and _aabb_contains(west, south, east, north, mid_lon, mid_lat):
-        assert not g.intersects_lonlat_bbox(
-            mid_lon - 0.5, mid_lat - 0.5, mid_lon + 0.5, mid_lat + 0.5
-        )
+        assert not g.intersects_lonlat_bbox(mid_lon - 0.5, mid_lat - 0.5, mid_lon + 0.5, mid_lat + 0.5)
 
     # Interior mesh centre must hit.
     k = lon_m.size // 2

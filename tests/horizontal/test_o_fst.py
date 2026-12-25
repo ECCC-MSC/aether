@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-from aether.site_config import get as site_get, join as site_join
 import time
 from pathlib import Path
 
@@ -15,13 +14,15 @@ import pytest
 
 from aether import Regridder, grids
 from aether.fst_io import attach_o_lonlat, grid_from_o_fst, load_o_axes_from_fst
+from aether.site_config import get as site_get
+from aether.site_config import join as site_join
 
 pytestmark = pytest.mark.h0
 
 
-CI_O = Path((str(site_join('georef_ci_grids', 'O.fstd') or ".cmc-no-site-root")))
+CI_O = Path(str(site_join("georef_ci_grids", "O.fstd") or ".cmc-no-site-root"))
 CIOPS_DIR = Path(
-    (str(site_join('ops_suites_root', 'ciops_east_20260317/forecast/gridpt/prog/ciops') or ".cmc-no-site-root"))
+    str(site_join("ops_suites_root", "ciops_east_20260317/forecast/gridpt/prog/ciops") or ".cmc-no-site-root")
 )
 
 

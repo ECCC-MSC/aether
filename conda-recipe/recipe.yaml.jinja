@@ -13,7 +13,44 @@ build:
     - "export HATCH_VCS_PRETEND_VERSION=\"{{ version }}\""
     # Hatch mojo-ext hook compiles aether_kernels.so and force-includes it in the wheel.
     - "python -m hatchling build"
-    - "python -m pip install dist/*.whl"
+    - "python -m pip install --no-deps dist/*.whl"
+{% if site_weights_db or site_weights_miss_dir %}
+    # Site weights-DB activate.d hook (guarded by [ -d ] so off-site hosts are unaffected).
+    - |
+      mkdir -p "${PREFIX}/etc/conda/activate.d" "${PREFIX}/etc/conda/deactivate.d"
+      cat > "${PREFIX}/etc/conda/activate.d/aether_weights.sh" << 'EOF'
+{% if site_weights_db %}
+      _AETHER_PREV_WEIGHTS_DB="${AETHER_WEIGHTS_DB-__AETHER_UNSET__}"
+      if [ -z "${AETHER_WEIGHTS_DB:-}" ] && [ -d "{{ site_weights_db }}" ]; then
+        export AETHER_WEIGHTS_DB="{{ site_weights_db }}"
+      fi
+{% endif %}
+{% if site_weights_miss_dir %}
+      _AETHER_PREV_WEIGHTS_MISS_DIR="${AETHER_WEIGHTS_MISS_DIR-__AETHER_UNSET__}"
+      if [ -z "${AETHER_WEIGHTS_MISS_DIR:-}" ] && [ -d "{{ site_weights_miss_dir }}" ]; then
+        export AETHER_WEIGHTS_MISS_DIR="{{ site_weights_miss_dir }}"
+      fi
+{% endif %}
+      EOF
+      cat > "${PREFIX}/etc/conda/deactivate.d/aether_weights.sh" << 'EOF'
+{% if site_weights_db %}
+      if [ "${_AETHER_PREV_WEIGHTS_DB:-__AETHER_UNSET__}" = "__AETHER_UNSET__" ]; then
+        unset AETHER_WEIGHTS_DB
+      else
+        export AETHER_WEIGHTS_DB="${_AETHER_PREV_WEIGHTS_DB}"
+      fi
+      unset _AETHER_PREV_WEIGHTS_DB
+{% endif %}
+{% if site_weights_miss_dir %}
+      if [ "${_AETHER_PREV_WEIGHTS_MISS_DIR:-__AETHER_UNSET__}" = "__AETHER_UNSET__" ]; then
+        unset AETHER_WEIGHTS_MISS_DIR
+      else
+        export AETHER_WEIGHTS_MISS_DIR="${_AETHER_PREV_WEIGHTS_MISS_DIR}"
+      fi
+      unset _AETHER_PREV_WEIGHTS_MISS_DIR
+{% endif %}
+      EOF
+{% endif %}
 
 requirements:
   host:
@@ -26,8 +63,8 @@ requirements:
       then:
         - patchelf
     # Needed by scripts/hatch_mojo_hook.py → mojo build --emit shared-lib.
-    # Keep in lock-step with pyproject.toml / cmc-io max-nightly pins.
-    - max ==26.8.0.dev2026111105
+    # Keep in lock-step with pyproject.toml [tool.pixi.dependencies].max.
+    - {{ max_spec }}
   run:
     - python >=3.12
 {% for dep in dependencies %}

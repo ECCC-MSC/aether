@@ -18,10 +18,12 @@ from aether.vertical._api import (
     interp_cubic_with_derivs,
     interp_linear,
     interp_nearest,
-    levels as level_cubes,
     levels_visint_lnp_mb,
     select_ab,
     select_abc,
+)
+from aether.vertical._api import (
+    levels as level_cubes,
 )
 from aether.vertical._axis import Axis
 from aether.vertical._levels_ns import levels

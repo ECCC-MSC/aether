@@ -60,8 +60,7 @@ def normalize_vertical_extrap(value: str) -> str:
     key = _key(value)
     if key in ("surface", "surfacewind"):
         raise MethodError(
-            "surface/surfacewind are Tier-3 only; use VerticalInterpolator."
-            "videfset_surface",
+            "surface/surfacewind are Tier-3 only; use VerticalInterpolator.videfset_surface",
             method=value,
         )
     if key in _EXTRAP_CANON:

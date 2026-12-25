@@ -5,8 +5,6 @@ Used by M-TIN weight build and ORCA/tripole O-grid cell search.
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 from aether.constants import BARY_PREC
 
 _DET_EPS = 1e-30
@@ -23,7 +21,7 @@ def bary_get(
     y2: float,
     *,
     prec: float = BARY_PREC,
-) -> Optional[Tuple[float, float, float]]:
+) -> tuple[float, float, float] | None:
     """Return ``(b0, b1, b2)`` if ``(x, y)`` is inside the triangle, else ``None``."""
     det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
     if abs(det) < _DET_EPS:

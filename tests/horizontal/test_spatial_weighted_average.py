@@ -8,8 +8,7 @@ import os
 import numpy as np
 import pytest
 
-from aether import Grid, spatial_weighted_average
-from aether import _mojo
+from aether import Grid, _mojo, spatial_weighted_average
 from aether.errors import GridError
 
 pytestmark = pytest.mark.h0
@@ -108,17 +107,13 @@ def test_me_gate_rejects_neighbour():
 def test_bad_distance_type():
     g = _l5()
     with pytest.raises(GridError):
-        spatial_weighted_average(
-            g, np.zeros((5, 5)), search_radius=1.0, distance_type="miles"
-        )
+        spatial_weighted_average(g, np.zeros((5, 5)), search_radius=1.0, distance_type="miles")
 
 
 def test_search_radius_positive():
     g = _l5()
     with pytest.raises(GridError):
-        spatial_weighted_average(
-            g, np.zeros((5, 5)), search_radius=0.0, distance_type="points"
-        )
+        spatial_weighted_average(g, np.zeros((5, 5)), search_radius=0.0, distance_type="points")
 
 
 def test_min_max_filters_neighbours():
@@ -190,10 +185,7 @@ def test_mojo_numpy_parity(monkeypatch):
     )
     monkeypatch.setenv("AETHER_SPATIAL_BACKEND", "numpy")
     out_n = spatial_weighted_average(g, f, **kwargs)
-    if not (
-        _mojo.available()
-        and hasattr(_mojo._load(), "spatial_weighted_average")
-    ):
+    if not (_mojo.available() and hasattr(_mojo._load(), "spatial_weighted_average")):
         pytest.skip("Mojo spatial_weighted_average unavailable")
     monkeypatch.setenv("AETHER_SPATIAL_BACKEND", "mojo")
     out_m = spatial_weighted_average(g, f, **kwargs)
@@ -265,18 +257,9 @@ def test_ez_calcdist_matches_librmn():
     from aether.spatial import _ez_calcdist_m
 
     candidates = [
-        Path(
-            "20260316-beta/"
-            "rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/librmn.so"
-        ),
-        Path(
-            "20260316-beta/"
-            "rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/librmn.so"
-        ),
-        Path(
-            "20260224/"
-            "rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64/lib/librmn.so"
-        ),
+        Path("20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/librmn.so"),
+        Path("20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/librmn.so"),
+        Path("20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64/lib/librmn.so"),
     ]
     for part in os.environ.get("LD_LIBRARY_PATH", "").split(":"):
         if part:
@@ -317,7 +300,4 @@ def test_ez_calcdist_matches_librmn():
             ctypes.c_float(lon2),
         )
         got = _ez_calcdist_m(lat1, lon1, lat2, lon2)
-        assert abs(got - float(out.value)) <= 1.0e-2, (
-            f"({lat1},{lon1})→({lat2},{lon2}): {got} vs librmn {out.value}"
-        )
-
+        assert abs(got - float(out.value)) <= 1.0e-2, f"({lat1},{lon1})→({lat2},{lon2}): {got} vs librmn {out.value}"

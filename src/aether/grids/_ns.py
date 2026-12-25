@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -44,7 +44,7 @@ class _NSHandler(BaseGridHandler):
         )
         return Grid(lon2d, lat2d, grtyp=g, attrs=dict(attrs))
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)
         if all(k in grid.attrs for k in ("ps_pi", "ps_pj", "ps_d60", "ps_dlon")):
@@ -60,7 +60,7 @@ class _NSHandler(BaseGridHandler):
             )
         return super().ll_to_xy(grid, lon, lat)
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         if all(k in grid.attrs for k in ("ps_pi", "ps_pj", "ps_d60", "ps_dlon")):
             return ps_xy_to_ll(
                 x,

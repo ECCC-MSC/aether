@@ -7,7 +7,7 @@ curvilinear nearest (Y-like).
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -30,20 +30,8 @@ class XHandler(BaseGridHandler):
         if lon is None or lat is None:
             from aether.grid import Grid
 
-            ni = int(
-                attrs.get("ni")
-                or obj.sizes.get("x")
-                or obj.sizes.get("lon")
-                or obj.sizes.get("ni")
-                or 0
-            )
-            nj = int(
-                attrs.get("nj")
-                or obj.sizes.get("y")
-                or obj.sizes.get("lat")
-                or obj.sizes.get("nj")
-                or 0
-            )
+            ni = int(attrs.get("ni") or obj.sizes.get("x") or obj.sizes.get("lon") or obj.sizes.get("ni") or 0)
+            nj = int(attrs.get("nj") or obj.sizes.get("y") or obj.sizes.get("lat") or obj.sizes.get("nj") or 0)
             if ni > 0 and nj > 0:
                 return Grid.from_index(
                     ni,
@@ -54,9 +42,7 @@ class XHandler(BaseGridHandler):
                     ig3=int(attrs.get("ig3") or 0),
                     ig4=int(attrs.get("ig4") or 0),
                 )
-        return super().from_dataset(
-            obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis
-        )
+        return super().from_dataset(obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis)
 
     def from_rpn(self, ni: int, nj: int, **kwargs: Any):
         from aether.grid import Grid
@@ -64,9 +50,7 @@ class XHandler(BaseGridHandler):
         ax = kwargs.get("ax")
         ay = kwargs.get("ay")
         if ax is None or ay is None:
-            raise GridError(
-                "X-grid requires lon (ax/>>) and lat (ay/^^) arrays", grtyp="X"
-            )
+            raise GridError("X-grid requires lon (ax/>>) and lat (ay/^^) arrays", grtyp="X")
         lon = wrap_longitude(np.asarray(ax, dtype=np.float64))
         lat = np.asarray(ay, dtype=np.float64)
         if lon.ndim == 1 and lat.ndim == 1:
@@ -130,12 +114,12 @@ class XHandler(BaseGridHandler):
             return _o.lon_periodic(grid)
         return super().lon_periodic(grid)
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         if np.asarray(grid.lon).ndim == 2 and min(grid.lon.shape) > 1:
             return _o.ll_to_xy(grid, lon, lat)
         return super().ll_to_xy(grid, lon, lat)
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         if np.asarray(grid.lon).ndim == 2 and min(grid.lon.shape) > 1:
             return _o.xy_to_ll(grid, x, y)
         return super().xy_to_ll(grid, x, y)

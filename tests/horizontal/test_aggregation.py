@@ -80,9 +80,7 @@ def test_nwgt2_increases_nnz():
 def test_naggrmax_caps_and_renorms():
     src = _l(np.linspace(-2, 2, 5), np.linspace(-2, 2, 5))
     dst = _l([0.0], [0.0])
-    w = build_weights(
-        src, dst, method="average", extrap="value", nwgt=0, naggrmax=1
-    )
+    w = build_weights(src, dst, method="average", extrap="value", nwgt=0, naggrmax=1)
     assert w.nnz == 1
     # Single donor → weight 1
     assert float(w.weight[0]) == pytest.approx(1.0)

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Mapping, Optional, Sequence
 
 
 def unique_grids_from_parquet(path: Path):
@@ -45,9 +45,7 @@ def write_coverage_matrix(
         ig2 = getattr(row, "ig2", "")
         ig3 = getattr(row, "ig3", "")
         ig4 = getattr(row, "ig4", "")
-        lines.append(
-            f"| {i} | {suite} | {grtyp} | {ni} | {nj} | {ig1} | {ig2} | {ig3} | {ig4} | [ ] |"
-        )
+        lines.append(f"| {i} | {suite} | {grtyp} | {ni} | {nj} | {ig1} | {ig2} | {ig3} | {ig4} | [ ] |")
     lines.append("")
     lines.append(f"_Generated from {grids_df.shape[0]} unique horizontal grids._")
     out.write_text("\n".join(lines) + "\n")
@@ -57,10 +55,10 @@ def write_coverage_matrix(
 def write_type_coverage_matrix(
     out: Path,
     *,
-    type_ids: Optional[Sequence[str]] = None,
-    latest: Optional[Mapping[str, Mapping]] = None,
-    panels_dir: Optional[Path] = None,
-    weights_dir: Optional[Path] = None,
+    type_ids: Sequence[str] | None = None,
+    latest: Mapping[str, Mapping] | None = None,
+    panels_dir: Path | None = None,
+    weights_dir: Path | None = None,
     method: str = "bilinear",
 ) -> Path:
     """NxN type×type checklist; ``[x]`` only when PNG + Parquet both exist and ok."""
@@ -126,14 +124,13 @@ def write_type_coverage_matrix(
     n_pairs = len(ids) * (len(ids) - 1)
     lines.append("")
     lines.append(
-        f"_Types={len(ids)} · pairs={n_pairs} · ok={ok} · partial={partial} · "
-        f"error={err} · pending={pending}_"
+        f"_Types={len(ids)} · pairs={n_pairs} · ok={ok} · partial={partial} · error={err} · pending={pending}_"
     )
     out.write_text("\n".join(lines) + "\n")
     return out
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="aether-coverage")
     p.add_argument(
         "--parquet",
@@ -186,11 +183,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.filter and "product_key" in df.columns:
         df = df[df["product_key"].astype(str).str.contains(args.filter, case=False, na=False)]
     cols = [c for c in ("grtyp", "ni", "nj", "ig1", "ig2", "ig3", "ig4", "suite") if c in df.columns]
-    g = (
-        df[cols]
-        .drop_duplicates()
-        .sort_values([c for c in ("suite", "grtyp", "ni", "nj") if c in cols])
-    )
+    g = df[cols].drop_duplicates().sort_values([c for c in ("suite", "grtyp", "ni", "nj") if c in cols])
     args.out.parent.mkdir(parents=True, exist_ok=True)
     path = write_coverage_matrix(g, args.out)
     print(f"wrote {path}  ({len(g)} unique grids)")

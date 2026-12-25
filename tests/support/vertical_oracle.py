@@ -3,7 +3,7 @@
 Pinned SSM (M0/V1 kernel oracle)::
 
     . r.load.dot rpn/libs/20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-vertical
 
 Uses ``interp1d_*8_`` float64 symbols. Arrays passed Fortran-contiguous as
@@ -20,15 +20,10 @@ from typing import Optional, Tuple, Union
 import numpy as np
 import pytest
 
-_LIB: Optional[ctypes.CDLL] = None
+_LIB: ctypes.CDLL | None = None
 _TRIED = False
 
-_RMN_SO_CANDIDATES = (
-    Path(
-        "20260224/"
-        "rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64/lib/librmn.so"
-    ),
-)
+_RMN_SO_CANDIDATES = (Path("20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64/lib/librmn.so"),)
 
 _LINEAR_ARGTYPES = [
     ctypes.POINTER(ctypes.c_int),
@@ -50,7 +45,7 @@ _LINEAR_ARGTYPES = [
 ]
 
 
-def _find_librmn() -> Optional[Path]:
+def _find_librmn() -> Path | None:
     for p in _RMN_SO_CANDIDATES:
         if p.is_file():
             return p
@@ -75,10 +70,7 @@ def rmn_interpv_available() -> bool:
 
 def require_rmn_interpv():
     if not rmn_interpv_available():
-        pytest.skip(
-            "librmn Interp1D unavailable — load SSM "
-            "rpn/libs/20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64"
-        )
+        pytest.skip("librmn Interp1D unavailable — load SSM rpn/libs/20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64")
 
 
 def _bind_interp8(lib: ctypes.CDLL, name: str):
@@ -88,7 +80,7 @@ def _bind_interp8(lib: ctypes.CDLL, name: str):
     return fn
 
 
-def _load_lib() -> Optional[ctypes.CDLL]:
+def _load_lib() -> ctypes.CDLL | None:
     global _LIB, _TRIED
     if _TRIED:
         return _LIB
@@ -170,9 +162,9 @@ def _call_interp8(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn_0based: Optional[np.ndarray],
-    state_deriv_src: Optional[np.ndarray],
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    posn_0based: np.ndarray | None,
+    state_deriv_src: np.ndarray | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return ``(posn_0based, state_out, deriv_out)``."""
     require_rmn_interpv()
     lib = _load_lib()
@@ -229,12 +221,17 @@ def rmn_interp_linear_clamped(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn_0based: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    posn_0based: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     lib = _load_lib()
     assert lib is not None
     posn, state, _ = _call_interp8(
-        lib._aether_linear8, v_src, state_src, v_dst, posn_0based, None  # type: ignore[attr-defined]
+        lib._aether_linear8,
+        v_src,
+        state_src,
+        v_dst,
+        posn_0based,
+        None,  # type: ignore[attr-defined]
     )
     return posn, state
 
@@ -243,12 +240,17 @@ def rmn_interp_nearest_clamped(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn_0based: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    posn_0based: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     lib = _load_lib()
     assert lib is not None
     posn, state, _ = _call_interp8(
-        lib._aether_nearest8, v_src, state_src, v_dst, posn_0based, None  # type: ignore[attr-defined]
+        lib._aether_nearest8,
+        v_src,
+        state_src,
+        v_dst,
+        posn_0based,
+        None,  # type: ignore[attr-defined]
     )
     return posn, state
 
@@ -257,8 +259,8 @@ def rmn_interp_cubic_lagrange_clamped(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn_0based: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    posn_0based: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     lib = _load_lib()
     assert lib is not None
     posn, state, _ = _call_interp8(
@@ -277,8 +279,8 @@ def rmn_interp_cubic_with_derivs_clamped(
     state_src: np.ndarray,
     state_deriv_src: np.ndarray,
     v_dst: np.ndarray,
-    posn_0based: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    posn_0based: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return ``(posn, state_out, deriv_out)``."""
     lib = _load_lib()
     assert lib is not None
@@ -401,7 +403,7 @@ def rmn_pipeline_linear_extrap(
     mode: str,
     guide_down: float = 0.0,
     guide_up: float = 0.0,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Clamped linear then Extrap1D (ezinterpv Visint). Return ``(posn, state)``."""
     posn, state = rmn_interp_linear_clamped(v_src, state_src, v_dst)
     mode_n = str(mode).strip().lower()
@@ -438,7 +440,7 @@ def rmn_pipeline_cubic_lagrange_extrap(
     mode: str,
     guide_down: float = 0.0,
     guide_up: float = 0.0,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Clamped cubic-lagrange then Extrap1D. Return ``(posn, state)``."""
     posn, state = rmn_interp_cubic_lagrange_clamped(v_src, state_src, v_dst)
     mode_n = str(mode).strip().lower()
@@ -475,7 +477,7 @@ def rmn_pipeline_nearest_extrap(
     mode: str,
     guide_down: float = 0.0,
     guide_up: float = 0.0,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Clamped nearest then Extrap1D. Return ``(posn, state)``."""
     posn, state = rmn_interp_nearest_clamped(v_src, state_src, v_dst)
     mode_n = str(mode).strip().lower()
@@ -513,11 +515,9 @@ def rmn_pipeline_cubic_with_derivs_extrap(
     mode: str,
     guide_down: float = 0.0,
     guide_up: float = 0.0,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Clamped cubic-with-derivs then Extrap1D on state. Return ``(posn, state, deriv)``."""
-    posn, state, deriv = rmn_interp_cubic_with_derivs_clamped(
-        v_src, state_src, state_deriv_src, v_dst
-    )
+    posn, state, deriv = rmn_interp_cubic_with_derivs_clamped(v_src, state_src, state_deriv_src, v_dst)
     mode_n = str(mode).strip().lower()
     if mode_n == "lapserate":
         state = rmn_extrap_lapserate(
@@ -553,8 +553,8 @@ def rmn_pipeline_visint(
     extrap: str = "clamped",
     guide_down: float = 0.0,
     guide_up: float = 0.0,
-    state_deriv_src: Optional[np.ndarray] = None,
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+    state_deriv_src: np.ndarray | None = None,
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     """Visint-equivalent composed oracle (Interp1D clamp → Extrap1D)."""
     raw = str(method).strip().lower().replace("-", "").replace("_", "")
     if raw in ("linear",):

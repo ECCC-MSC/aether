@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Optional, Tuple
+from typing import Optional
 
 import numpy as np
 
@@ -22,10 +22,10 @@ logger = logging.getLogger(__name__)
 # ``_build_m_weights`` / ``_build_reduced_gg_weights`` stay bound for method_registry.
 __all__ = [
     "MOJO_STENCIL_MIN_DST",
-    "apply_weights",
-    "build_weights",
     "_build_m_weights",
     "_build_reduced_gg_weights",
+    "apply_weights",
+    "build_weights",
 ]
 
 
@@ -53,10 +53,10 @@ def build_weights(
     extrap_value: float = np.nan,
     nwgt: int = 0,
     naggrmax: int = NAGGRMAX_DEFAULT,
-    src_valid: Optional[np.ndarray] = None,
+    src_valid: np.ndarray | None = None,
     dst_bdy=None,
     celldim: int = 1,
-    far_gate: Optional[bool] = None,
+    far_gate: bool | None = None,
 ) -> Weights:
     from aether.method_registry import get_method
 
@@ -219,9 +219,7 @@ def _build_conservative_weights(
     if src_g == "M":
         from aether.conservative_tin import build_tin_conservative_coo
 
-        rows, cols, wts, meta_extra = build_tin_conservative_coo(
-            src, dst, method, extrap_value=extrap_value
-        )
+        rows, cols, wts, meta_extra = build_tin_conservative_coo(src, dst, method, extrap_value=extrap_value)
         return Weights(
             row=rows,
             col=cols,
@@ -240,9 +238,7 @@ def _build_conservative_weights(
 
     both_rect = _is_geographic_rectilinear(src) and _is_geographic_rectilinear(dst)
     if not both_rect:
-        rows, cols, wts, meta_extra = build_polygon_conservative_coo(
-            src, dst, method, extrap_value=extrap_value
-        )
+        rows, cols, wts, meta_extra = build_polygon_conservative_coo(src, dst, method, extrap_value=extrap_value)
         return Weights(
             row=rows,
             col=cols,
@@ -262,7 +258,7 @@ def _build_conservative_weights(
     rows = cols = wts = None
     backend = "numpy_conservative"
 
-    from aether.conservative import cell_edges_1d, _ensure_monotonic_lon
+    from aether.conservative import _ensure_monotonic_lon, cell_edges_1d
 
     src_x, src_y = require_rectilinear_axes(src, role="src")
     dst_x, dst_y = require_rectilinear_axes(dst, role="dst")
@@ -280,11 +276,7 @@ def _build_conservative_weights(
     if float(src_lon_e[-1] - src_lon_e[0]) >= 359.0 or float(dst_lon_e[-1] - dst_lon_e[0]) >= 359.0:
         periodic = True
 
-    if (
-        _mojo.available()
-        and n_dst >= 50_000
-        and getattr(_mojo, "build_conservative", None) is not None
-    ):
+    if _mojo.available() and n_dst >= 50_000 and getattr(_mojo, "build_conservative", None) is not None:
         try:
             rows, cols, wts = _mojo.build_conservative(
                 src_lon_e,
@@ -299,9 +291,7 @@ def _build_conservative_weights(
             rows = cols = wts = None
 
     if rows is None:
-        rows, cols, wts, meta_extra = build_conservative_coo(
-            src, dst, core, extrap_value=extrap_value
-        )
+        rows, cols, wts, meta_extra = build_conservative_coo(src, dst, core, extrap_value=extrap_value)
         return Weights(
             row=rows,
             col=cols,
@@ -370,7 +360,7 @@ def _build_aggregation_weights(
     extrap_value: float,
     nwgt: int = 0,
     naggrmax: int = NAGGRMAX_DEFAULT,
-    src_valid: Optional[np.ndarray] = None,
+    src_valid: np.ndarray | None = None,
     dst_bdy=None,
     **_ignored,
 ) -> Weights:
@@ -412,7 +402,7 @@ def _build_spi_average_weights(
     extrap: Extrap,
     extrap_value: float,
     celldim: int = 1,
-    src_valid: Optional[np.ndarray] = None,
+    src_valid: np.ndarray | None = None,
     **_ignored,
 ) -> Weights:
     """SPI GeoScan AVERAGE equal-count scatter (single source grid)."""
@@ -446,7 +436,7 @@ def _build_mixt_weights(
     extrap_value: float,
     nwgt: int = 0,
     naggrmax: int = NAGGRMAX_DEFAULT,
-    src_valid: Optional[np.ndarray] = None,
+    src_valid: np.ndarray | None = None,
     dst_bdy=None,
     **_ignored,
 ) -> Weights:
@@ -470,9 +460,7 @@ def _build_mixt_weights(
         src_valid=src_valid,
         dst_bdy=dst_bdy,
     )
-    sten = _build_stencil_weights(
-        src, dst, stencil_method, extrap=extrap, extrap_value=extrap_value
-    )
+    sten = _build_stencil_weights(src, dst, stencil_method, extrap=extrap, extrap_value=extrap_value)
     rows, cols, wts = blend_aggregation_stencil(
         a_row,
         a_col,
@@ -519,18 +507,14 @@ def _build_proxy_agg_weights(
 
     Real index-box aggregation is :func:`_build_aggregation_weights`.
     """
-    return _build_proxy_weights(
-        src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs
-    )
+    return _build_proxy_weights(src, dst, method, extrap=extrap, extrap_value=extrap_value, **kwargs)
 
 
 # Backward-compatible alias (prefer ``_build_proxy_agg_weights`` / ``_build_proxy_weights``).
 _build_agg_weights = _build_proxy_agg_weights
 
 
-def apply_weightindex(
-    weights: Weights, field: np.ndarray, *, extrap_value: float = np.nan
-) -> np.ndarray:
+def apply_weightindex(weights: Weights, field: np.ndarray, *, extrap_value: float = np.nan) -> np.ndarray:
     """Apply a precomputed weight stream (georef IR_WEIGHTINDEX)."""
     return apply_weights(field, weights, extrap_value=extrap_value)
 
@@ -591,9 +575,9 @@ def apply_weights(
     field: np.ndarray,
     weights: Weights,
     *,
-    out_shape: Optional[Tuple[int, ...]] = None,
+    out_shape: tuple[int, ...] | None = None,
     extrap_value: float = np.nan,
-    dtype: Optional[np.dtype] = None,
+    dtype: np.dtype | None = None,
 ) -> np.ndarray:
     """Apply COO weights to a field.
 
@@ -622,11 +606,7 @@ def apply_weights(
     # SpMV in float64 so partition-of-unity weights stay exact (#44); cast later.
     src = np.ascontiguousarray(field, dtype=np.float64)
     leading = src.shape[:-2] if src.ndim >= 2 else ()
-    flat = (
-        src.reshape(-1, weights.n_src)
-        if src.size
-        else np.zeros((0, weights.n_src), dtype=np.float64)
-    )
+    flat = src.reshape(-1, weights.n_src) if src.size else np.zeros((0, weights.n_src), dtype=np.float64)
 
     if flat.shape[0] == 0:
         out_flat = np.zeros((0, weights.n_dst), dtype=apply_dt)
@@ -648,15 +628,11 @@ def apply_weights(
                         float(extrap_value),
                     )
                 elif backend == "mojo":
-                    logging.getLogger(__name__).debug(
-                        "AETHER_APPLY_BACKEND=mojo but Mojo unavailable; using SciPy"
-                    )
-            except Exception as exc:  # noqa: BLE001 — fall back to SciPy
+                    logging.getLogger(__name__).debug("AETHER_APPLY_BACKEND=mojo but Mojo unavailable; using SciPy")
+            except Exception as exc:
                 logging.getLogger(__name__).debug("Mojo CSR apply failed (%s); using SciPy", exc)
         elif backend not in {"scipy"}:
-            logging.getLogger(__name__).debug(
-                "Unknown AETHER_APPLY_BACKEND=%r; using SciPy", backend
-            )
+            logging.getLogger(__name__).debug("Unknown AETHER_APPLY_BACKEND=%r; using SciPy", backend)
         if out_flat is None:
             out_flat = apply_weights_vectorized(
                 flat,

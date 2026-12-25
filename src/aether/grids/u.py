@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -39,19 +40,15 @@ def panel_footprint_mask(
     panel_lat: np.ndarray,
     dst_lon: np.ndarray,
     dst_lat: np.ndarray,
-    pole: Optional[Sequence[float]],
+    pole: Sequence[float] | None,
 ) -> np.ndarray:
     """True where dest points lie inside a U panel's native footprint."""
     from aether.rpn_grids import geographic_to_rotated_egrid
 
     if pole is not None and len(pole) == 4:
         xlat1, xlon1, xlat2, xlon2 = (float(v) for v in pole)
-        prlat, prlon = geographic_to_rotated_egrid(
-            xlat1, xlon1, xlat2, xlon2, panel_lat, panel_lon
-        )
-        drlat, drlon = geographic_to_rotated_egrid(
-            xlat1, xlon1, xlat2, xlon2, dst_lat, dst_lon
-        )
+        prlat, prlon = geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, panel_lat, panel_lon)
+        drlat, drlon = geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, dst_lat, dst_lon)
         prlon = unwrap_lon_rows(prlon)
         center = 0.5 * (float(np.nanmin(prlon)) + float(np.nanmax(prlon)))
         prlon = prlon - center
@@ -70,9 +67,7 @@ def panel_footprint_mask(
     from aether.grids._common import kd_workers
 
     nw = kd_workers()
-    src = np.column_stack(
-        [np.deg2rad(panel_lon.ravel()), np.deg2rad(panel_lat.ravel())]
-    )
+    src = np.column_stack([np.deg2rad(panel_lon.ravel()), np.deg2rad(panel_lat.ravel())])
     step = max(panel_lon.size // 50_000, 1)
     tree = cKDTree(src[::step])
     nn, _ = tree.query(src[:: step * 3 if step > 1 else 1], k=2, workers=nw)
@@ -86,7 +81,7 @@ def y_panel_from_u(
     lon: np.ndarray,
     lat: np.ndarray,
     base_attrs: Mapping[str, Any],
-    pole: Optional[Sequence[float]],
+    pole: Sequence[float] | None,
 ):
     """Build a Y panel Grid; attach rotated axes when ``pole`` is known."""
     from aether.grid import Grid
@@ -101,9 +96,7 @@ def y_panel_from_u(
         attrs["xlat2"] = xlat2
         attrs["xlon2"] = xlon2
         attrs["panel_pole"] = (xlat1, xlon1, xlat2, xlon2)
-        rlat, rlon = geographic_to_rotated_egrid(
-            xlat1, xlon1, xlat2, xlon2, lat, lon
-        )
+        rlat, rlon = geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, lat, lon)
         rlon_u = unwrap_lon_rows(rlon)
         x_axis = np.nanmedian(rlon_u, axis=0)
         y_axis = np.nanmedian(np.asarray(rlat, dtype=np.float64), axis=1)
@@ -116,7 +109,7 @@ def build_panel_masked_regridder(
     mask,
     method: str,
     *,
-    timings: Optional[dict] = None,
+    timings: dict | None = None,
 ):
     """Build a ``Regridder`` from ``panel`` onto dest points where ``mask`` is True."""
     from aether import Regridder
@@ -128,10 +121,47 @@ def build_panel_masked_regridder(
     sub_lat = np.asarray(dst.lat[mask], dtype=np.float64).reshape(1, -1)
     sub_dst = Grid(sub_lon, sub_lat, grtyp="Y", attrs={"subset": True})
     t0 = time.perf_counter()
-    rg = Regridder(panel, sub_dst, method=method, extrap="undef")
+    rg = Regridder(panel, sub_dst, method=method, extrap="undef", weights_db=False)
     if timings is not None:
         timings["build"] = timings.get("build", 0.0) + time.perf_counter() - t0
     return rg
+
+
+def build_u_panel_cache(src_grid, dst_grid, method: str):
+    """Build a populated :class:`aether.uv.YyUvCache` for a stacked U source."""
+    from aether.uv import YyUvCache, _yy_yang_owned
+
+    yin_ny = int(src_grid.attrs["yin_ny"])
+    yin_pole = src_grid.attrs.get("yin_pole")
+    yang_pole = src_grid.attrs.get("yang_pole")
+    yin = y_panel_from_u(
+        src_grid.lon[:yin_ny, :],
+        src_grid.lat[:yin_ny, :],
+        src_grid.attrs,
+        yin_pole,
+    )
+    yang = y_panel_from_u(
+        src_grid.lon[yin_ny:, :],
+        src_grid.lat[yin_ny:, :],
+        src_grid.attrs,
+        yang_pole,
+    )
+    mask_yin = panel_footprint_mask(yin.lon, yin.lat, dst_grid.lon, dst_grid.lat, yin_pole)
+    mask_yang = panel_footprint_mask(yang.lon, yang.lat, dst_grid.lon, dst_grid.lat, yang_pole)
+    rg_yin = build_panel_masked_regridder(yin, dst_grid, mask_yin, method) if np.any(mask_yin) else None
+    rg_yang = build_panel_masked_regridder(yang, dst_grid, mask_yang, method) if np.any(mask_yang) else None
+    yang_owned = _yy_yang_owned(yin, yang, dst_grid, dst_grid.lon, dst_grid.lat)
+    cache = YyUvCache()
+    cache.method = str(method)
+    cache.yin = yin
+    cache.yang = yang
+    cache.mask_yin = mask_yin
+    cache.mask_yang = mask_yang
+    cache.rg_yin = rg_yin
+    cache.rg_yang = rg_yang
+    cache.yin_ny = yin_ny
+    cache.yang_owned = yang_owned
+    return cache
 
 
 def footprint_restrict_regridder(rg, dst, mask):
@@ -173,9 +203,7 @@ def footprint_restrict_regridder(rg, dst, mask):
     sub_lat = np.asarray(dst.lat, dtype=np.float64).ravel()[flat_idx].reshape(1, -1)
     sub_dst = Grid(sub_lon, sub_lat, grtyp="Y", attrs={"subset": True, "footprint": True})
     method = rg.method.value if hasattr(rg.method, "value") else str(rg.method)
-    return Regridder(
-        rg.grid_in, sub_dst, method=method, weights=w2, extrap="undef"
-    )
+    return Regridder(rg.grid_in, sub_dst, method=method, weights=w2, extrap="undef")
 
 
 def regrid_panel_to_masked_dst(
@@ -185,7 +213,7 @@ def regrid_panel_to_masked_dst(
     mask,
     *,
     method: str,
-    timings: Optional[dict] = None,
+    timings: dict | None = None,
     rg=None,
 ):
     """Remap ``panel`` onto dest points where ``mask`` is True; NaN elsewhere.
@@ -207,9 +235,7 @@ def regrid_panel_to_masked_dst(
             timings["apply"] = timings.get("apply", 0.0) + time.perf_counter() - t0
         return remapped
     if rg is None:
-        rg = build_panel_masked_regridder(
-            panel, dst, mask, method, timings=timings
-        )
+        rg = build_panel_masked_regridder(panel, dst, mask, method, timings=timings)
     t0 = time.perf_counter()
     remapped = np.asarray(rg(field), dtype=np.float64)
     if timings is not None:
@@ -232,8 +258,8 @@ def _cache_ready(cache, method: str) -> bool:
         or str(getattr(cache, "method", "")) != str(method)
     ):
         return False
-    mask_yin = getattr(cache, "mask_yin")
-    mask_yang = getattr(cache, "mask_yang")
+    mask_yin = cache.mask_yin
+    mask_yang = cache.mask_yang
     if np.any(mask_yin) and getattr(cache, "rg_yin", None) is None:
         return False
     if np.any(mask_yang) and getattr(cache, "rg_yang", None) is None:
@@ -247,7 +273,7 @@ def regrid_u_panels(
     dst,
     *,
     method: str,
-    timings: Optional[dict] = None,
+    timings: dict | None = None,
     cache=None,
 ):
     """Remap stacked U by yin/yang panels separately, then merge.
@@ -298,20 +324,10 @@ def regrid_u_panels(
             yang_pole,
         )
         mask_yin = panel_footprint_mask(yin.lon, yin.lat, dst.lon, dst.lat, yin_pole)
-        mask_yang = panel_footprint_mask(
-            yang.lon, yang.lat, dst.lon, dst.lat, yang_pole
-        )
+        mask_yang = panel_footprint_mask(yang.lon, yang.lat, dst.lon, dst.lat, yang_pole)
         use_maskyy = maskyy_can_apply(yin)
-        rg_yin = (
-            build_panel_masked_regridder(yin, dst, mask_yin, method)
-            if np.any(mask_yin)
-            else None
-        )
-        rg_yang = (
-            build_panel_masked_regridder(yang, dst, mask_yang, method)
-            if np.any(mask_yang)
-            else None
-        )
+        rg_yin = build_panel_masked_regridder(yin, dst, mask_yin, method) if np.any(mask_yin) else None
+        rg_yang = build_panel_masked_regridder(yang, dst, mask_yang, method) if np.any(mask_yang) else None
         local_timings = {
             "build": time.perf_counter() - t_build,
             "apply": 0.0,

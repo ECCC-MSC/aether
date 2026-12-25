@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Sequence, Tuple, Union
+from collections.abc import Sequence
+from typing import Any, Union
 
 import numpy as np
 import xarray as xr
@@ -30,9 +31,7 @@ def _rel_close(a: float, b: float, rtol: float = 1e-6) -> bool:
     return abs(float(a) - float(b)) <= rtol * max(abs(float(a)), abs(float(b)), 1.0)
 
 
-def _flatten_datasets(
-    datasets: Tuple[Union[xr.Dataset, Sequence[xr.Dataset]], ...]
-) -> Tuple[xr.Dataset, ...]:
+def _flatten_datasets(datasets: tuple[Union[xr.Dataset, Sequence[xr.Dataset]], ...]) -> tuple[xr.Dataset, ...]:
     if len(datasets) == 1 and isinstance(datasets[0], (list, tuple)):
         items = tuple(datasets[0])
     else:
@@ -45,7 +44,7 @@ def _flatten_datasets(
     return items  # type: ignore[return-value]
 
 
-def _xy_axes(grid: Grid) -> Tuple[np.ndarray, np.ndarray]:
+def _xy_axes(grid: Grid) -> tuple[np.ndarray, np.ndarray]:
     ax, ay = _axes_1d(grid)
     if ax is not None and ay is not None and ax.size == grid.nx and ay.size == grid.ny:
         return ax, ay
@@ -54,10 +53,8 @@ def _xy_axes(grid: Grid) -> Tuple[np.ndarray, np.ndarray]:
     return lon[0, :].copy(), lat[:, 0].copy()
 
 
-def _axis_union(axes: List[np.ndarray]) -> np.ndarray:
-    vals = np.sort(
-        np.concatenate([np.asarray(a, dtype=np.float64).reshape(-1) for a in axes])
-    )
+def _axis_union(axes: list[np.ndarray]) -> np.ndarray:
+    vals = np.sort(np.concatenate([np.asarray(a, dtype=np.float64).reshape(-1) for a in axes]))
     if vals.size == 0:
         raise GridError("merge_grids: empty axis union")
     diffs = np.diff(vals)
@@ -75,18 +72,16 @@ def _index_on_axis(parent: np.ndarray, value: float, spacing: float) -> int:
     i = int(np.argmin(np.abs(parent - float(value))))
     tol = max(1e-6, 1e-6 * abs(spacing) if spacing else 1e-6)
     if abs(float(parent[i]) - float(value)) > tol:
-        raise GridError(
-            f"merge_grids: cannot place tile origin {value} on parent axis"
-        )
+        raise GridError(f"merge_grids: cannot place tile origin {value} on parent axis")
     return i
 
 
 def _tile_origin_ns(
-    grids: List[Grid],
-) -> List[Tuple[int, int]]:
+    grids: list[Grid],
+) -> list[tuple[int, int]]:
     ref = grids[0]
     rpi, rpj, rd60, rdgrw = _ps_params(ref)
-    offs: List[Tuple[int, int]] = []
+    offs: list[tuple[int, int]] = []
     for g in grids:
         if g.grtyp != ref.grtyp:
             raise GridError(
@@ -106,8 +101,8 @@ def _tile_origin_ns(
 
 
 def _tile_origin_axes(
-    grids: List[Grid],
-) -> Tuple[List[Tuple[int, int]], np.ndarray, np.ndarray]:
+    grids: list[Grid],
+) -> tuple[list[tuple[int, int]], np.ndarray, np.ndarray]:
     axs = []
     ays = []
     for g in grids:
@@ -118,23 +113,19 @@ def _tile_origin_axes(
     parent_ay = _axis_union(ays)
     dx = float(np.median(np.diff(parent_ax))) if parent_ax.size >= 2 else 1.0
     dy = float(np.median(np.diff(parent_ay))) if parent_ay.size >= 2 else 1.0
-    offs: List[Tuple[int, int]] = []
+    offs: list[tuple[int, int]] = []
     for ax, ay in zip(axs, ays):
         i_off = _index_on_axis(parent_ax, float(ax[0]), dx)
         j_off = _index_on_axis(parent_ay, float(ay[0]), dy)
         if ax.size > 1:
             expect = parent_ax[i_off : i_off + ax.size]
-            if expect.size != ax.size or np.max(np.abs(expect - ax)) > max(
-                1e-6, 1e-6 * abs(dx)
-            ):
+            if expect.size != ax.size or np.max(np.abs(expect - ax)) > max(1e-6, 1e-6 * abs(dx)):
                 raise GridError("merge_grids: tile ax does not match parent lattice")
         offs.append((i_off, j_off))
     return offs, parent_ax, parent_ay
 
 
-def _occupancy(
-    offs: List[Tuple[int, int]], sizes: List[Tuple[int, int]]
-) -> Tuple[int, int, int, int, np.ndarray]:
+def _occupancy(offs: list[tuple[int, int]], sizes: list[tuple[int, int]]) -> tuple[int, int, int, int, np.ndarray]:
     i_min = min(i for i, _ in offs)
     j_min = min(j for _, j in offs)
     i_max = max(i + ni - 1 for (i, _), (ni, _) in zip(offs, sizes))
@@ -155,8 +146,8 @@ def _occupancy(
 
 
 def _output_grid(
-    tiles: List[Grid],
-    offs: List[Tuple[int, int]],
+    tiles: list[Grid],
+    offs: list[tuple[int, int]],
     i_min: int,
     j_min: int,
     nx: int,
@@ -219,9 +210,7 @@ def _output_grid(
         if gtyp == "Y" and (g0.x_axis is None or g0.y_axis is None):
             lon, lat = np.meshgrid(ax, ay, indexing="xy")
             return Grid.from_lonlat(lon, lat, grtyp="Y", ni=nx, nj=ny)
-        return Grid.from_rpn(
-            gtyp, nx, ny, ax=ax, ay=ay, ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4
-        )
+        return Grid.from_rpn(gtyp, nx, ny, ax=ax, ay=ay, ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4)
     raise GridError(f"merge_grids does not support {gtyp}", grtyp=gtyp)
 
 
@@ -235,10 +224,7 @@ def _same_vertical(a: xr.DataArray, b: xr.DataArray) -> bool:
 
 def _has_yinyang_marker(ds: xr.Dataset) -> bool:
     """Spooki GridMerge rejects pieces that carry the ``^>`` Yin-Yang meta product."""
-    for name, da in ds.data_vars.items():
-        if _nomvar(name, da).strip() == "^>":
-            return True
-    return False
+    return any(_nomvar(name, da).strip() == "^>" for name, da in ds.data_vars.items())
 
 
 def merge_grids(*datasets: Union[xr.Dataset, Sequence[xr.Dataset]]) -> xr.Dataset:
@@ -283,17 +269,13 @@ def merge_grids(*datasets: Union[xr.Dataset, Sequence[xr.Dataset]]) -> xr.Datase
     if y_dim is None or x_dim is None:
         y_dim, x_dim = "y", "x"
 
-    names = [
-        n
-        for n in items[0].data_vars
-        if _nomvar(n, items[0][n]) not in _TIC_TAC
-    ]
+    names = [n for n in items[0].data_vars if _nomvar(n, items[0][n]) not in _TIC_TAC]
     for ds in items[1:]:
         other = {n for n in ds.data_vars if _nomvar(n, ds[n]) not in _TIC_TAC}
         if set(names) != other:
             raise GridError("merge_grids: data_vars mismatch across tiles")
 
-    data_vars: Dict[str, xr.DataArray] = {}
+    data_vars: dict[str, xr.DataArray] = {}
     for name in names:
         da0 = items[0][name]
         nom = _nomvar(name, da0)
@@ -336,7 +318,7 @@ def merge_grids(*datasets: Union[xr.Dataset, Sequence[xr.Dataset]]) -> xr.Datase
             attrs=dict(da0.attrs),
         )
 
-    coords: Dict[str, Any] = {}
+    coords: dict[str, Any] = {}
     for name, cda in items[0].coords.items():
         if str(name) in {"lon", "lat", "longitude", "latitude", "rlon", "rlat", x_dim, y_dim}:
             continue

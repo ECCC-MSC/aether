@@ -26,9 +26,9 @@ import xarray as xr
 from aether import Grid, spatial_weighted_average
 
 pytest.importorskip("boreal.io")
-from boreal.io import open_fst  # noqa: E402
+from boreal.io import open_fst
 
-from aether.fst_io import pick_open_dataset  # noqa: E402
+from aether.fst_io import pick_open_dataset
 
 pytestmark = [
     pytest.mark.h0,
@@ -44,12 +44,7 @@ _SKIP = {"test_13"}  # expected Spooki fail (issue #120)
 
 def _fixtures_dir() -> Path:
     root = Path(os.environ["SPOOKI_DIR"])
-    return (
-        root
-        / "pluginsRelatedStuff"
-        / "SpatialWeightedAveraging"
-        / "testsFiles"
-    )
+    return root / "pluginsRelatedStuff" / "SpatialWeightedAveraging" / "testsFiles"
 
 
 @dataclass(frozen=True)
@@ -63,9 +58,9 @@ class SpookiCase:
     smoothing_parameter: float = 1.0
     exclude_edges: bool = False
     force_global: bool = False
-    alt_diff_max: Optional[float] = None
-    land_frac_diff_max: Optional[float] = None
-    nomvars: Optional[tuple[str, ...]] = None
+    alt_diff_max: float | None = None
+    land_frac_diff_max: float | None = None
+    nomvars: tuple[str, ...] | None = None
     replace_nan: float | None = None
     csv: bool = False
 
@@ -232,18 +227,12 @@ def _field_var(ds: xr.Dataset) -> str:
     candidates = [
         name
         for name in ds.data_vars
-        if name not in skip
-        and ds[name].ndim >= 2
-        and "grid_mapping" not in ds[name].attrs
+        if name not in skip and ds[name].ndim >= 2 and "grid_mapping" not in ds[name].attrs
     ]
     # Scalar CRS vars are ndim 0; keep 2-D only. Prefer prefs when present.
     if not candidates:
         # Fall back: any ndim>=2 including those with grid_mapping attr.
-        candidates = [
-            name
-            for name in ds.data_vars
-            if name not in skip and ds[name].ndim >= 2
-        ]
+        candidates = [name for name in ds.data_vars if name not in skip and ds[name].ndim >= 2]
     if not candidates:
         raise KeyError(f"no 2-D data variable in {list(ds.data_vars)}")
     for pref in prefs:
@@ -259,7 +248,7 @@ def _field_var(ds: xr.Dataset) -> str:
 def _load_nat_eta(
     path: Path,
     *,
-    nomvars: Optional[tuple[str, ...]] = None,
+    nomvars: tuple[str, ...] | None = None,
 ) -> xr.Dataset:
     """Merge prognostic + gate groups from ``input_nat.eta``."""
     kwargs: dict[str, Any] = {"prefer_mojo": True, "chunks": False}
@@ -313,7 +302,7 @@ def _slice_field(da: xr.DataArray) -> np.ndarray:
     return np.ascontiguousarray(arr.values, dtype=np.float64)
 
 
-def _load_fst(path: Path, *, nomvars: Optional[tuple[str, ...]] = None) -> xr.Dataset:
+def _load_fst(path: Path, *, nomvars: tuple[str, ...] | None = None) -> xr.Dataset:
     kwargs: dict[str, Any] = {"prefer_mojo": True, "chunks": False}
     if nomvars:
         kwargs["nomvars"] = list(nomvars)
@@ -352,9 +341,7 @@ def _parse_csv_fixture(path: Path) -> xr.Dataset:
     flat = raw.reshape(-1)
     ny, nx = 11, 10
     if flat.size != ny * nx:
-        raise ValueError(
-            f"CSV {path}: expected {ny*nx} values for ({ny},{nx}), got {flat.size}"
-        )
+        raise ValueError(f"CSV {path}: expected {ny * nx} values for ({ny},{nx}), got {flat.size}")
     data = np.ascontiguousarray(flat.reshape(ny, nx))
     ds = xr.Dataset(
         {main_key: (("y", "x"), data)},
@@ -375,9 +362,7 @@ def _parse_csv_fixture(path: Path) -> xr.Dataset:
     return ds
 
 
-def _gate_arrays(
-    ds: xr.Dataset, case: SpookiCase
-) -> tuple[Optional[np.ndarray], Optional[np.ndarray], Optional[np.ndarray]]:
+def _gate_arrays(ds: xr.Dataset, case: SpookiCase) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     me = mg = slx = None
     mapping = {
         "ME": "me",
@@ -400,9 +385,7 @@ def _gate_arrays(
     return me, mg, slx
 
 
-def _apply_gdll_lonlat(
-    grid: Grid, ds: xr.Dataset, *, fst_path: Path | None = None
-) -> None:
+def _apply_gdll_lonlat(grid: Grid, ds: xr.Dataset, *, fst_path: Path | None = None) -> None:
     """Replace ``grid.lon/lat`` with librmn ``gdll`` (Spooki getLatLon2dVector).
 
     Test harness only — requires librmn SSM. No-op when unavailable.
@@ -545,11 +528,7 @@ def _run_case(case: SpookiCase) -> np.ndarray:
         slx=slx,
         alt_diff_max=case.alt_diff_max,
         land_frac_diff_max=case.land_frac_diff_max,
-        fill_value=(
-            float(case.replace_nan)
-            if case.replace_nan is not None
-            else float("nan")
-        ),
+        fill_value=(float(case.replace_nan) if case.replace_nan is not None else float("nan")),
     )
     if case.replace_nan is not None:
         out = np.where(np.isnan(out), case.replace_nan, out)

@@ -10,8 +10,6 @@ Do not vendor GPC (non-commercial); cells are treated as convex quads.
 
 from __future__ import annotations
 
-from typing import List, Tuple
-
 import numpy as np
 
 from aether.conservative import (
@@ -47,9 +45,7 @@ def _unwrap_polyline(lon: np.ndarray) -> np.ndarray:
     return x
 
 
-def cell_corner_mesh(
-    lon2d: np.ndarray, lat2d: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def cell_corner_mesh(lon2d: np.ndarray, lat2d: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Build ``(ny+1, nx+1)`` corner lon/lat from cell-center ``(ny, nx)`` mesh.
 
     Interior corners average the four surrounding centers (after lon unwrap).
@@ -77,12 +73,8 @@ def cell_corner_mesh(
 
     # Interior junctions (4-center average)
     if ny >= 2 and nx >= 2:
-        clon[1:-1, 1:-1] = 0.25 * (
-            lon_u[:-1, :-1] + lon_u[:-1, 1:] + lon_u[1:, :-1] + lon_u[1:, 1:]
-        )
-        clat[1:-1, 1:-1] = 0.25 * (
-            lat[:-1, :-1] + lat[:-1, 1:] + lat[1:, :-1] + lat[1:, 1:]
-        )
+        clon[1:-1, 1:-1] = 0.25 * (lon_u[:-1, :-1] + lon_u[:-1, 1:] + lon_u[1:, :-1] + lon_u[1:, 1:])
+        clat[1:-1, 1:-1] = 0.25 * (lat[:-1, :-1] + lat[:-1, 1:] + lat[1:, :-1] + lat[1:, 1:])
 
     # Top / bottom edges (j=0 and j=ny), excluding outer corners
     if nx >= 2:
@@ -115,7 +107,7 @@ def cell_corner_mesh(
             clon[1:-1, nx] = mid_lon_r + 0.5
 
     # Four outer corners: half-step out from corner centers
-    def _out(j: int, i: int, sj: int, si: int) -> Tuple[float, float]:
+    def _out(j: int, i: int, sj: int, si: int) -> tuple[float, float]:
         lo = float(lon_u[j, i])
         la = float(lat[j, i])
         if nx >= 2:
@@ -149,9 +141,7 @@ def unwrap_quad_lons(quad: np.ndarray) -> np.ndarray:
     return q
 
 
-def cell_quads(
-    lon2d: np.ndarray, lat2d: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
+def cell_quads(lon2d: np.ndarray, lat2d: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Per-center cell quads in CCW order.
 
     Returns
@@ -195,7 +185,7 @@ def cell_quads(
     return quads, valid
 
 
-def cell_quads_from_grid(grid: Grid) -> Tuple[np.ndarray, np.ndarray]:
+def cell_quads_from_grid(grid: Grid) -> tuple[np.ndarray, np.ndarray]:
     """Quads for ``grid``; rectilinear uses ``cell_edges_1d`` for L identity."""
     if grid.x_axis is not None and grid.y_axis is not None:
         x = np.asarray(grid.x_axis, dtype=np.float64).reshape(-1)
@@ -247,9 +237,7 @@ def _inside(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> bool:
     return _cross(a, b, p) >= -1e-15
 
 
-def _intersect(
-    p1: np.ndarray, p2: np.ndarray, a: np.ndarray, b: np.ndarray
-) -> np.ndarray:
+def _intersect(p1: np.ndarray, p2: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Intersection of segment p1–p2 with infinite line a–b."""
     x1, y1 = p1
     x2, y2 = p2
@@ -262,9 +250,7 @@ def _intersect(
     return np.array([x1 + t * (x2 - x1), y1 + t * (y2 - y1)], dtype=np.float64)
 
 
-def sutherland_hodgman(
-    subject: np.ndarray, clip: np.ndarray
-) -> np.ndarray:
+def sutherland_hodgman(subject: np.ndarray, clip: np.ndarray) -> np.ndarray:
     """Convex polygon intersection; inputs ``(n, 2)`` CCW, unwrapped degrees."""
     subj = np.asarray(subject, dtype=np.float64)
     clip_poly = np.asarray(clip, dtype=np.float64)
@@ -278,7 +264,7 @@ def sutherland_hodgman(
         a = clip_poly[i]
         b = clip_poly[(i + 1) % n_c]
         inp = output
-        output_list: List[np.ndarray] = []
+        output_list: list[np.ndarray] = []
         s = inp[-1]
         for e in inp:
             if _inside(e, a, b):
@@ -339,7 +325,7 @@ def polygon_overlap_area(a: np.ndarray, b: np.ndarray) -> float:
 # ---------------------------------------------------------------------------
 
 
-def _quad_bbox(q: np.ndarray) -> Tuple[float, float, float, float]:
+def _quad_bbox(q: np.ndarray) -> tuple[float, float, float, float]:
     return (
         float(np.min(q[:, 0])),
         float(np.max(q[:, 0])),
@@ -348,9 +334,7 @@ def _quad_bbox(q: np.ndarray) -> Tuple[float, float, float, float]:
     )
 
 
-def build_src_bboxes(
-    quads: np.ndarray, valid: np.ndarray
-) -> np.ndarray:
+def build_src_bboxes(quads: np.ndarray, valid: np.ndarray) -> np.ndarray:
     """``(n, 4)`` = lon0, lon1, lat0, lat1 per src cell."""
     n = quads.shape[0]
     out = np.full((n, 4), np.nan, dtype=np.float64)
@@ -369,7 +353,7 @@ def candidate_src_indices(
 ) -> np.ndarray:
     """Src flat indices whose bbox may overlap ``dst_quad``."""
     d0, d1, lat0, lat1 = _quad_bbox(dst_quad)
-    hits: List[int] = []
+    hits: list[int] = []
     n = src_bboxes.shape[0]
     shifts = (-360.0, 0.0, 360.0) if periodic else (0.0,)
     for k in range(n):
@@ -426,7 +410,7 @@ def build_polygon_conservative_coo(
     method: Method,
     *,
     extrap_value: float = np.nan,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     """Polygon-overlap COO for curvilinear and mixed grids."""
     if method not in (
         Method.CONSERVATIVE,
@@ -445,13 +429,10 @@ def build_polygon_conservative_coo(
     if _is_geographic_rectilinear(src) and _is_geographic_rectilinear(dst):
         m = (
             Method.NORMALIZED_CONSERVATIVE
-            if method
-            in (Method.NORMALIZED_CONSERVATIVE, Method.IV_NORMALIZED_CONSERVATIVE)
+            if method in (Method.NORMALIZED_CONSERVATIVE, Method.IV_NORMALIZED_CONSERVATIVE)
             else Method.CONSERVATIVE
         )
-        row, col, weight, meta = build_conservative_coo(
-            src, dst, m, extrap_value=extrap_value
-        )
+        row, col, weight, meta = build_conservative_coo(src, dst, m, extrap_value=extrap_value)
         meta = dict(meta)
         meta["geometry"] = "rectilinear_spherical"
         return row, col, weight, meta
@@ -473,9 +454,10 @@ def build_polygon_conservative_coo(
 
     periodic = bool(src.lon_periodic() or dst.lon_periodic())
     # Heuristic: wide lon span
-    if np.nanmax(src_bb[:, 1] - src_bb[:, 0]) > 300 or np.nanmax(
-        np.asarray(dst.lon) - np.nanmin(np.asarray(dst.lon))
-    ) > 300:
+    if (
+        np.nanmax(src_bb[:, 1] - src_bb[:, 0]) > 300
+        or np.nanmax(np.asarray(dst.lon) - np.nanmin(np.asarray(dst.lon))) > 300
+    ):
         periodic = True
 
     normalize = method in (
@@ -514,9 +496,9 @@ def build_polygon_conservative_coo(
     except Exception:
         pass
 
-    rows: List[int] = []
-    cols: List[int] = []
-    wts: List[float] = []
+    rows: list[int] = []
+    cols: list[int] = []
+    wts: list[float] = []
     row_sums = np.zeros(dst_q.shape[0], dtype=np.float64)
 
     for d in range(dst_q.shape[0]):

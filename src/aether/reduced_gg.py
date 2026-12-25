@@ -9,8 +9,9 @@ Two paths:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional, Sequence, Tuple, Union
+from typing import Union
 
 import numpy as np
 import xarray as xr
@@ -38,16 +39,16 @@ class ReducedGGRegridder:
     def __init__(
         self,
         src: Union[str, Grid] = "N320",
-        dst: Optional[Grid] = None,
+        dst: Grid | None = None,
         *,
         method: str = "bilinear",
         extrap: str = "value",
         extrap_value: float = np.nan,
-        filename: Optional[Union[str, Path]] = None,
+        filename: Union[str, Path] | None = None,
         reuse_weights: bool = False,
-        pl: Optional[Sequence[int]] = None,
-        weights: Optional[Weights] = None,
-        mir_shape: Optional[Tuple[int, ...]] = None,
+        pl: Sequence[int] | None = None,
+        weights: Weights | None = None,
+        mir_shape: tuple[int, ...] | None = None,
         mir_flip_lat: bool = False,
     ) -> None:
         if isinstance(src, Grid):
@@ -73,9 +74,7 @@ class ReducedGGRegridder:
                 self.weights.to_parquet(self.filename)
         elif reuse_weights:
             if self.filename is None or not self.filename.is_file():
-                raise AetherError(
-                    "reuse_weights=True requires an existing weights Parquet file"
-                )
+                raise AetherError("reuse_weights=True requires an existing weights Parquet file")
             self.weights = Weights.from_parquet(self.filename)
             # Parquet round-trip of MIR weights: assume dest is already S→N L;
             # mir_flip_lat must be set by from_mir_matrix when building fresh.
@@ -84,9 +83,7 @@ class ReducedGGRegridder:
                 shape = self.weights.meta.get("mir_output", {}).get("shape")
                 if shape is not None:
                     self.mir_shape = tuple(int(x) for x in shape)
-                self.mir_flip_lat = bool(
-                    self.weights.meta.get("mir_flip_lat", True)
-                )
+                self.mir_flip_lat = bool(self.weights.meta.get("mir_flip_lat", True))
             self.weights.assert_matches(
                 self.src,
                 self.dst,
@@ -113,10 +110,10 @@ class ReducedGGRegridder:
         dlat: float = 0.25,
         method: str = "bilinear",
         extrap: str = "value",
-        filename: Optional[Union[str, Path]] = None,
+        filename: Union[str, Path] | None = None,
         reuse_weights: bool = False,
-        pl: Optional[Sequence[int]] = None,
-    ) -> "ReducedGGRegridder":
+        pl: Sequence[int] | None = None,
+    ) -> ReducedGGRegridder:
         """Native weight build for ``N320``/``O*`` → regular global lat/lon."""
         dst = mir_dest_grid_s_to_n(dlon=float(dlon), dlat=float(dlat))
         return cls(
@@ -132,15 +129,15 @@ class ReducedGGRegridder:
     @classmethod
     def from_mir_matrix(
         cls,
-        matrix_source: Optional[Union[str, Path]] = None,
+        matrix_source: Union[str, Path] | None = None,
         *,
         in_grid: str = "N320",
         out_grid: Sequence[float] = (0.25, 0.25),
         method: str = "linear",
-        filename: Optional[Union[str, Path]] = None,
+        filename: Union[str, Path] | None = None,
         reuse_weights: bool = False,
-        pl: Optional[Sequence[int]] = None,
-    ) -> "ReducedGGRegridder":
+        pl: Sequence[int] | None = None,
+    ) -> ReducedGGRegridder:
         """Load earthkit MIR ``.npz`` and apply with Mojo CSR (MIR numerics)."""
         dlon, dlat = float(out_grid[0]), float(out_grid[1])
         dst = mir_dest_grid_s_to_n(dlon=dlon, dlat=dlat)
@@ -165,14 +162,9 @@ class ReducedGGRegridder:
         )
         weights.meta["mir_flip_lat"] = True
         if int(weights.n_src) != int(src.size):
-            raise AetherError(
-                f"MIR n_src={weights.n_src} != reduced-GG size {src.size} for {in_grid}"
-            )
+            raise AetherError(f"MIR n_src={weights.n_src} != reduced-GG size {src.size} for {in_grid}")
         if int(weights.n_dst) != int(dst.size):
-            raise AetherError(
-                f"MIR n_dst={weights.n_dst} != dest size {dst.size} "
-                f"(mir_shape={mir_shape})"
-            )
+            raise AetherError(f"MIR n_dst={weights.n_dst} != dest size {dst.size} (mir_shape={mir_shape})")
 
         return cls(
             src,
@@ -215,9 +207,7 @@ class ReducedGGRegridder:
             return spatial.reshape(spatial.shape[-2], spatial.shape[-1])
         return spatial.reshape(arr.shape[0], spatial.shape[-2], spatial.shape[-1])
 
-    def __call__(
-        self, ds: Union[xr.Dataset, xr.DataArray]
-    ) -> Union[xr.Dataset, xr.DataArray]:
+    def __call__(self, ds: Union[xr.Dataset, xr.DataArray]) -> Union[xr.Dataset, xr.DataArray]:
         if isinstance(ds, xr.DataArray):
             return self._remap_da(ds)
         if not isinstance(ds, xr.Dataset):
@@ -239,9 +229,7 @@ class ReducedGGRegridder:
         if flat.shape[-1] != n_src:
             flat2 = flat.reshape(-1)
             if flat2.size % n_src != 0:
-                raise AetherError(
-                    f"field size {flat.size} is not a multiple of n_src={n_src}"
-                )
+                raise AetherError(f"field size {flat.size} is not a multiple of n_src={n_src}")
             flat = flat2.reshape(-1, n_src)
             leading = (flat.shape[0],)
             lead_dims = [f"dim_{i}" for i in range(len(leading))]
@@ -267,22 +255,20 @@ class ReducedGGRegridder:
             coords = {**{d: da[d] for d in lead_dims if d in da.coords}}
             coords["lat"] = np.asarray(self.dst.y_axis, dtype=np.float64)
             coords["lon"] = np.asarray(self.dst.x_axis, dtype=np.float64)
-        return xr.DataArray(
-            remapped, dims=dims, coords=coords, name=da.name, attrs=dict(da.attrs)
-        )
+        return xr.DataArray(remapped, dims=dims, coords=coords, name=da.name, attrs=dict(da.attrs))
 
 
 def interpolate_n320_to_latlon(
     ds: Union[xr.Dataset, xr.DataArray],
     *,
-    matrix_source: Optional[str] = None,
+    matrix_source: str | None = None,
     method: str = "linear",
     extrap: str = "value",
     dlon: float = 0.25,
     dlat: float = 0.25,
-    filename: Optional[Union[str, Path]] = None,
+    filename: Union[str, Path] | None = None,
     reuse_weights: bool = False,
-    pl: Optional[Sequence[int]] = None,
+    pl: Sequence[int] | None = None,
     grid: str = "N320",
 ) -> Union[xr.Dataset, xr.DataArray]:
     """Remap reduced-Gaussian fields to a regular lat/lon grid.

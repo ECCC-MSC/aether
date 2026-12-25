@@ -12,6 +12,7 @@ from aether.vertical._levels import levels_numpy, select_ab_numpy
 
 pytestmark = pytest.mark.v0
 
+
 def test_select_ab_momentum_then_thermo():
     ip1_m = np.array([10, 20])
     a_m = np.array([1.0, 2.0])
@@ -143,14 +144,10 @@ def test_levels_5100():
     c = np.array([0.0, 0.25])
     p0 = np.array([100000.0, 90000.0])
     p0ls = np.array([95000.0, 88000.0])
-    ln = levels_numpy(
-        5100, a=a, b=b, c=c, p0=p0, p0_ls=p0ls, pref=pref, in_log=True
-    )
+    ln = levels_numpy(5100, a=a, b=b, c=c, p0=p0, p0_ls=p0ls, pref=pref, in_log=True)
     s = np.log(p0 / pref)
     sl = np.log(p0ls / pref)
-    expect = np.column_stack(
-        [a[0] + b[0] * s + c[0] * sl, a[1] + b[1] * s + c[1] * sl]
-    )
+    expect = np.column_stack([a[0] + b[0] * s + c[0] * sl, a[1] + b[1] * s + c[1] * sl])
     np.testing.assert_allclose(ln, expect)
 
 
@@ -181,9 +178,7 @@ def test_levels_21001_height_force():
     )
     np.testing.assert_allclose(out[:, 0], a[0] + b[0] * zs + c[0] * zls)
     np.testing.assert_allclose(out[:, 1], zs)
-    out2 = levels_numpy(
-        21001, a=a, b=b, c=c, p0=zs, in_log=False
-    )  # z_ls defaults to zs
+    out2 = levels_numpy(21001, a=a, b=b, c=c, p0=zs, in_log=False)  # z_ls defaults to zs
     np.testing.assert_allclose(out2[:, 0], a[0] + b[0] * zs + c[0] * zs)
 
 

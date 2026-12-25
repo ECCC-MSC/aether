@@ -12,7 +12,7 @@ Hybrid / sigma / height cube paths are not implemented here; use
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Tuple, Union
+from typing import Union
 
 import numpy as np
 
@@ -31,7 +31,7 @@ LVL_THETA = 6
 LVL_MBSL = 7
 LVL_GALCHEN = 8
 
-_LVL_NAMES: Dict[int, str] = {
+_LVL_NAMES: dict[int, str] = {
     LVL_MASL: "MASL",
     LVL_SIGMA: "SIGMA",
     LVL_PRES: "PRES",
@@ -57,9 +57,7 @@ _EXTRAP_MAP = {
     "LAPSERATE": "lapserate",
 }
 
-_REJECT_EXTRAP = frozenset(
-    {"FIXED", "ABORT", "SURFACE", "SURFACEWIND", "VALUE", "UNDEF"}
-)
+_REJECT_EXTRAP = frozenset({"FIXED", "ABORT", "SURFACE", "SURFACEWIND", "VALUE", "UNDEF"})
 
 
 def _norm_opt_key(s: str) -> str:
@@ -112,12 +110,12 @@ class ZRefInterpolator:
     def __init__(self) -> None:
         self._interptype = "linear"
         self._extraptype = "clamped"
-        self._v_src: Optional[np.ndarray] = None
-        self._v_dst: Optional[np.ndarray] = None
-        self._posn: Optional[np.ndarray] = None
+        self._v_src: np.ndarray | None = None
+        self._v_dst: np.ndarray | None = None
+        self._posn: np.ndarray | None = None
         self._n_ij = 0
-        self._src_type: Optional[int] = None
-        self._dst_type: Optional[int] = None
+        self._src_type: int | None = None
+        self._dst_type: int | None = None
 
     def set_option(self, option: str, value: str) -> None:
         """``INTERP_DEGREE`` / ``EXTRAP_DEGREE`` (georef string API)."""
@@ -170,9 +168,8 @@ class ZRefInterpolator:
         # currently SEGV on large n_ij; full-cube broadcast is wasteful anyway).
         self._v_src = _lnp_mb_cube(src_levels, 1)
         self._v_dst = _lnp_mb_cube(dst_levels, 1)
-        if (
-            self._v_src.shape[1] == self._v_dst.shape[1]
-            and np.allclose(self._v_src[0], self._v_dst[0], rtol=0.0, atol=0.0)
+        if self._v_src.shape[1] == self._v_dst.shape[1] and np.allclose(
+            self._v_src[0], self._v_dst[0], rtol=0.0, atol=0.0
         ):
             self._posn = None
         else:
@@ -182,10 +179,10 @@ class ZRefInterpolator:
         self,
         state_in: np.ndarray,
         *,
-        state_deriv_in: Optional[np.ndarray] = None,
+        state_deriv_in: np.ndarray | None = None,
         extrap_guide_down: float = 0.0,
         extrap_guide_up: float = 0.0,
-    ) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+    ) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
         """Remap ``state_in`` with shape ``(n_ij, n_src)`` (C-order)."""
         if self._v_src is None or self._v_dst is None:
             raise MethodError("define required before interp", method="interp")
@@ -193,17 +190,11 @@ class ZRefInterpolator:
         if state.ndim == 1:
             state = state.reshape(1, -1)
         if state.shape[0] != self._n_ij:
-            raise ValueError(
-                f"state_in n_ij {state.shape[0]} != define n_ij {self._n_ij}"
-            )
+            raise ValueError(f"state_in n_ij {state.shape[0]} != define n_ij {self._n_ij}")
         if state.shape[1] != self._v_src.shape[1]:
-            raise ValueError(
-                f"state_in n_lev {state.shape[1]} != src n_lev {self._v_src.shape[1]}"
-            )
+            raise ValueError(f"state_in n_lev {state.shape[1]} != src n_lev {self._v_src.shape[1]}")
 
-        if self._posn is None and np.allclose(
-            self._v_src[0], self._v_dst[0], rtol=0.0, atol=0.0
-        ):
+        if self._posn is None and np.allclose(self._v_src[0], self._v_dst[0], rtol=0.0, atol=0.0):
             out = state.copy()
             if self._interptype == "cubicwithderivs":
                 if state_deriv_in is None:
@@ -211,9 +202,7 @@ class ZRefInterpolator:
                         "CUBICWITHDERIVS requires state_deriv_in",
                         method=self._interptype,
                     )
-                deriv = np.ascontiguousarray(
-                    np.asarray(state_deriv_in, dtype=np.float64)
-                )
+                deriv = np.ascontiguousarray(np.asarray(state_deriv_in, dtype=np.float64))
                 if deriv.ndim == 1:
                     deriv = deriv.reshape(1, -1)
                 return out, deriv.copy()
@@ -225,12 +214,7 @@ class ZRefInterpolator:
 
         # Fast path: column-uniform lnP + linear + clamped → shared-profile Mojo
         # kernel (no (n_ij, n_src) level broadcast; only touches ``state``).
-        if (
-            self._posn is not None
-            and self._interptype == "linear"
-            and self._extraptype == "clamped"
-            and n_ij > 1
-        ):
+        if self._posn is not None and self._interptype == "linear" and self._extraptype == "clamped" and n_ij > 1:
             from aether import _mojo
 
             if _mojo.available():

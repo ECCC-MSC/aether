@@ -5,7 +5,7 @@ Pinned SSM (M3/V2)::
     . r.load.dot main/opt/intelcomp/master/inteloneapi-compiler_2025.3.1_amd64-64
     . r.load.dot rpn/libs/20250306/rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64
     . r.load.dot rpn/libs/20250306/vgrid_6.9.6.1-inteloneapi-2025.0.4_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-vertical
 
 Uses ``Cvgd_new_build_vert_*`` + ``Cvgd_levels_8``. Levels reshape from
@@ -22,18 +22,15 @@ from typing import Optional
 import numpy as np
 import pytest
 
-_LIB: Optional[ctypes.CDLL] = None
+_LIB: ctypes.CDLL | None = None
 _TRIED = False
 
-_VGRID_SO = Path(
-    "20250306/"
-    "vgrid_6.9.6.1-inteloneapi-2025.0.4_rhel-9-amd64-64/lib/libvgrid.so"
-)
+_VGRID_SO = Path("20250306/vgrid_6.9.6.1-inteloneapi-2025.0.4_rhel-9-amd64-64/lib/libvgrid.so")
 
 VGD_OK = 0
 
 
-def _find_libvgrid() -> Optional[Path]:
+def _find_libvgrid() -> Path | None:
     if _VGRID_SO.is_file():
         return _VGRID_SO
     for part in os.environ.get("LD_LIBRARY_PATH", "").split(":"):
@@ -59,14 +56,8 @@ def _preload_deps() -> None:
                 candidates.append(cand)
     candidates.extend(
         [
-            Path(
-                "20250306/"
-                "rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64/lib/librmn.so"
-            ),
-            Path(
-                "20250306/"
-                "rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64/lib/libApp.so"
-            ),
+            Path("20250306/rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64/lib/librmn.so"),
+            Path("20250306/rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64/lib/libApp.so"),
         ]
     )
     seen = set()
@@ -99,7 +90,7 @@ def require_vgrid():
         )
 
 
-def _load_lib() -> Optional[ctypes.CDLL]:
+def _load_lib() -> ctypes.CDLL | None:
     global _LIB, _TRIED
     if _TRIED:
         return _LIB
@@ -338,9 +329,7 @@ def _build_1001(a_m: np.ndarray, b_m: np.ndarray, ip1_m: np.ndarray) -> _Vgd:
     return _Vgd(self)
 
 
-def _build_1002(
-    a_m: np.ndarray, b_m: np.ndarray, ip1_m: np.ndarray, *, ptop: float = 1000.0
-) -> _Vgd:
+def _build_1002(a_m: np.ndarray, b_m: np.ndarray, ip1_m: np.ndarray, *, ptop: float = 1000.0) -> _Vgd:
     require_vgrid()
     lib = _load_lib()
     assert lib is not None
@@ -496,7 +485,7 @@ def rmn_levels_2001(
     *,
     in_log: bool,
     ni: int = 1,
-    nj: Optional[int] = None,
+    nj: int | None = None,
 ) -> np.ndarray:
     b = np.zeros_like(a, dtype=np.float64)
     with _build_2001(a, b, ip1) as vgd:
@@ -514,7 +503,7 @@ def rmn_levels_1001(
     *,
     in_log: bool,
     ni: int = 1,
-    nj: Optional[int] = None,
+    nj: int | None = None,
 ) -> np.ndarray:
     with _build_1001(a, b, ip1) as vgd:
         if nj is None:
@@ -532,7 +521,7 @@ def rmn_levels_1002(
     in_log: bool,
     ptop: float = 1000.0,
     ni: int = 1,
-    nj: Optional[int] = None,
+    nj: int | None = None,
 ) -> np.ndarray:
     with _build_1002(a, b, ip1, ptop=ptop) as vgd:
         if nj is None:
@@ -554,7 +543,7 @@ def rmn_levels_5005(
     *,
     in_log: bool,
     ni: int = 1,
-    nj: Optional[int] = None,
+    nj: int | None = None,
 ) -> np.ndarray:
     with _build_5005(a_m, b_m, ip1_m, a_t, b_t, ip1_t, pref) as vgd:
         if nj is None:
@@ -577,7 +566,7 @@ def rmn_levels_5002(
     in_log: bool,
     ptop: float = 1000.0,
     ni: int = 1,
-    nj: Optional[int] = None,
+    nj: int | None = None,
 ) -> np.ndarray:
     with _build_5002(a_m, b_m, ip1_m, a_t, b_t, ip1_t, pref, ptop=ptop) as vgd:
         if nj is None:
@@ -650,16 +639,11 @@ def _build_4001(a_m: np.ndarray, b_m: np.ndarray, ip1_m: np.ndarray) -> _Vgd:
     return _Vgd(self)
 
 
-def _build_5100(
-    a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, pref: float
-) -> _Vgd:
+def _build_5100(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, pref: float) -> _Vgd:
     require_vgrid()
     lib = _load_lib()
     assert lib is not None
-    arrays = [
-        np.ascontiguousarray(x, dtype=np.float64)
-        for x in (a_m, b_m, c_m, a_t, b_t, c_t)
-    ]
+    arrays = [np.ascontiguousarray(x, dtype=np.float64) for x in (a_m, b_m, c_m, a_t, b_t, c_t)]
     ipm = np.ascontiguousarray(ip1_m, dtype=np.int32)
     ipt = np.ascontiguousarray(ip1_t, dtype=np.int32)
     nl = int(arrays[0].size)
@@ -692,10 +676,7 @@ def _build_21001(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t) -> _Vgd:
     require_vgrid()
     lib = _load_lib()
     assert lib is not None
-    arrays = [
-        np.ascontiguousarray(x, dtype=np.float64)
-        for x in (a_m, b_m, c_m, a_t, b_t, c_t)
-    ]
+    arrays = [np.ascontiguousarray(x, dtype=np.float64) for x in (a_m, b_m, c_m, a_t, b_t, c_t)]
     ipm = np.ascontiguousarray(ip1_m, dtype=np.int32)
     ipt = np.ascontiguousarray(ip1_t, dtype=np.int32)
     nl = int(arrays[0].size)
@@ -723,16 +704,11 @@ def _build_21001(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t) -> _Vgd:
     return _Vgd(self)
 
 
-def _build_21002(
-    a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, a_w, b_w, c_w, ip1_w
-) -> _Vgd:
+def _build_21002(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, a_w, b_w, c_w, ip1_w) -> _Vgd:
     require_vgrid()
     lib = _load_lib()
     assert lib is not None
-    arrays = [
-        np.ascontiguousarray(x, dtype=np.float64)
-        for x in (a_m, b_m, c_m, a_t, b_t, c_t, a_w, b_w, c_w)
-    ]
+    arrays = [np.ascontiguousarray(x, dtype=np.float64) for x in (a_m, b_m, c_m, a_t, b_t, c_t, a_w, b_w, c_w)]
     ipm = np.ascontiguousarray(ip1_m, dtype=np.int32)
     ipt = np.ascontiguousarray(ip1_t, dtype=np.int32)
     ipw = np.ascontiguousarray(ip1_w, dtype=np.int32)
@@ -787,9 +763,7 @@ def rmn_levels_5100(
         return cvgd_levels_2ref_8(vgd, ni, nj, ip1_list, p0, p0_ls, in_log=in_log)
 
 
-def rmn_levels_21001(
-    a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, ip1_list, zs, zls, *, ni=1, nj=None
-) -> np.ndarray:
+def rmn_levels_21001(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, ip1_list, zs, zls, *, ni=1, nj=None) -> np.ndarray:
     with _build_21001(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t) as vgd:
         if nj is None:
             nj = max(int(np.asarray(zs).size) // ni, 1)
@@ -799,9 +773,7 @@ def rmn_levels_21001(
 def rmn_levels_21002(
     a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, a_w, b_w, c_w, ip1_w, ip1_list, zs, zls, *, ni=1, nj=None
 ) -> np.ndarray:
-    with _build_21002(
-        a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, a_w, b_w, c_w, ip1_w
-    ) as vgd:
+    with _build_21002(a_m, b_m, c_m, ip1_m, a_t, b_t, c_t, ip1_t, a_w, b_w, c_w, ip1_w) as vgd:
         if nj is None:
             nj = max(int(np.asarray(zs).size) // ni, 1)
         return cvgd_levels_2ref_8(vgd, ni, nj, ip1_list, zs, zls, in_log=False)

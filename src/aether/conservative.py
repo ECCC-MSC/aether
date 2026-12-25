@@ -11,8 +11,6 @@ This module handles grids with 1-D geographic ``x_axis`` / ``y_axis`` (L/A/B).
 
 from __future__ import annotations
 
-from typing import Tuple
-
 import numpy as np
 
 from aether.constants import DEG2RAD
@@ -56,9 +54,7 @@ def spherical_rect_area(lon0: float, lon1: float, lat0: float, lat1: float) -> f
     return float(dlon * (s1 - s0))
 
 
-def _lon_overlap_segments(
-    a0: float, a1: float, b0: float, b1: float, *, periodic: bool
-) -> list[Tuple[float, float]]:
+def _lon_overlap_segments(a0: float, a1: float, b0: float, b1: float, *, periodic: bool) -> list[tuple[float, float]]:
     """Return overlapping lon intervals (possibly split across the dateline)."""
     if not periodic:
         lo = max(a0, b0)
@@ -66,7 +62,7 @@ def _lon_overlap_segments(
         return [(lo, hi)] if hi > lo else []
 
     # Shift b into a window that can overlap a; also try ±360.
-    segs: list[Tuple[float, float]] = []
+    segs: list[tuple[float, float]] = []
     for shift in (-360.0, 0.0, 360.0):
         lo = max(a0, b0 + shift)
         hi = min(a1, b1 + shift)
@@ -93,14 +89,12 @@ def rect_overlap_area(
     if lat1 <= lat0:
         return 0.0
     total = 0.0
-    for lo, hi in _lon_overlap_segments(
-        lon_a0, lon_a1, lon_b0, lon_b1, periodic=periodic
-    ):
+    for lo, hi in _lon_overlap_segments(lon_a0, lon_a1, lon_b0, lon_b1, periodic=periodic):
         total += spherical_rect_area(lo, hi, lat0, lat1)
     return total
 
 
-def require_rectilinear_axes(grid: Grid, *, role: str) -> Tuple[np.ndarray, np.ndarray]:
+def require_rectilinear_axes(grid: Grid, *, role: str) -> tuple[np.ndarray, np.ndarray]:
     """Return (x_axis, y_axis) or raise MethodError."""
     if grid.x_axis is None or grid.y_axis is None:
         raise MethodError(
@@ -121,9 +115,7 @@ def require_rectilinear_axes(grid: Grid, *, role: str) -> Tuple[np.ndarray, np.n
     return x, y
 
 
-def cell_areas_from_edges(
-    lon_e: np.ndarray, lat_e: np.ndarray
-) -> np.ndarray:
+def cell_areas_from_edges(lon_e: np.ndarray, lat_e: np.ndarray) -> np.ndarray:
     """Per-cell spherical areas shaped ``(ny, nx)`` from edge arrays."""
     ny = lat_e.size - 1
     nx = lon_e.size - 1
@@ -208,7 +200,7 @@ def build_conservative_coo(
     method: Method,
     *,
     extrap_value: float = np.nan,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     """Build COO row/col/weight for rectilinear conservative remapping.
 
     Returns ``(row, col, weight, meta_extra)``.
@@ -266,9 +258,7 @@ def build_conservative_coo(
             dlon0 = float(dst_lon_e[id_])
             dlon1 = float(dst_lon_e[id_ + 1])
             d_idx = jd * nx_d + id_
-            i_cands = _lon_cell_candidates(
-                src_lon_e, dlon0, dlon1, nx_s, periodic=periodic
-            )
+            i_cands = _lon_cell_candidates(src_lon_e, dlon0, dlon1, nx_s, periodic=periodic)
 
             for js in range(j0, j1):
                 slat0 = float(src_lat_e[js])

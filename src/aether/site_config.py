@@ -2,6 +2,7 @@
 
 There is no absolute default. Callers skip or raise when a key is unset.
 """
+
 from __future__ import annotations
 
 import os
@@ -21,6 +22,10 @@ _ENV = {
     "matrix_source": "AETHER_MATRIX_SOURCE",
     "spi_colormap_dir": "SPI_COLORMAP_DIR",
     "wms_colormap_dir": "CMC_WMS_COLORMAP_DIR",
+    "weights_db": "AETHER_WEIGHTS_DB",
+    "weights_cache": "AETHER_WEIGHTS_CACHE",
+    "weights_miss_dir": "AETHER_WEIGHTS_MISS_DIR",
+    "weights_mode": "AETHER_WEIGHTS_MODE",
 }
 
 _CACHE: dict | None = None
@@ -51,6 +56,9 @@ def _yaml_file() -> Path | None:
         path = cand / "site.local.yaml"
         if path.is_file():
             return path
+    user_cfg = Path.home() / ".config" / "aether" / "site.yaml"
+    if user_cfg.is_file():
+        return user_cfg
     return None
 
 

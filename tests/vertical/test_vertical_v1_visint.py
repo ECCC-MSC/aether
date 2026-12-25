@@ -9,7 +9,7 @@ static-only; oracle is Visint-equivalent composition.
     . r.load.dot rpn/libs/20250306/rmn_20.0.8-inteloneapi-2025.0.4_rhel-9-amd64-64
     . r.load.dot rpn/libs/20250306/vgrid_6.9.6.1-inteloneapi-2025.0.4_rhel-9-amd64-64
     . r.load.dot rpn/libs/20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-vertical
 """
 
@@ -82,25 +82,17 @@ def test_example_shaped_5002_linear_clamped():
 
     p0_mb = np.array([1000.0, 1000.0])  # 1e5 Pa
     p0_pa = p0_mb / 0.01
-    state = np.array(
-        [[1010.0, 1020.0, 1030.0], [2010.0, 2020.0, 2030.0]], dtype=np.float64
-    )
+    state = np.array([[1010.0, 1020.0, 1030.0], [2010.0, 2020.0, 2030.0]], dtype=np.float64)
 
     out = _run_facade(src, dst, p0_mb, state, method="linear", extrap="clamped")
 
-    v_src = _visint_lnp_from_pa(
-        rmn_levels_5002(a, b, ip1, a, b, ip1, ip1, p0_pa, pref, in_log=True)
-    )
+    v_src = _visint_lnp_from_pa(rmn_levels_5002(a, b, ip1, a, b, ip1, ip1, p0_pa, pref, in_log=True))
     v_dst = _visint_lnp_from_pa(
-        rmn_levels_5002(
-            a_dst, b_dst, ip1_dst, a_dst, b_dst, ip1_dst, ip1_dst, p0_pa, pref, in_log=True
-        )
+        rmn_levels_5002(a_dst, b_dst, ip1_dst, a_dst, b_dst, ip1_dst, ip1_dst, p0_pa, pref, in_log=True)
     )
     # Sanity: facade cubes match Visint shift of Cvgd
     np.testing.assert_allclose(
-        levels_visint_lnp_mb(
-            5002, a=a, b=b, p0_mb=p0_mb, pref=pref, in_log=True, ip1=ip1
-        ),
+        levels_visint_lnp_mb(5002, a=a, b=b, p0_mb=p0_mb, pref=pref, in_log=True, ip1=ip1),
         v_src,
         atol=_ATOL,
     )
@@ -145,12 +137,8 @@ def test_testvi_2_to_6_5005(method, extrap, descending):
     p0_mb = np.array([1000.0, 1000.0])
     p0_pa = p0_mb / 0.01
 
-    state = np.stack(
-        [np.sin(levels_inc), np.tan(np.clip(levels_inc, 0.1, 1.5))], axis=0
-    )
-    deriv = np.stack(
-        [np.cos(levels_inc), 1.0 + 0.1 * levels_inc], axis=0
-    )
+    state = np.stack([np.sin(levels_inc), np.tan(np.clip(levels_inc, 0.1, 1.5))], axis=0)
+    deriv = np.stack([np.cos(levels_inc), 1.0 + 0.1 * levels_inc], axis=0)
 
     out = _run_facade(
         src,
@@ -246,9 +234,7 @@ def test_testvi_23_25_linear_clamped(vcode, builder):
 
     p0_mb = np.array([1000.0, 990.0])
     p0_pa = p0_mb / 0.01
-    state = np.array(
-        [[1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]], dtype=np.float64
-    )
+    state = np.array([[1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]], dtype=np.float64)
 
     out = _run_facade(src, dst, p0_mb, state, method="linear", extrap="clamped")
 
@@ -257,26 +243,14 @@ def test_testvi_23_25_linear_clamped(vcode, builder):
 
         ip1_s = np.arange(a_src.size, dtype=np.int64)
         ip1_d = np.arange(100, 100 + a_dst.size, dtype=np.int64)
-        v_src = _visint_lnp_from_pa(
-            rl(a_src, ip1_s, p0_pa, in_log=True)
-        )
-        v_dst = _visint_lnp_from_pa(
-            rl(a_dst, ip1_d, p0_pa, in_log=True)
-        )
+        v_src = _visint_lnp_from_pa(rl(a_src, ip1_s, p0_pa, in_log=True))
+        v_dst = _visint_lnp_from_pa(rl(a_dst, ip1_d, p0_pa, in_log=True))
     elif vcode == 1001:
-        v_src = _visint_lnp_from_pa(
-            rmn_levels_1001(a_src, b_src, ip1_src, p0_pa, in_log=True)
-        )
-        v_dst = _visint_lnp_from_pa(
-            rmn_levels_1001(a_dst, b_dst, ip1_dst, p0_pa, in_log=True)
-        )
+        v_src = _visint_lnp_from_pa(rmn_levels_1001(a_src, b_src, ip1_src, p0_pa, in_log=True))
+        v_dst = _visint_lnp_from_pa(rmn_levels_1001(a_dst, b_dst, ip1_dst, p0_pa, in_log=True))
     else:
-        v_src = _visint_lnp_from_pa(
-            rmn_levels_1002(a_src, b_src, ip1_src, p0_pa, in_log=True)
-        )
-        v_dst = _visint_lnp_from_pa(
-            rmn_levels_1002(a_dst, b_dst, ip1_dst, p0_pa, in_log=True)
-        )
+        v_src = _visint_lnp_from_pa(rmn_levels_1002(a_src, b_src, ip1_src, p0_pa, in_log=True))
+        v_dst = _visint_lnp_from_pa(rmn_levels_1002(a_dst, b_dst, ip1_dst, p0_pa, in_log=True))
 
     ref = rmn_pipeline_visint("linear", v_src, state, v_dst, extrap="clamped")
     np.testing.assert_allclose(out, ref, atol=_ATOL)

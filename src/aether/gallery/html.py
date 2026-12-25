@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping, Sequence
 from html import escape
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Sequence
+from typing import Any
+
 
 def slugify(key: str) -> str:
     s = re.sub(r"[^A-Za-z0-9._+-]+", "__", key.strip())
     return s.strip("_")[:180] or "panel"
 
 
-def _load_manifest_latest(manifest: Path) -> Dict[str, dict]:
-    latest: Dict[str, dict] = {}
+def _load_manifest_latest(manifest: Path) -> dict[str, dict]:
+    latest: dict[str, dict] = {}
     if not manifest.is_file():
         return latest
     with manifest.open(encoding="utf-8") as f:
@@ -48,7 +50,7 @@ def write_gallery_html(
 ) -> Path:
     """Write a filterable HTML gallery; missing panels show as lacune cards."""
     counts = {"ok": 0, "lacune": 0, "pending": 0, "total": len(keys)}
-    cards: List[str] = []
+    cards: list[str] = []
     for key in keys:
         slug = slugify(key)
         rec = latest.get(key, {})
@@ -78,10 +80,7 @@ def write_gallery_html(
         timing = escape(str(rec.get("timing") or ""))
         rel = escape(str(png_rel))
         if has_png:
-            img = (
-                f'<a href="{rel}" target="_blank" rel="noopener">'
-                f'<img src="{rel}" alt="{label}" loading="lazy"/></a>'
-            )
+            img = f'<a href="{rel}" target="_blank" rel="noopener"><img src="{rel}" alt="{label}" loading="lazy"/></a>'
         else:
             img = f'<div class="placeholder">{st}</div>'
         meta_bits = []
@@ -182,4 +181,3 @@ buttons.forEach(btn => btn.addEventListener('click', () => {{
     html_path.parent.mkdir(parents=True, exist_ok=True)
     html_path.write_text(html, encoding="utf-8")
     return html_path
-

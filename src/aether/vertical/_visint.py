@@ -7,7 +7,7 @@ height cubes + z0/ilmo/hbound (/lat) via ``videfset_surface``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Tuple, Union
+from typing import Union
 
 import numpy as np
 
@@ -26,19 +26,19 @@ _INTERP_OPTS = frozenset(
 _SURFACE_EXTRAP = frozenset({"surface", "surfacewind"})
 
 
-def _as_f64_1d(arr: Optional[np.ndarray]) -> Optional[np.ndarray]:
+def _as_f64_1d(arr: np.ndarray | None) -> np.ndarray | None:
     if arr is None:
         return None
     return np.ascontiguousarray(np.asarray(arr, dtype=np.float64).reshape(-1))
 
 
-def _as_i64_1d(arr: Optional[np.ndarray]) -> Optional[np.ndarray]:
+def _as_i64_1d(arr: np.ndarray | None) -> np.ndarray | None:
     if arr is None:
         return None
     return np.ascontiguousarray(np.asarray(arr, dtype=np.int64).reshape(-1))
 
 
-def _arrays_equal(a: Optional[np.ndarray], b: Optional[np.ndarray]) -> bool:
+def _arrays_equal(a: np.ndarray | None, b: np.ndarray | None) -> bool:
     if a is None and b is None:
         return True
     if a is None or b is None:
@@ -54,25 +54,25 @@ class VerticalGrid:
 
     vcode: int
     a: np.ndarray
-    b: Optional[np.ndarray] = None
-    c: Optional[np.ndarray] = None
-    pref: Optional[float] = None
-    ip1: Optional[np.ndarray] = None
-    hyb: Optional[np.ndarray] = None
-    kind: Optional[np.ndarray] = None
+    b: np.ndarray | None = None
+    c: np.ndarray | None = None
+    pref: float | None = None
+    ip1: np.ndarray | None = None
+    hyb: np.ndarray | None = None
+    kind: np.ndarray | None = None
 
     @classmethod
     def from_ab(
         cls,
         vcode: int,
         a: np.ndarray,
-        b: Optional[np.ndarray] = None,
+        b: np.ndarray | None = None,
         *,
-        pref: Optional[float] = None,
-        ip1: Optional[np.ndarray] = None,
-        hyb: Optional[np.ndarray] = None,
-        kind: Optional[np.ndarray] = None,
-    ) -> "VerticalGrid":
+        pref: float | None = None,
+        ip1: np.ndarray | None = None,
+        hyb: np.ndarray | None = None,
+        kind: np.ndarray | None = None,
+    ) -> VerticalGrid:
         return cls(
             vcode=int(vcode),
             a=_as_f64_1d(a),  # type: ignore[arg-type]
@@ -91,11 +91,11 @@ class VerticalGrid:
         b: np.ndarray,
         c: np.ndarray,
         *,
-        pref: Optional[float] = None,
-        ip1: Optional[np.ndarray] = None,
-        hyb: Optional[np.ndarray] = None,
-        kind: Optional[np.ndarray] = None,
-    ) -> "VerticalGrid":
+        pref: float | None = None,
+        ip1: np.ndarray | None = None,
+        hyb: np.ndarray | None = None,
+        kind: np.ndarray | None = None,
+    ) -> VerticalGrid:
         return cls(
             vcode=int(vcode),
             a=_as_f64_1d(a),  # type: ignore[arg-type]
@@ -107,7 +107,7 @@ class VerticalGrid:
             kind=_as_i64_1d(kind),
         )
 
-    def same_levels_as(self, other: "VerticalGrid") -> bool:
+    def same_levels_as(self, other: VerticalGrid) -> bool:
         return (
             self.vcode == other.vcode
             and _arrays_equal(self.a, other.a)
@@ -131,18 +131,18 @@ class VerticalInterpolator:
     def __init__(self) -> None:
         self._interptype = "linear"
         self._extraptype = "clamped"
-        self._src: Optional[VerticalGrid] = None
-        self._dst: Optional[VerticalGrid] = None
-        self._v_src: Optional[np.ndarray] = None
-        self._v_dst: Optional[np.ndarray] = None
-        self._posn: Optional[np.ndarray] = None
+        self._src: VerticalGrid | None = None
+        self._dst: VerticalGrid | None = None
+        self._v_src: np.ndarray | None = None
+        self._v_dst: np.ndarray | None = None
+        self._posn: np.ndarray | None = None
         self._identical = False
-        self._z_src: Optional[np.ndarray] = None
-        self._z_dst: Optional[np.ndarray] = None
-        self._z0: Optional[np.ndarray] = None
-        self._ilmo: Optional[np.ndarray] = None
-        self._hbound: Optional[np.ndarray] = None
-        self._lat: Optional[np.ndarray] = None
+        self._z_src: np.ndarray | None = None
+        self._z_dst: np.ndarray | None = None
+        self._z0: np.ndarray | None = None
+        self._ilmo: np.ndarray | None = None
+        self._hbound: np.ndarray | None = None
+        self._lat: np.ndarray | None = None
 
     def visetopt(self, option: str, value: str) -> None:
         """Set ``interptype`` or ``extraptype`` (ezinterpv case-sensitive keys)."""
@@ -178,7 +178,7 @@ class VerticalInterpolator:
         dst: VerticalGrid,
         src: VerticalGrid,
         p0_mb: np.ndarray,
-        p0_ls_mb: Optional[np.ndarray] = None,
+        p0_ls_mb: np.ndarray | None = None,
     ) -> None:
         """Build lnP cubes and FindPos once (P0 in mb, Visint units)."""
         for g, name in ((src, "src"), (dst, "dst")):
@@ -196,9 +196,7 @@ class VerticalInterpolator:
         n_ij = int(p0.size)
         p0ls = None
         if p0_ls_mb is not None:
-            p0ls = np.ascontiguousarray(
-                np.asarray(p0_ls_mb, dtype=np.float64).reshape(-1)
-            )
+            p0ls = np.ascontiguousarray(np.asarray(p0_ls_mb, dtype=np.float64).reshape(-1))
 
         def _cube(g: VerticalGrid) -> np.ndarray:
             from aether.vertical._api import levels_visint_lnp_mb
@@ -222,9 +220,7 @@ class VerticalInterpolator:
         self._dst = dst
         self._v_src = _cube(src)
         self._v_dst = _cube(dst)
-        self._identical = src.same_levels_as(dst) and np.allclose(
-            self._v_src, self._v_dst, rtol=0.0, atol=0.0
-        )
+        self._identical = src.same_levels_as(dst) and np.allclose(self._v_src, self._v_dst, rtol=0.0, atol=0.0)
         if self._identical:
             self._posn = None
         else:
@@ -243,29 +239,19 @@ class VerticalInterpolator:
         z0: np.ndarray,
         ilmo: np.ndarray,
         hbound: np.ndarray,
-        lat: Optional[np.ndarray] = None,
-        p0_ls_mb: Optional[np.ndarray] = None,
+        lat: np.ndarray | None = None,
+        p0_ls_mb: np.ndarray | None = None,
     ) -> None:
         """Videfset plus surface-layer height / SL fields (M6)."""
         self.videfset(dst, src, p0_mb, p0_ls_mb=p0_ls_mb)
         assert self._v_src is not None
         n_ij = self._v_src.shape[0]
-        self._z_src = np.ascontiguousarray(
-            np.asarray(z_src, dtype=np.float64).reshape(n_ij, -1)
-        )
-        self._z_dst = np.ascontiguousarray(
-            np.asarray(z_dst, dtype=np.float64).reshape(n_ij, -1)
-        )
+        self._z_src = np.ascontiguousarray(np.asarray(z_src, dtype=np.float64).reshape(n_ij, -1))
+        self._z_dst = np.ascontiguousarray(np.asarray(z_dst, dtype=np.float64).reshape(n_ij, -1))
         self._z0 = np.ascontiguousarray(np.asarray(z0, dtype=np.float64).reshape(-1))
         self._ilmo = np.ascontiguousarray(np.asarray(ilmo, dtype=np.float64).reshape(-1))
-        self._hbound = np.ascontiguousarray(
-            np.asarray(hbound, dtype=np.float64).reshape(-1)
-        )
-        self._lat = (
-            None
-            if lat is None
-            else np.ascontiguousarray(np.asarray(lat, dtype=np.float64).reshape(-1))
-        )
+        self._hbound = np.ascontiguousarray(np.asarray(hbound, dtype=np.float64).reshape(-1))
+        self._lat = None if lat is None else np.ascontiguousarray(np.asarray(lat, dtype=np.float64).reshape(-1))
         if self._z_src.shape[1] != self._v_src.shape[1]:
             raise ValueError("z_src levels must match src lnP levels")
         if self._z_dst.shape[1] != self._v_dst.shape[1]:  # type: ignore[union-attr]
@@ -275,19 +261,17 @@ class VerticalInterpolator:
         self,
         state_in: np.ndarray,
         *,
-        state_deriv_in: Optional[np.ndarray] = None,
+        state_deriv_in: np.ndarray | None = None,
         extrap_guide_down: float = 0.0,
         extrap_guide_up: float = 0.0,
-        state_y_in: Optional[np.ndarray] = None,
-        state_y_deriv_in: Optional[np.ndarray] = None,
-    ) -> Union[np.ndarray, Tuple[np.ndarray, ...]]:
+        state_y_in: np.ndarray | None = None,
+        state_y_deriv_in: np.ndarray | None = None,
+    ) -> Union[np.ndarray, tuple[np.ndarray, ...]]:
         """Remap ``state_in`` ``(n_ij, n_src)`` → destination levels."""
         if self._v_src is None or self._v_dst is None:
             raise MethodError("videfset required before visint", method="visint")
 
-        extrap_n = (
-            str(self._extraptype).strip().lower().replace("-", "").replace("_", "")
-        )
+        extrap_n = str(self._extraptype).strip().lower().replace("-", "").replace("_", "")
         if extrap_n in _SURFACE_EXTRAP:
             if (
                 self._z_src is None
@@ -325,32 +309,20 @@ class VerticalInterpolator:
         if state.ndim == 1:
             state = state.reshape(1, -1)
         if state.shape[0] != self._v_src.shape[0]:
-            raise ValueError(
-                f"state_in n_ij {state.shape[0]} != videfset n_ij {self._v_src.shape[0]}"
-            )
+            raise ValueError(f"state_in n_ij {state.shape[0]} != videfset n_ij {self._v_src.shape[0]}")
         if state.shape[1] != self._v_src.shape[1]:
-            raise ValueError(
-                f"state_in n_lev {state.shape[1]} != src n_lev {self._v_src.shape[1]}"
-            )
+            raise ValueError(f"state_in n_lev {state.shape[1]} != src n_lev {self._v_src.shape[1]}")
 
         if self._identical:
             out = state.copy()
-            raw = (
-                str(self._interptype)
-                .strip()
-                .lower()
-                .replace("-", "")
-                .replace("_", "")
-            )
+            raw = str(self._interptype).strip().lower().replace("-", "").replace("_", "")
             if raw in ("cubicwithderivs",) or "cubicwithderiv" in raw:
                 if state_deriv_in is None:
                     raise MethodError(
                         "cubicwithderivs requires state_deriv_in",
                         method=self._interptype,
                     )
-                deriv = np.ascontiguousarray(
-                    np.asarray(state_deriv_in, dtype=np.float64)
-                )
+                deriv = np.ascontiguousarray(np.asarray(state_deriv_in, dtype=np.float64))
                 if deriv.ndim == 1:
                     deriv = deriv.reshape(1, -1)
                 return out, deriv.copy()

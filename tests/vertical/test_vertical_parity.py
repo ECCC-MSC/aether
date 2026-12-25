@@ -3,7 +3,7 @@
 ::
 
     . r.load.dot rpn/libs/20260224/rmn_20.0.16-nvhpc-25.9.0_rhel-9-amd64-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-vertical
 """
 
@@ -111,9 +111,7 @@ def test_rmn_cubic_with_derivs_clamped_parity(ascending):
     v_src, state, v_dst = _case(ascending)
     deriv = np.full_like(state, 3.0 if ascending else -5.0)
     got, gderiv = interp_cubic_with_derivs_numpy(v_src, state, deriv, v_dst)
-    _posn, ref, rderiv = rmn_interp_cubic_with_derivs_clamped(
-        v_src, state, deriv, v_dst
-    )
+    _posn, ref, rderiv = rmn_interp_cubic_with_derivs_clamped(v_src, state, deriv, v_dst)
     np.testing.assert_allclose(got, ref, rtol=0, atol=1e-12)
     np.testing.assert_allclose(gderiv, rderiv, rtol=0, atol=1e-12)
 
@@ -121,8 +119,9 @@ def test_rmn_cubic_with_derivs_clamped_parity(ascending):
 @pytest.mark.parametrize("ascending", [True, False])
 @pytest.mark.parametrize("mode", ["lapserate", "fixed"])
 def test_rmn_linear_extrap_parity(ascending, mode):
-    from aether.vertical import interp_linear
     from support.vertical_oracle import require_rmn_interpv, rmn_pipeline_linear_extrap
+
+    from aether.vertical import interp_linear
 
     require_rmn_interpv()
     v_src, state, v_dst = _case(ascending)
@@ -149,11 +148,12 @@ def test_rmn_linear_extrap_parity(ascending, mode):
 @pytest.mark.parametrize("ascending", [True, False])
 @pytest.mark.parametrize("mode", ["lapserate", "fixed"])
 def test_rmn_cubic_lagrange_extrap_parity(ascending, mode):
-    from aether.vertical import interp_cubic_lagrange
     from support.vertical_oracle import (
         require_rmn_interpv,
         rmn_pipeline_cubic_lagrange_extrap,
     )
+
+    from aether.vertical import interp_cubic_lagrange
 
     require_rmn_interpv()
     v_src, state, v_dst = _case(ascending, n_src=9)
@@ -178,7 +178,7 @@ def test_rmn_cubic_lagrange_extrap_parity(ascending, mode):
 
 
 def test_rmn_import_smoke():
-    from support.vertical_oracle import rmn_interpv_available, require_rmn_interpv
+    from support.vertical_oracle import require_rmn_interpv, rmn_interpv_available
 
     require_rmn_interpv()
     assert rmn_interpv_available()

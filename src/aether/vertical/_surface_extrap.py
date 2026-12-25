@@ -11,8 +11,6 @@ cubes (metres above ground).
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
-
 import numpy as np
 
 from aether.errors import MethodError
@@ -52,9 +50,7 @@ def _interp_cubic_lagrange(
 
     if _mojo.available():
         try:
-            return _mojo.interp_cubic_lagrange(
-                v_src, state_src, v_dst, posn=posn, extrap="clamped"
-            )
+            return _mojo.interp_cubic_lagrange(v_src, state_src, v_dst, posn=posn, extrap="clamped")
         except Exception:
             pass
     return interp_cubic_lagrange_numpy(v_src, state_src, v_dst, posn=posn)
@@ -69,15 +65,11 @@ def _interp_cubic_with_derivs(
     *,
     extrap_enable_down: bool = False,
     extrap_enable_up: bool = False,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Cubic-with-derivs; Mojo path only when both extrap enables are False (clamped)."""
     from aether import _mojo
 
-    if (
-        not extrap_enable_down
-        and not extrap_enable_up
-        and _mojo.available()
-    ):
+    if not extrap_enable_down and not extrap_enable_up and _mojo.available():
         try:
             return _mojo.interp_cubic_with_derivs(
                 v_src,
@@ -109,7 +101,7 @@ def _as_ij_lev(a: np.ndarray, name: str, dtype=np.float64) -> np.ndarray:
     return np.ascontiguousarray(arr)
 
 
-def _surface_indices(v_src: np.ndarray) -> Tuple[int, int, int, int]:
+def _surface_indices(v_src: np.ndarray) -> tuple[int, int, int, int]:
     """Visint ``n_indexSurface`` .. ``_plus3`` as 0-based indices."""
     n = v_src.shape[1]
     if bool(v_src[0, 1] > v_src[0, 0]):
@@ -131,7 +123,7 @@ def _finite_deriv(
     return 0.5 * (y2 * inv_above + y1 * (inv_below - inv_above) - y0 * inv_below)
 
 
-def _extrap_edges(z_src: np.ndarray) -> Tuple[int, int, int, int]:
+def _extrap_edges(z_src: np.ndarray) -> tuple[int, int, int, int]:
     """Extrap1D_Surface edge indices from the height cube ordering.
 
     Returns ``(indexLowestLevel, lowestPossiblePosn, indexSurface,
@@ -170,12 +162,8 @@ def extrap_surface(
 
     for vt in range(z_dst.shape[1]):
         f = sl_state_value(z_dst[:, vt], z0, ilmo, hbound).astype(np.float64)
-        active = (posn[:, vt] == lowest_posn) & (
-            z_dst[:, vt] < z_src[:, idx_lowest]
-        )
-        out[:, vt] = np.where(
-            active, state_src[:, idx_surface] + ft * f, out[:, vt]
-        )
+        active = (posn[:, vt] == lowest_posn) & (z_dst[:, vt] < z_src[:, idx_lowest])
+        out[:, vt] = np.where(active, state_src[:, idx_surface] + ft * f, out[:, vt])
     return out
 
 
@@ -193,7 +181,7 @@ def extrap_surface_wind(
     angle_top: np.ndarray,
     lat: np.ndarray,
     angle_max: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """librmn ``Extrap1D_SurfaceWind_X``; returns ``(u_out, v_out)``."""
     z_src = _as_ij_lev(z_src, "z_src")
     z_dst = _as_ij_lev(z_dst, "z_dst")
@@ -211,9 +199,7 @@ def extrap_surface_wind(
 
     for vt in range(z_dst.shape[1]):
         f = sl_state_value_wind(z_dst[:, vt], z0, ilmo, hbound).astype(np.float64)
-        active = (posn[:, vt] == lowest_posn) & (
-            z_dst[:, vt] < z_src[:, idx_lowest]
-        )
+        active = (posn[:, vt] == lowest_posn) & (z_dst[:, vt] < z_src[:, idx_lowest])
         fraction = (z_src[:, idx_sl_top] - z_dst[:, vt]) / hbound
         angle = angle_top + fraction * float(angle_max) * np.sin(lat)
         u_out[:, vt] = np.where(active, nss * f * np.cos(angle), u_out[:, vt])
@@ -227,7 +213,7 @@ def _lagrange_with_join(
     lnp_dst: np.ndarray,
     posn: np.ndarray,
     dtdlnp: np.ndarray,
-    idx: Tuple[int, int, int, int],
+    idx: tuple[int, int, int, int],
 ) -> np.ndarray:
     """Visint ``m_interpLagrange_OneComponent``.
 
@@ -284,13 +270,13 @@ def surface_remap(
     z0: np.ndarray,
     ilmo: np.ndarray,
     hbound: np.ndarray,
-    lat: Optional[np.ndarray] = None,
-    state_deriv_src: Optional[np.ndarray] = None,
-    state_y_src: Optional[np.ndarray] = None,
-    state_y_deriv_src: Optional[np.ndarray] = None,
+    lat: np.ndarray | None = None,
+    state_deriv_src: np.ndarray | None = None,
+    state_y_src: np.ndarray | None = None,
+    state_y_deriv_src: np.ndarray | None = None,
     extrap_guide_down: float = 0.0,
     extrap_guide_up: float = 0.0,
-) -> Tuple[np.ndarray, ...]:
+) -> tuple[np.ndarray, ...]:
     """Visint surface branch: SL flux → cubic join on lnP → Extrap1D on height.
 
     Returns ``(state, deriv)`` for ``surface`` and
@@ -332,18 +318,14 @@ def surface_remap(
     )
 
     if extrap_n == "surface":
-        ft, dtdz = sl_flux_gradient(
-            state[:, i_p1], state[:, i_sfc], z_src[:, i_p1], z0a, ilmoa, hba
-        )
+        ft, dtdz = sl_flux_gradient(state[:, i_p1], state[:, i_sfc], z_src[:, i_p1], z0a, ilmoa, hba)
         dtdlnp = dzdlnp * dtdz
         state_y = None
         dtdlnp_y = None
         guide_down = float(extrap_guide_down)
     else:
         if state_y_src is None or lat is None:
-            raise MethodError(
-                "surfacewind requires state_y_in and lat", method=extrap
-            )
+            raise MethodError("surfacewind requires state_y_in and lat", method=extrap)
         state_y = _as_ij_lev(state_y_src, "state_y_src")
         lat_a = np.asarray(lat, dtype=np.float64).reshape(-1)
         nss, dudz, dvdz, angle_top, angle_max = sl_flux_gradient_wind(
@@ -364,20 +346,14 @@ def surface_remap(
         out = _lagrange_with_join(lnp_src, state, lnp_dst, posn, dtdlnp, idx)
         deriv_out = np.zeros_like(out)
         if state_y is not None:
-            out_y = _lagrange_with_join(
-                lnp_src, state_y, lnp_dst, posn, dtdlnp_y, idx
-            )
+            out_y = _lagrange_with_join(lnp_src, state_y, lnp_dst, posn, dtdlnp_y, idx)
             deriv_y = np.zeros_like(out_y)
     else:
         if state_deriv_src is None:
-            raise MethodError(
-                "cubicwithderivs requires state_deriv_in", method=method
-            )
+            raise MethodError("cubicwithderivs requires state_deriv_in", method=method)
         deriv_in = _as_ij_lev(state_deriv_src, "state_deriv_src").copy()
         deriv_in[:, i_p1] = dtdlnp
-        out, deriv_out = _interp_cubic_with_derivs(
-            lnp_src, state, deriv_in, lnp_dst, posn
-        )
+        out, deriv_out = _interp_cubic_with_derivs(lnp_src, state, deriv_in, lnp_dst, posn)
         if state_y is not None:
             if state_y_deriv_src is None:
                 raise MethodError(
@@ -386,9 +362,7 @@ def surface_remap(
                 )
             deriv_in_y = _as_ij_lev(state_y_deriv_src, "state_y_deriv_src").copy()
             deriv_in_y[:, i_p1] = dtdlnp_y
-            out_y, deriv_y = _interp_cubic_with_derivs(
-                lnp_src, state_y, deriv_in_y, lnp_dst, posn
-            )
+            out_y, deriv_y = _interp_cubic_with_derivs(lnp_src, state_y, deriv_in_y, lnp_dst, posn)
 
     if extrap_n == "surface":
         out = extrap_surface(

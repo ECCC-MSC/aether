@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import os
 from collections import defaultdict
-from typing import Optional
 
 import numpy as np
 import xarray as xr
@@ -175,11 +174,7 @@ def isolines_segments_numpy(
     for ilev, lev_v in enumerate(lev.tolist()):
         segs = _quad_segments(v00, v10, v11, v01, valid, float(lev_v), i0g, j0g, 1.0)
         if wrap_ready:
-            segs.extend(
-                _quad_segments(
-                    w00, w10, w11, w01, wvalid, float(lev_v), wi0, wj0, 1.0
-                )
-            )
+            segs.extend(_quad_segments(w00, w10, w11, w01, wvalid, float(lev_v), wi0, wj0, 1.0))
         for a, b in segs:
             i0s.append(float(a[0]))
             j0s.append(float(a[1]))
@@ -219,7 +214,7 @@ def _isolines_segments_batch(
             if mod is not None and hasattr(mod, "isolines_segments"):
                 return _mojo.isolines_segments(z, levels, bool(periodic))
             logger.debug("AETHER_ISOLINE_BACKEND=mojo but kernel unavailable; NumPy")
-        except Exception as exc:  # noqa: BLE001 — fall back to NumPy
+        except Exception as exc:
             logger.debug("Mojo isolines_segments failed (%s); using NumPy", exc)
     return isolines_segments_numpy(z, levels, periodic)
 
@@ -235,10 +230,7 @@ def _packed_to_segs(
     m = li == ilev
     if not np.any(m):
         return []
-    return [
-        ((float(a), float(b)), (float(c), float(d)))
-        for a, b, c, d in zip(i0[m], j0[m], i1[m], j1[m])
-    ]
+    return [((float(a), float(b)), (float(c), float(d))) for a, b, c, d in zip(i0[m], j0[m], i1[m], j1[m])]
 
 
 def _key(p: tuple[float, float], nx: int, periodic: bool) -> tuple[int, int]:
@@ -471,9 +463,7 @@ def _dp_keep(pts: np.ndarray, eps: float) -> np.ndarray:
     return keep
 
 
-def _simplify(
-    i: np.ndarray, j: np.ndarray, *, closed: bool, eps: float
-) -> tuple[np.ndarray, np.ndarray]:
+def _simplify(i: np.ndarray, j: np.ndarray, *, closed: bool, eps: float) -> tuple[np.ndarray, np.ndarray]:
     if eps <= 0.0 or i.size < 3:
         return i, j
     pts = np.column_stack((i, j))
@@ -493,10 +483,10 @@ def isolines(
     da: xr.DataArray,
     levels: np.ndarray | list[float],
     *,
-    x_dim: Optional[str] = None,
-    y_dim: Optional[str] = None,
-    lon_periodic: Optional[bool] = None,
-    simplify: Optional[float] = 0.35,
+    x_dim: str | None = None,
+    y_dim: str | None = None,
+    lon_periodic: bool | None = None,
+    simplify: float | None = 0.35,
 ) -> xr.Dataset:
     """Marching-squares isolines in native (i, j).
 
@@ -531,9 +521,7 @@ def isolines(
     i0a, j0a, i1a, j1a, li = _isolines_segments_batch(zc, lev, periodic)
     for ilev, lev_v in enumerate(lev.tolist()):
         m = li == int(ilev)
-        for ii_line, jj_line, closed in _link_packed(
-            i0a[m], j0a[m], i1a[m], j1a[m], nx, periodic
-        ):
+        for ii_line, jj_line, closed in _link_packed(i0a[m], j0a[m], i1a[m], j1a[m], nx, periodic):
             ii_s, jj_s = _simplify(ii_line, jj_line, closed=closed, eps=simplify_eps)
             if periodic:
                 ii_s = np.mod(ii_s, nx)

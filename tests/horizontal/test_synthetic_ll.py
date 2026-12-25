@@ -11,6 +11,7 @@ from aether.grid import Grid
 
 pytestmark = pytest.mark.h0
 
+
 def _ll_field(ny=36, nx=72, dlon=5.0, dlat=5.0):
     lon = -180.0 + dlon * np.arange(nx)
     lat = -90.0 + dlat * np.arange(ny)
@@ -27,8 +28,9 @@ def _ll_field(ny=36, nx=72, dlon=5.0, dlat=5.0):
 
 def test_lon_axis_0_360_to_minus180_query():
     """CMC rlon 0…360 must map correctly when dest lon is [-180, 180)."""
-    from aether.grid import _rectilinear_ll_to_xy
     import numpy as np
+
+    from aether.grid import _rectilinear_ll_to_xy
 
     # Source axis like GDPS rlon
     x_axis = np.linspace(0.0, 360.0, 37)  # 10°
@@ -63,9 +65,7 @@ def test_wrapped_ab_lon_axis_ll_to_xy():
     from aether.grid import _rectilinear_ll_to_xy
 
     # 360-point axis matching CMC B storage after wrap_longitude
-    x_axis = np.concatenate(
-        [np.arange(0.5, 180.0, 1.0), np.arange(-179.5, 0.0, 1.0)]
-    )
+    x_axis = np.concatenate([np.arange(0.5, 180.0, 1.0), np.arange(-179.5, 0.0, 1.0)])
     y_axis = np.linspace(-90.0, 90.0, 19)
     assert x_axis.size == 360
     lons = np.array([-90.0, 0.0, 90.0, 179.0, -179.0])
@@ -94,6 +94,7 @@ def test_l_to_n_dateline_no_undef():
     assert np.isfinite(out).all()
     truth = np.cos(np.deg2rad(dst.lat)) * np.sin(np.deg2rad(dst.lon))
     assert float(np.max(np.abs(out - truth))) < 5e-3
+
 
 def test_identity_regrid():
     ds = _ll_field()
@@ -138,7 +139,7 @@ def test_reuse_weights_rejects_different_dest_bbox(tmp_path):
     dst_b = grids.global_latlon(lon_min=-90, lon_max=90, lat_min=0, lat_max=90, dlon=10.0, dlat=10.0)
     path = tmp_path / "w.parquet"
     Regridder(ds, dst_a, method="nearest", filename=path, extrap="value")
-    with pytest.raises(WeightError, match="fingerprint|geometry|mismatch"):
+    with pytest.raises(WeightError, match=r"fingerprint|geometry|mismatch"):
         Regridder(ds, dst_b, method="nearest", filename=path, reuse_weights=True)
 
 
@@ -170,7 +171,7 @@ def test_reuse_weights_rejects_shifted_wms_mesh(tmp_path):
     dst_centre = Grid(lon=xx_c, lat=yy_c, grtyp="L")
     path = tmp_path / "w.parquet"
     Regridder(ds, dst_edge, method="nearest", filename=path, extrap="undef")
-    with pytest.raises(WeightError, match="fingerprint|geometry|mismatch"):
+    with pytest.raises(WeightError, match=r"fingerprint|geometry|mismatch"):
         Regridder(ds, dst_centre, method="nearest", filename=path, reuse_weights=True)
 
 

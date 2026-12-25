@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -27,7 +27,7 @@ class OKdTree:
     """Unit-sphere KD tree for O seeds, optionally on a 2D-strided subset."""
 
     tree: Any  # scipy.spatial.cKDTree
-    flat_idx: Optional[np.ndarray] = None  # None → identity (full mesh)
+    flat_idx: np.ndarray | None = None  # None → identity (full mesh)
     step: int = 1
 
 
@@ -58,7 +58,7 @@ def within_cell(
     lat_q: float,
     lon_c: np.ndarray,
     lat_c: np.ndarray,
-) -> Tuple[bool, np.ndarray, np.ndarray]:
+) -> tuple[bool, np.ndarray, np.ndarray]:
     """georef ``GeoRef_WithinCell`` on four corners (lon/lat each length 4).
 
     Returns ``(inside, pts_lon, pts_lat)`` with dateline-adjusted corner copies.
@@ -69,12 +69,8 @@ def within_cell(
         plon = np.where(plon < 0.0, plon + 360.0, plon)
     elif lon_q < -90.0:
         plon = np.where(plon > 0.0, plon - 360.0, plon)
-    t0 = _bary_inside(
-        lon_q, lat_q, plon[0], plat[0], plon[1], plat[1], plon[2], plat[2]
-    )
-    t1 = _bary_inside(
-        lon_q, lat_q, plon[0], plat[0], plon[2], plat[2], plon[3], plat[3]
-    )
+    t0 = _bary_inside(lon_q, lat_q, plon[0], plat[0], plon[1], plat[1], plon[2], plat[2])
+    t1 = _bary_inside(lon_q, lat_q, plon[0], plat[0], plon[2], plat[2], plon[3], plat[3])
     return bool(t0 or t1), plon, plat
 
 
@@ -83,7 +79,7 @@ def vertex_map(
     plat: np.ndarray,
     lon_q: float,
     lat_q: float,
-) -> Tuple[float, float]:
+) -> tuple[float, float]:
     """georef ``Vertex_Map`` — map query into unit cell local (lx, ly).
 
     Corner order: L0(0,0), L1(0,1), L2(1,1), L3(1,0).
@@ -213,7 +209,7 @@ def nearest_seeds(
     n = int(lon_q.size)
     k = max(1, min(int(k), lon_g.size))
 
-    okd: Optional[OKdTree] = None
+    okd: OKdTree | None = None
     raw_tree = tree
     if isinstance(tree, OKdTree):
         okd = tree
@@ -222,9 +218,7 @@ def nearest_seeds(
         okd = build_o_kdtree(lon_g, lat_g)
         raw_tree = okd.tree
 
-    _dist, idx = raw_tree.query(
-        _mesh_xyz(lon_q, lat_q), k=k, workers=kd_workers()
-    )
+    _dist, idx = raw_tree.query(_mesh_xyz(lon_q, lat_q), k=k, workers=kd_workers())
     if k == 1:
         idx = idx.reshape(-1, 1)
     idx = np.asarray(idx, dtype=np.int64).reshape(n, k)
@@ -237,7 +231,7 @@ def build_o_kdtree(
     lon_grid: np.ndarray,
     lat_grid: np.ndarray,
     *,
-    step: Optional[int] = None,
+    step: int | None = None,
 ) -> OKdTree:
     """Build the unit-sphere KD tree used by :func:`nearest_seeds`.
 
@@ -257,7 +251,7 @@ def build_o_kdtree(
         step = _o_kd_step(n_mesh)
     step = max(1, int(step))
 
-    flat_idx: Optional[np.ndarray] = None
+    flat_idx: np.ndarray | None = None
     if step > 1:
         lon_s = lon_g[::step, ::step]
         lat_s = lat_g[::step, ::step]
@@ -283,9 +277,9 @@ def _cell_corners(
     dx: int,
     dy: int,
     *,
-    ny: Optional[int] = None,
-    bdy: Optional[Any] = None,
-) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    ny: int | None = None,
+    bdy: Any | None = None,
+) -> tuple[np.ndarray, np.ndarray] | None:
     """Four flat indices for the quad at offset (dx, dy) from seed ``idx``."""
     # Matching GeoRef_LL2XY_O WithinCell argument order for each (dx, dy).
     # Relative (di, dj) from seed for corners L0..L3.
@@ -328,8 +322,8 @@ def o_ll_to_xy_from_seeds(
     lat: np.ndarray,
     seeds: np.ndarray,
     *,
-    bdy: Optional[Any] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    bdy: Any | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Fractional indices from precomputed nearest flat indices ``(n, k)``."""
     lon_g = wrap_longitude(np.asarray(lon_grid, dtype=np.float64))
     lat_g = np.asarray(lat_grid, dtype=np.float64)
@@ -400,7 +394,7 @@ def o_ll_to_xy(
     lat: np.ndarray,
     *,
     k: int = O_N_NEAR,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """georef ``GeoRef_LL2XY_O`` — Lon/Lat → fractional grid indices."""
     seeds = nearest_seeds(lon_grid, lat_grid, lon, lat, k=k)
     return o_ll_to_xy_from_seeds(lon_grid, lat_grid, lon, lat, seeds)
@@ -411,7 +405,7 @@ def o_xy_to_ll(
     lat_grid: np.ndarray,
     x: np.ndarray,
     y: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """georef ``GeoRef_XY2LL_O`` — fractional indices → Lon/Lat (vectorized)."""
     lon_g = wrap_longitude(np.asarray(lon_grid, dtype=np.float64))
     lat_g = np.asarray(lat_grid, dtype=np.float64)

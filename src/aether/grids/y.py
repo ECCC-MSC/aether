@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -24,9 +24,7 @@ class YHandler(BaseGridHandler):
         ax = kwargs.get("ax")
         ay = kwargs.get("ay")
         if ax is None or ay is None:
-            raise GridError(
-                "Y-grid requires lon (ax) and lat (ay) point arrays", grtyp="Y"
-            )
+            raise GridError("Y-grid requires lon (ax) and lat (ay) point arrays", grtyp="Y")
         ig1 = int(kwargs.get("ig1", 0))
         ig2 = int(kwargs.get("ig2", 0))
         ig3 = int(kwargs.get("ig3", 0))
@@ -39,7 +37,7 @@ class YHandler(BaseGridHandler):
             lat = lat.reshape(1, -1)
         return Grid(lon, lat, grtyp="Y", attrs=attrs)
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         """Prefer analytic rotated-panel indices when pole + axes are present."""
         out = rotated_egrid_ll_to_xy(grid, lon, lat)
         if out is not None:

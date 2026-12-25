@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Optional, Tuple
 
 import numpy as np
 
@@ -71,9 +70,9 @@ def _build_aggregation_coo_numpy(
     ny_d: int,
     R: int,
     naggrmax: int,
-    wet: Optional[np.ndarray],
-    dst_bdy: Optional[OceanBdy],
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    wet: np.ndarray | None,
+    dst_bdy: OceanBdy | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """NumPy/Python reference: per-dest lists + sets."""
     n_dst = ny_d * nx_d
     use_bdy = dst_bdy is not None and dst_bdy.active
@@ -97,9 +96,7 @@ def _build_aggregation_coo_numpy(
             for dj in range(-R, R + 1):
                 for di in range(-R, R + 1):
                     if use_bdy:
-                        id_, jd = ocean_neighbor(
-                            icl, jcl, di, dj, nx_d, ny_d, dst_bdy
-                        )
+                        id_, jd = ocean_neighbor(icl, jcl, di, dj, nx_d, ny_d, dst_bdy)
                     else:
                         id_ = icl + di
                         jd = jcl + dj
@@ -140,9 +137,9 @@ def build_aggregation_coo(
     *,
     nwgt: int = 0,
     naggrmax: int = NAGGRMAX_DEFAULT,
-    src_valid: Optional[np.ndarray] = None,
-    dst_bdy: Optional[OceanBdy] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    src_valid: np.ndarray | None = None,
+    dst_bdy: OceanBdy | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build equal-weight aggregation COO ``(row, col, weight)``.
 
     Parameters
@@ -165,7 +162,7 @@ def build_aggregation_coo(
     ny_d, nx_d = int(dst.ny), int(dst.nx)
     n_dst = ny_d * nx_d
 
-    wet: Optional[np.ndarray] = None
+    wet: np.ndarray | None = None
     if src_valid is not None:
         wet = np.asarray(src_valid, dtype=np.bool_).reshape(ny_s, nx_s)
 

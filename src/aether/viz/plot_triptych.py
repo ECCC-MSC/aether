@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Dict, Mapping, Optional, Sequence, Tuple, Union
+from typing import Union
 
 import numpy as np
 import xarray as xr
@@ -53,9 +54,9 @@ def _short_origin(origin: str, *, max_len: int = 58) -> str:
     return text[:head] + "…" + text[-tail:]
 
 
-def _grid_rpn_meta(grid: Grid) -> Dict[str, object]:
+def _grid_rpn_meta(grid: Grid) -> dict[str, object]:
     """Collect grtyp / ni / nj / ig* / grid for a slash-joined table cell."""
-    meta: Dict[str, object] = {
+    meta: dict[str, object] = {
         "grtyp": grid.grtyp,
         "ni": grid.attrs.get("ni", grid.nx),
         "nj": grid.attrs.get("nj", grid.ny),
@@ -76,7 +77,7 @@ def _slash_meta_row(src_grid: Grid, dst_grid: Grid) -> list[str]:
             keys.append(k)
     label = " / ".join(keys)
 
-    def _fmt(meta: Dict[str, object]) -> str:
+    def _fmt(meta: dict[str, object]) -> str:
         return " / ".join(str(meta[k]) if k in meta else "—" for k in keys)
 
     return [label, _fmt(src), _fmt(dst)]
@@ -86,10 +87,10 @@ def _info_table_cells(
     src_grid: Grid,
     dst_grid: Grid,
     *,
-    timings: Optional[Mapping[str, float]] = None,
-    sources: Optional[Mapping[str, str]] = None,
-    extra: Optional[Mapping[str, str]] = None,
-) -> Tuple[Sequence[str], Sequence[Sequence[str]]]:
+    timings: Mapping[str, float] | None = None,
+    sources: Mapping[str, str] | None = None,
+    extra: Mapping[str, str] | None = None,
+) -> tuple[Sequence[str], Sequence[Sequence[str]]]:
     """Build a compact src|dst metadata table (family, origin, extent, …)."""
     col_labels = ["", _grid_col_label(src_grid), _grid_col_label(dst_grid)]
     src_origin = "—"
@@ -170,11 +171,11 @@ def plot_regrid_triptych(
     *,
     src_grid: Grid,
     dst_grid: Grid,
-    out: Optional[Union[str, Path]] = None,
-    title: Optional[str] = None,
-    timings: Optional[Mapping[str, float]] = None,
-    sources: Optional[Mapping[str, str]] = None,
-    extra: Optional[Mapping[str, str]] = None,
+    out: Union[str, Path] | None = None,
+    title: str | None = None,
+    timings: Mapping[str, float] | None = None,
+    sources: Mapping[str, str] | None = None,
+    extra: Mapping[str, str] | None = None,
     mesh_stride_src: int = 20,
     mesh_stride_dst: int = 20,
     coastline: bool = True,
@@ -225,9 +226,7 @@ def plot_regrid_triptych(
     norm = Normalize(vmin=vmin, vmax=vmax)
 
     t = dict(timings or {})
-    sub_native = (
-        f"open {_fmt_seconds(t['open'])}" if "open" in t else fst_family(src_grid.grtyp)
-    )
+    sub_native = f"open {_fmt_seconds(t['open'])}" if "open" in t else fst_family(src_grid.grtyp)
     if src_u_native:
         sub_native = f"native yin|yang · {sub_native}"
     if "build" in t or "apply" in t:
@@ -262,19 +261,13 @@ def plot_regrid_triptych(
     left_w = 1.35 if src_u_native else 1.0
     mid_w = 1.35 if dst_u_native else 1.0
     right_w = 1.35 if dst_u_native else 1.0
-    gs = outer[1].subgridspec(
-        1, 4, width_ratios=[left_w, mid_w, right_w, 0.04], wspace=0.10
-    )
+    gs = outer[1].subgridspec(1, 4, width_ratios=[left_w, mid_w, right_w, 0.04], wspace=0.10)
 
     def _panel_title(ax, headline: str, subtitle: str) -> None:
         ax.set_title(f"{headline}\n{subtitle}", fontsize=10, pad=6)
 
-    def _prep_geo(ax, proj, *, grid: Optional[Grid] = None) -> None:
-        extent = (
-            _geo_extent_for_grid(grid)
-            if grid is not None
-            else [-180.0, 180.0, -90.0, 90.0]
-        )
+    def _prep_geo(ax, proj, *, grid: Grid | None = None) -> None:
+        extent = _geo_extent_for_grid(grid) if grid is not None else [-180.0, 180.0, -90.0, 90.0]
         ax.set_extent(extent, crs=ccrs.PlateCarree() if use_cartopy else proj)
         if _is_polar_stereo(grid):
             ax.set_aspect("equal")
@@ -320,11 +313,7 @@ def plot_regrid_triptych(
             draw_data=True,
         )
     else:
-        ax0 = (
-            fig.add_subplot(gs[0, 0], projection=proj_src)
-            if use_cartopy
-            else fig.add_subplot(gs[0, 0])
-        )
+        ax0 = fig.add_subplot(gs[0, 0], projection=proj_src) if use_cartopy else fig.add_subplot(gs[0, 0])
         if use_cartopy:
             _prep_geo(ax0, proj_src, grid=src_grid)
         m0 = _pcolormesh_geo(
@@ -368,11 +357,7 @@ def plot_regrid_triptych(
         if m0 is None:
             m0 = pcm_r
     else:
-        ax1 = (
-            fig.add_subplot(gs[0, 1], projection=proj_dst)
-            if use_cartopy
-            else fig.add_subplot(gs[0, 1])
-        )
+        ax1 = fig.add_subplot(gs[0, 1], projection=proj_dst) if use_cartopy else fig.add_subplot(gs[0, 1])
         if use_cartopy:
             _prep_geo(ax1, proj_dst, grid=dst_grid)
         pcm_r = _pcolormesh_geo(
@@ -408,11 +393,7 @@ def plot_regrid_triptych(
             draw_data=False,
         )
     else:
-        ax2 = (
-            fig.add_subplot(gs[0, 2], projection=proj_dst)
-            if use_cartopy
-            else fig.add_subplot(gs[0, 2])
-        )
+        ax2 = fig.add_subplot(gs[0, 2], projection=proj_dst) if use_cartopy else fig.add_subplot(gs[0, 2])
         if use_cartopy:
             _prep_geo(ax2, proj_dst, grid=dst_grid)
         _draw_mesh(

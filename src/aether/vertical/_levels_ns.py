@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, Sequence, Union
+from collections.abc import Sequence
+from typing import Any, Union
 
 import numpy as np
 
@@ -24,8 +25,8 @@ def sigma(values: Union[Sequence[float], np.ndarray], *, dim_name: str = "vertic
 def eta(
     values: Union[Sequence[float], np.ndarray],
     *,
-    ptop_hpa: Optional[float] = None,
-    ptop_pa: Optional[float] = None,
+    ptop_hpa: float | None = None,
+    ptop_pa: float | None = None,
     dim_name: str = "vertical",
 ) -> Axis:
     return Axis.eta(values, ptop_hpa=ptop_hpa, ptop_pa=ptop_pa, dim_name=dim_name)
@@ -42,13 +43,13 @@ def height_asl_m(values: Union[Sequence[float], np.ndarray], *, dim_name: str = 
 def hybrid(
     vcode: int,
     a: Union[Sequence[float], np.ndarray],
-    b: Optional[Union[Sequence[float], np.ndarray]] = None,
-    c: Optional[Union[Sequence[float], np.ndarray]] = None,
+    b: Union[Sequence[float], np.ndarray] | None = None,
+    c: Union[Sequence[float], np.ndarray] | None = None,
     *,
-    pref: Optional[float] = None,
-    ip1: Optional[Union[Sequence[int], np.ndarray]] = None,
-    hyb: Optional[Union[Sequence[float], np.ndarray]] = None,
-    values: Optional[Union[Sequence[float], np.ndarray]] = None,
+    pref: float | None = None,
+    ip1: Union[Sequence[int], np.ndarray] | None = None,
+    hyb: Union[Sequence[float], np.ndarray] | None = None,
+    values: Union[Sequence[float], np.ndarray] | None = None,
     dim_name: str = "vertical",
 ) -> Axis:
     return Axis.hybrid(
@@ -64,11 +65,11 @@ def hybrid(
     )
 
 
-def from_dataarray(da: Any, *, vertical_dim: Optional[str] = None) -> Axis:
+def from_dataarray(da: Any, *, vertical_dim: str | None = None) -> Axis:
     return Axis.from_dataarray(da, vertical_dim=vertical_dim)
 
 
-def from_dataset(ds: Any, *, var: Optional[str] = None, vertical_dim: Optional[str] = None) -> Axis:
+def from_dataset(ds: Any, *, var: str | None = None, vertical_dim: str | None = None) -> Axis:
     return Axis.from_dataset(ds, var=var, vertical_dim=vertical_dim)
 
 

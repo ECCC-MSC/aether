@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-
-from aether import Regridder, grids
 from support.georef_oracle import aether_l_from_params
 from support.parity_harness import smooth_field
+
+from aether import Regridder, grids
 
 pytestmark = pytest.mark.ezscint
 
@@ -85,9 +85,7 @@ def test_ezscint_nearest_wms_dest_categorical():
 
     dst = grids.wms_tile(-100.0, 40.0, -60.0, 60.0, 64, 64, sample="endpoints", row0="north")
 
-    aether_out = np.asarray(
-        Regridder(src, dst, method="nearest", extrap="value")(field), dtype=np.float64
-    )
+    aether_out = np.asarray(Regridder(src, dst, method="nearest", extrap="value")(field), dtype=np.float64)
     gdid = define_synth_l_gdid(ni, nj, lat0=lat0, lon0=lon0, dlat=dlat, dlon=dlon)
     ezsetopt("interp_degree", "nearest")
     lon_q = np.where(dst.lon < 0.0, dst.lon + 360.0, dst.lon)

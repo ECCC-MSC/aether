@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from aether import Regridder, grids
+from aether.errors import AetherError
 from aether.grid import Grid
 from aether.masks import (
     apply_land_fill,
@@ -14,7 +15,6 @@ from aether.masks import (
     normalize_land_opts,
     normalize_nsprd,
 )
-from aether.errors import AetherError
 from aether.weights import Weights
 
 pytestmark = pytest.mark.h0
@@ -92,13 +92,9 @@ def test_src_mask_ctor_equivalent_to_ma():
         src_mask=wet.astype(np.float64),
     )
     out_ctor = rg(field)
-    out_ma = Regridder(src, dst, method="nearest", extrap="value")(
-        np.ma.array(field, mask=land)
-    )
+    out_ma = Regridder(src, dst, method="nearest", extrap="value")(np.ma.array(field, mask=land))
     # Same wet/land pattern on dest
-    np.testing.assert_array_equal(
-        np.ma.getmaskarray(out_ctor), np.ma.getmaskarray(out_ma)
-    )
+    np.testing.assert_array_equal(np.ma.getmaskarray(out_ctor), np.ma.getmaskarray(out_ma))
 
 
 def test_dst_mask_mtrsh_and_zland_zero():
@@ -149,9 +145,7 @@ def test_landval_noop_leaves_extrap():
     lon2d, lat2d = np.meshgrid(lon, lat, indexing="xy")
     src = Grid(lon2d, lat2d, grtyp="L", x_axis=lon, y_axis=lat)
     dst = grids.global_latlon(dlon=20.0, dlat=20.0)
-    rg = Regridder(
-        src, dst, method="bilinear", extrap="undef", landval=-999.9, zland=False
-    )
+    rg = Regridder(src, dst, method="bilinear", extrap="undef", landval=-999.9, zland=False)
     out = rg(np.ones(src.shape))
     assert not np.ma.isMaskedArray(out)
     assert np.isnan(out).any()
@@ -179,9 +173,7 @@ def test_normalize_land_opts_active():
     assert not opts.active
     opts2 = normalize_land_opts(zland=True)
     assert opts2.active and opts2.landval == 0.0
-    opts3 = normalize_land_opts(
-        dst_mask=np.ones((2, 2)), n_dst=4, dst_shape=(2, 2)
-    )
+    opts3 = normalize_land_opts(dst_mask=np.ones((2, 2)), n_dst=4, dst_shape=(2, 2))
     assert opts3.active
 
 
@@ -214,12 +206,8 @@ def test_nsprd0_identical_to_masked_path():
     land = np.zeros(src.shape, dtype=bool)
     land[:, -1] = True
     wet = ~land
-    rg0 = Regridder(
-        src, dst, method="nearest", extrap="value", src_mask=wet, nsprd=0
-    )
-    rg1 = Regridder(
-        src, dst, method="nearest", extrap="value", src_mask=wet, nsprd=0
-    )
+    rg0 = Regridder(src, dst, method="nearest", extrap="value", src_mask=wet, nsprd=0)
+    rg1 = Regridder(src, dst, method="nearest", extrap="value", src_mask=wet, nsprd=0)
     np.testing.assert_array_equal(rg0(field), rg1(field))
 
 
@@ -231,9 +219,7 @@ def test_nsprd_fills_coast_for_remap():
     land[:, 2] = True  # middle column land
     field[land] = -999.0
     wet = ~land
-    rg0 = Regridder(
-        src, dst, method="nearest", extrap="value", extrap_value=np.nan, src_mask=wet
-    )
+    rg0 = Regridder(src, dst, method="nearest", extrap="value", extrap_value=np.nan, src_mask=wet)
     rg1 = Regridder(
         src,
         dst,
@@ -311,16 +297,12 @@ def test_u_panel_nsprd_fills_land_column():
     yin = Grid(lon2d, lat2d, grtyp="Y", x_axis=lon, y_axis=lat)
     yang = Grid(lon2d + 40.0, lat2d, grtyp="Y", x_axis=lon + 40.0, y_axis=lat)
     dst = Grid(lon2d, lat2d, grtyp="L", x_axis=lon, y_axis=lat)
-    field = np.concatenate(
-        [np.full(yin.shape, 7.0), np.full(yang.shape, 7.0)], axis=0
-    )
+    field = np.concatenate([np.full(yin.shape, 7.0), np.full(yang.shape, 7.0)], axis=0)
     land = np.zeros(field.shape, dtype=bool)
     land[: yin.ny, 2] = True
     field[land] = -999.0
     wet = ~land
-    rg0 = Regridder.from_yin_yang(
-        yin, yang, dst, method="nearest", extrap="value", extrap_value=np.nan, src_mask=wet
-    )
+    rg0 = Regridder.from_yin_yang(yin, yang, dst, method="nearest", extrap="value", extrap_value=np.nan, src_mask=wet)
     rg1 = Regridder.from_yin_yang(
         yin,
         yang,
@@ -351,12 +333,8 @@ def test_o_uv_nsprd_fills_land_column():
     uu[land] = np.nan
     vv[land] = np.nan
     wet = ~land
-    rg0 = Regridder(
-        src, dst, method="nearest", src_mask=wet, nsprd=0, extrap="undef"
-    )
-    rg1 = Regridder(
-        src, dst, method="nearest", src_mask=wet, nsprd=1, extrap="undef"
-    )
+    rg0 = Regridder(src, dst, method="nearest", src_mask=wet, nsprd=0, extrap="undef")
+    rg1 = Regridder(src, dst, method="nearest", src_mask=wet, nsprd=1, extrap="undef")
     u0, _v0 = rg0.apply_uv(uu, vv, mode="interpuv")
     u1, v1 = rg1.apply_uv(uu, vv, mode="interpuv")
     assert np.any(~np.isfinite(u0[:, 2]))

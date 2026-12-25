@@ -18,6 +18,7 @@ from aether.rpn_grids import rotated_egrid_to_lonlat, wrap_longitude
 
 pytestmark = pytest.mark.h0
 
+
 def _smooth(lon, lat):
     return np.cos(np.deg2rad(lat)) * np.sin(np.deg2rad(lon))
 
@@ -115,12 +116,8 @@ def test_maskyy_ownership_core_vs_outside():
 
     xlat1, xlon1, xlat2, xlon2 = pole
     # Core center (yin) vs high latitude outside AY window (yang / OOB).
-    lat_c, lon_c = rotated_egrid_to_lonlat(
-        xlat1, xlon1, xlat2, xlon2, np.array([0.0]), np.array([180.0])
-    )
-    lat_o, lon_o = rotated_egrid_to_lonlat(
-        xlat1, xlon1, xlat2, xlon2, np.array([80.0]), np.array([180.0])
-    )
+    lat_c, lon_c = rotated_egrid_to_lonlat(xlat1, xlon1, xlat2, xlon2, np.array([0.0]), np.array([180.0]))
+    lat_o, lon_o = rotated_egrid_to_lonlat(xlat1, xlon1, xlat2, xlon2, np.array([80.0]), np.array([180.0]))
     dst = Grid(
         wrap_longitude(
             np.array(
@@ -151,9 +148,7 @@ def test_maskyy_ownership_core_vs_outside():
 def test_maskyy_merge_yin_priority_on_overlap():
     yin, yin_pole, _, _ = _full_yin_panel(ni=48, nj=33)
     yang, yang_pole = _yang_companion(ni=yin.nx, nj=25)
-    field = np.concatenate(
-        [np.full(yin.shape, 10.0), np.full(yang.shape, 20.0)], axis=0
-    )
+    field = np.concatenate([np.full(yin.shape, 10.0), np.full(yang.shape, 20.0)], axis=0)
     src = Grid(
         np.concatenate([yin.lon, yang.lon], axis=0),
         np.concatenate([yin.lat, yang.lat], axis=0),
@@ -184,9 +179,7 @@ def test_maskyy_merge_yin_priority_on_overlap():
 def test_maskyy_fallback_without_poles_uses_kd():
     yin = grids.latlon(np.linspace(-120.0, -60.0, 21), np.linspace(20.0, 60.0, 15))
     yang = grids.latlon(np.linspace(60.0, 120.0, 21), np.linspace(-40.0, 0.0, 15))
-    field = np.concatenate(
-        [_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0
-    )
+    field = np.concatenate([_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0)
     src = Grid(
         np.concatenate([yin.lon, yang.lon], axis=0),
         np.concatenate([yin.lat, yang.lat], axis=0),
@@ -206,9 +199,7 @@ def test_from_yin_yang_with_poles_uses_maskyy():
     dst = grids.global_latlon(dlon=20.0, dlat=20.0)
     yin.attrs["yin_pole"] = yin_pole
     yang.attrs["yang_pole"] = yang_pole
-    field = np.concatenate(
-        [_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0
-    )
+    field = np.concatenate([_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0)
     rg = Regridder.from_yin_yang(yin, yang, dst, method="nearest", extrap="undef")
     out = rg(field)
     assert out.shape == dst.shape

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -20,7 +20,7 @@ def rlon_librmn_branch(rlon: np.ndarray) -> np.ndarray:
     return np.where(rlon < 0.0, rlon + 360.0, rlon)
 
 
-def e_analytic_spacing(ni: int, nj: int) -> Tuple[float, float, float]:
+def e_analytic_spacing(ni: int, nj: int) -> tuple[float, float, float]:
     """librmn ``ez_ll2ergd`` / georef ``GeoRef_LL2XY_E`` spacing.
 
     Returns ``(dellon, dellat, xlat0)`` with ``xlon0 = 0``.
@@ -35,7 +35,7 @@ def e_analytic_spacing(ni: int, nj: int) -> Tuple[float, float, float]:
     return dellon, dellat, xlat0
 
 
-def e_analytic_axes(ni: int, nj: int) -> Tuple[np.ndarray, np.ndarray]:
+def e_analytic_axes(ni: int, nj: int) -> tuple[np.ndarray, np.ndarray]:
     """Positional ``ax``/``ay`` matching pure-E analytic centres."""
     dellon, dellat, xlat0 = e_analytic_spacing(ni, nj)
     ax = np.arange(int(ni), dtype=np.float64) * dellon
@@ -43,7 +43,7 @@ def e_analytic_axes(ni: int, nj: int) -> Tuple[np.ndarray, np.ndarray]:
     return ax, ay
 
 
-def uses_analytic_e(grid: "Grid") -> bool:
+def uses_analytic_e(grid: Grid) -> bool:
     """True for pure-E analytic projectors; False for regional ``>>``/``^^`` E.
 
     Prefer explicit attrs from ``EHandler.from_rpn``. Otherwise compare axes to
@@ -63,10 +63,7 @@ def uses_analytic_e(grid: "Grid") -> bool:
     ay = np.asarray(grid.y_axis, dtype=np.float64).reshape(-1)
     if ax.size != ni or ay.size != nj:
         return False
-    return bool(
-        np.allclose(ax, ax_e, rtol=0.0, atol=1e-5)
-        and np.allclose(ay, ay_e, rtol=0.0, atol=1e-5)
-    )
+    return bool(np.allclose(ax, ax_e, rtol=0.0, atol=1e-5) and np.allclose(ay, ay_e, rtol=0.0, atol=1e-5))
 
 
 def analytic_e_ll_to_xy(
@@ -78,7 +75,7 @@ def analytic_e_ll_to_xy(
     lat: np.ndarray,
     ni: int,
     nj: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """0-based fractional indices matching librmn ``gdxyfll`` on grtyp E."""
     dellon, dellat, xlat0 = e_analytic_spacing(ni, nj)
     rlat, rlon = geographic_to_rotated_egrid(xlat1, xlon1, xlat2, xlon2, lat, lon)
@@ -97,7 +94,7 @@ def analytic_e_xy_to_ll(
     y: np.ndarray,
     ni: int,
     nj: int,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """0-based fractional indices → lon/lat (librmn ``gdllfxy`` E inverse)."""
     from aether.rpn_grids import rotated_egrid_to_lonlat
 
@@ -150,9 +147,7 @@ def ez_cherche_axis_index(val: np.ndarray, axis: np.ndarray) -> np.ndarray:
     return np.where(np.isfinite(v), x, np.nan)
 
 
-def rotated_egrid_ll_to_xy(
-    grid: "Grid", lon: np.ndarray, lat: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray] | None:
+def rotated_egrid_ll_to_xy(grid: Grid, lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
     """Return fractional indices if pole attrs + axes present; else None.
 
     Rotated lon is mapped to ``[0, 360)`` (librmn/SPI) before axis interp.
@@ -177,9 +172,7 @@ def rotated_egrid_ll_to_xy(
     span = float(np.nanmax(grid.x_axis) - np.nanmin(grid.x_axis))
     periodic = span > LON_SPAN_GLOBAL_DEG
     if periodic:
-        return rectilinear_ll_to_xy(
-            rlon, rlat, grid.x_axis, grid.y_axis, periodic=True
-        )
+        return rectilinear_ll_to_xy(rlon, rlat, grid.x_axis, grid.y_axis, periodic=True)
     x_axis = np.asarray(grid.x_axis, dtype=np.float64).reshape(-1)
     y_axis = np.asarray(grid.y_axis, dtype=np.float64).reshape(-1)
     xmin = float(np.nanmin(x_axis))
@@ -191,9 +184,7 @@ def rotated_egrid_ll_to_xy(
     return np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
 
 
-def rotated_egrid_xy_to_ll(
-    grid: "Grid", x: np.ndarray, y: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray] | None:
+def rotated_egrid_xy_to_ll(grid: Grid, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
     """Fractional indices → lon/lat via tic/tac interp then E/Z rotation."""
     from aether.grids._common import sample_axis_1d
     from aether.rpn_grids import rotated_egrid_to_lonlat

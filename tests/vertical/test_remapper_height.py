@@ -87,9 +87,7 @@ def test_height_abort_above_raises():
 def test_height_agl_nearest_and_gz_pressure():
     src_m = np.array([0.0, 1000.0])
     da = _height_cube(levels_m=src_m, kind="height_agl")
-    out = vinterp(
-        da, to=levels.height_agl_m([0.0, 1000.0]), method="nearest", extrap="clamp"
-    )
+    out = vinterp(da, to=levels.height_agl_m([0.0, 1000.0]), method="nearest", extrap="clamp")
     np.testing.assert_allclose(out.sel(vertical=0).values, 0.0, atol=1e-12)
     np.testing.assert_allclose(out.sel(vertical=1000).values, 1.0, atol=1e-12)
     assert out.vertical.attrs["standard_name"] == "height_above_ground"

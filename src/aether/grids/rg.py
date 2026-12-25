@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -80,14 +80,12 @@ class RGHandler(BaseGridHandler):
                     "grid": attrs.get("grid", f"{kind_u}{n_val}"),
                 },
             )
-        return super().from_dataset(
-            obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis
-        )
+        return super().from_dataset(obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis)
 
     def lon_periodic(self, grid) -> bool:
         return True
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         """Not used for remapping — RG uses a dedicated weight builder.
 
         Returns NaN fractional indices so accidental stencil use fails loudly

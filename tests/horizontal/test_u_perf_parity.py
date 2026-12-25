@@ -13,6 +13,7 @@ from aether.rpn_grids import rotated_egrid_to_lonlat, wrap_longitude
 
 pytestmark = pytest.mark.h0
 
+
 def _smooth(lon, lat):
     return np.sin(np.deg2rad(lon)) * np.cos(np.deg2rad(lat))
 
@@ -75,9 +76,7 @@ def test_y_panel_analytic_axes_when_pole():
 
 def test_regrid_u_panels_footprint_covers_both():
     yin, yang = _yin_yang_panels()
-    field_u = np.concatenate(
-        [_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0
-    )
+    field_u = np.concatenate([_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0)
     src = Grid(
         np.concatenate([yin.lon, yang.lon], axis=0),
         np.concatenate([yin.lat, yang.lat], axis=0),
@@ -105,18 +104,14 @@ def test_panel_footprint_mask_kd_fallback():
 def test_u_panel_regrid_matches_remap_all_then_mask(method):
     """Footprint-first agrees with remap-all-then-mask on exclusive cells."""
     yin, yang = _yin_yang_panels()
-    field_u = np.concatenate(
-        [_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0
-    )
+    field_u = np.concatenate([_smooth(yin.lon, yin.lat), _smooth(yang.lon, yang.lat)], axis=0)
     src = Grid(
         np.concatenate([yin.lon, yang.lon], axis=0),
         np.concatenate([yin.lat, yang.lat], axis=0),
         grtyp="U",
         attrs={"yin_ny": yin.ny},
     )
-    dst = grids.global_latlon(
-        lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=5.0, dlat=5.0
-    )
+    dst = grids.global_latlon(lon_min=-150.0, lon_max=150.0, lat_min=-50.0, lat_max=70.0, dlon=5.0, dlat=5.0)
     got = _regrid_u_panels(src, field_u, dst, method=method)
     yin_g = _y_panel_from_u(yin.lon, yin.lat, src.attrs, None)
     yang_g = _y_panel_from_u(yang.lon, yang.lat, src.attrs, None)

@@ -7,12 +7,12 @@ import pytest
 import xarray as xr
 
 from aether import MethodError, Regridder
+from aether.build import build_weights
 from aether.grid import Grid
 from aether.grids._from_dataset import harvest_cf_fst_attrs
 from aether.grids.u import y_panel_from_u
 from aether.rpn_grids import rotated_egrid_to_lonlat, wrap_longitude
 from aether.uv import apply_uv_interpuv, apply_uv_interpuv_to_u, uv2wd, wd2uv
-from aether.build import build_weights
 
 pytestmark = pytest.mark.h0
 
@@ -72,9 +72,7 @@ def test_u_uv2wd_wd2uv_leading_dim():
 
 def test_u_uv2wd_requires_panel_metadata():
     g = _stacked_u()
-    missing_poles = Grid(
-        g.lon, g.lat, grtyp="U", attrs={"yin_ny": g.attrs["yin_ny"], "subgrids": 2}
-    )
+    missing_poles = Grid(g.lon, g.lat, grtyp="U", attrs={"yin_ny": g.attrs["yin_ny"], "subgrids": 2})
     with pytest.raises(MethodError, match="yin_ny, yin_pole, yang_pole"):
         uv2wd(
             missing_poles,
@@ -157,12 +155,8 @@ def test_l_to_u_apply_uv_matches_panel_interpuv():
     assert u_out.shape == dst_u.shape
     assert v_out.shape == dst_u.shape
 
-    yin = y_panel_from_u(
-        dst_u.lon[:yin_ny], dst_u.lat[:yin_ny], dst_u.attrs, _YIN_POLE
-    )
-    yang = y_panel_from_u(
-        dst_u.lon[yin_ny:], dst_u.lat[yin_ny:], dst_u.attrs, _YANG_POLE
-    )
+    yin = y_panel_from_u(dst_u.lon[:yin_ny], dst_u.lat[:yin_ny], dst_u.attrs, _YIN_POLE)
+    yang = y_panel_from_u(dst_u.lon[yin_ny:], dst_u.lat[yin_ny:], dst_u.attrs, _YANG_POLE)
     w_yin = build_weights(src, yin, "bilinear", extrap="undef")
     w_yang = build_weights(src, yang, "bilinear", extrap="undef")
     uy, vy = apply_uv_interpuv(w_yin, src, yin, uu, vv)
@@ -175,17 +169,13 @@ def test_l_to_u_apply_uv_matches_panel_interpuv():
     # Stacked-U SpMV + WD2UV must differ from panel InterpUV (seam / frame).
     w_stacked = build_weights(src, dst_u, "bilinear", extrap="undef")
     u_bad, v_bad = apply_uv_interpuv(w_stacked, src, dst_u, uu, vv)
-    assert not np.allclose(u_out, u_bad, rtol=0.0, atol=1e-6) or not np.allclose(
-        v_out, v_bad, rtol=0.0, atol=1e-6
-    )
+    assert not np.allclose(u_out, u_bad, rtol=0.0, atol=1e-6) or not np.allclose(v_out, v_bad, rtol=0.0, atol=1e-6)
 
 
 def test_apply_uv_interpuv_to_u_rejects_u_source():
     g = _stacked_u()
     with pytest.raises(MethodError, match="non-U sources"):
-        apply_uv_interpuv_to_u(
-            g, g, np.ones(g.shape), np.zeros(g.shape), method="bilinear"
-        )
+        apply_uv_interpuv_to_u(g, g, np.ones(g.shape), np.zeros(g.shape), method="bilinear")
 
 
 def test_l_to_u_apply_uv_weightindex_unsupported():

@@ -138,12 +138,8 @@ def test_angles_from_ang_deg_sign():
 
 
 def test_weightindex_identity_and_90_on_l():
-    src = grids.global_latlon(
-        lon_min=-20.0, lon_max=20.0, lat_min=30.0, lat_max=50.0, dlon=4.0, dlat=4.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-18.0, lon_max=18.0, lat_min=32.0, lat_max=48.0, dlon=4.0, dlat=4.0
-    )
+    src = grids.global_latlon(lon_min=-20.0, lon_max=20.0, lat_min=30.0, lat_max=50.0, dlon=4.0, dlat=4.0)
+    dst = grids.global_latlon(lon_min=-18.0, lon_max=18.0, lat_min=32.0, lat_max=48.0, dlon=4.0, dlat=4.0)
     rg = Regridder(src, dst, method="bilinear", extrap="undef")
     uu = np.ones(src.shape)
     vv = np.zeros(src.shape)
@@ -167,12 +163,8 @@ def test_weightindex_identity_and_90_on_l():
 
 
 def test_interpuv_l_to_l_identity():
-    src = grids.global_latlon(
-        lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0
-    )
+    src = grids.global_latlon(lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0)
+    dst = grids.global_latlon(lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0)
     rg = Regridder(src, dst, method="bilinear", extrap="undef")
     uu = np.cos(np.deg2rad(src.lat)) * np.sin(np.deg2rad(src.lon))
     vv = np.sin(np.deg2rad(src.lat))
@@ -188,12 +180,8 @@ def test_interpuv_l_to_l_identity():
 
 def test_interpuv_leading_levels_match_per_level():
     """Multi-level UU/VV must not IndexError when gathering dest lat/lon (#37)."""
-    src = grids.global_latlon(
-        lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0
-    )
-    dst = grids.global_latlon(
-        lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0
-    )
+    src = grids.global_latlon(lon_min=-30.0, lon_max=30.0, lat_min=20.0, lat_max=60.0, dlon=3.0, dlat=3.0)
+    dst = grids.global_latlon(lon_min=-28.0, lon_max=28.0, lat_min=22.0, lat_max=58.0, dlon=3.0, dlat=3.0)
     rg = Regridder(src, dst, method="bilinear", extrap="undef")
     uu0 = np.cos(np.deg2rad(src.lat)) * np.sin(np.deg2rad(src.lon))
     vv0 = np.sin(np.deg2rad(src.lat))
@@ -211,9 +199,7 @@ def test_interpuv_leading_levels_match_per_level():
 
 def test_interpuv_y_dest_nx3_multilevel_no_indexerror():
     """IHP-style Y dest with nx==3 must not trip _take_fin reshape(#37 Theme 2)."""
-    src = grids.global_latlon(
-        lon_min=-130.0, lon_max=-70.0, lat_min=40.0, lat_max=55.0, dlon=2.0, dlat=2.0
-    )
+    src = grids.global_latlon(lon_min=-130.0, lon_max=-70.0, lat_min=40.0, lat_max=55.0, dlon=2.0, dlat=2.0)
     lon = np.array([[-73.75, -79.38, -123.18]], dtype=np.float64)
     lat = np.array([[45.73, 43.40, 49.18]], dtype=np.float64)
     dst = Grid.from_lonlat(lon, lat, grtyp="Y")
@@ -231,19 +217,15 @@ def test_interpuv_y_dest_nx3_multilevel_no_indexerror():
 
 def test_maximum_extrap_linear_past_edge_not_value_clamp():
     """MAXIMUM keeps tx past [0,1] on the edge pair; VALUE clamps t→1 (#37)."""
-    from aether.vectorized import build_stencil_vectorized
     from aether.methods import Extrap, Method
+    from aether.vectorized import build_stencil_vectorized
 
     nx, ny = 5, 4
     # One dest just past the last column (fx = nx-1 + 0.3 → edge pair i0=nx-2).
     fx = np.array([nx - 1 + 0.3], dtype=np.float64)
     fy = np.array([1.25], dtype=np.float64)
-    _r_m, c_m, w_m = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.LINEAR, Extrap.MAXIMUM
-    )
-    _r_v, c_v, w_v = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.LINEAR, Extrap.VALUE
-    )
+    _r_m, c_m, w_m = build_stencil_vectorized(fx, fy, nx, ny, Method.LINEAR, Extrap.MAXIMUM)
+    _r_v, c_v, w_v = build_stencil_vectorized(fx, fy, nx, ny, Method.LINEAR, Extrap.VALUE)
     assert c_m.size > 0 and c_v.size > 0
     # Reconstruct x-weights on j0=1 (ty=0.25 → row factor 0.75).
     j0 = 1
@@ -370,9 +352,7 @@ def test_interpuv_e_uv2wd_differs_from_l_and_remap_smoke():
     v_s = rg(vv)
     both = np.isfinite(u_uv) & np.isfinite(u_s)
     assert both.sum() > 20
-    delta = np.nanmean(np.abs(u_uv[both] - u_s[both])) + np.nanmean(
-        np.abs(v_uv[both] - v_s[both])
-    )
+    delta = np.nanmean(np.abs(u_uv[both] - u_s[both])) + np.nanmean(np.abs(v_uv[both] - v_s[both]))
     assert delta > 1e-3
 
 
@@ -387,9 +367,7 @@ def test_apply_uv_auto_routing():
     np.testing.assert_allclose(u_a, u_i, equal_nan=True)
     np.testing.assert_allclose(v_a, v_i, equal_nan=True)
 
-    w = rg.weights.with_uv_angles(
-        np.ones(dst.size), np.zeros(dst.size)
-    )
+    w = rg.weights.with_uv_angles(np.ones(dst.size), np.zeros(dst.size))
     rg2 = Regridder(src, dst, method="nearest", weights=w, extrap="undef")
     u_b, v_b = rg2.apply_uv(uu, vv, mode="auto")
     u_w, v_w = rg2.apply_uv(uu, vv, mode="weightindex")
@@ -698,9 +676,7 @@ def test_o_to_l_analytic_en_wind():
 def test_l_to_o_recovers_en():
     from aether.uv import _labg_wd2uv
 
-    src = grids.global_latlon(
-        lon_min=-18.0, lon_max=18.0, lat_min=32.0, lat_max=48.0, dlon=2.0, dlat=2.0
-    )
+    src = grids.global_latlon(lon_min=-18.0, lon_max=18.0, lat_min=32.0, lat_max=48.0, dlon=2.0, dlat=2.0)
     dst = _skewed_o(ni=11, nj=9)
     ue = np.ones(src.shape)
     vn = np.zeros(src.shape)

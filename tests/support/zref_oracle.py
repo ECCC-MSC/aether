@@ -6,7 +6,7 @@ Uses ctypes against ``libgeoref`` on the **horizontal** georef SSM stack
     . r.load.dot rpn/libs/20260316-beta/vgrid_6.9.11.1-inteloneapi-2025.1.0_rhel-9-graniterapids-64
     . r.load.dot rpn/libs/20260316-beta/rmn_20.1.0-b6-inteloneapi-2025.1.0_rhel-9-graniterapids-64
     . r.load.dot rpn/libs/20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64
-    . r.load.dot 
+    . r.load.dot
     pixi run test-georef-vertical
 
 ``ZRefInterp_Options`` is process-global and OR-sticky — call once per process
@@ -34,22 +34,16 @@ ZRCUBIC_LAGRANGE = 0x008
 ZRCLAMPED = 0x010
 ZRLAPSERATE = 0x020
 
-_LIB: Optional[ctypes.CDLL] = None
+_LIB: ctypes.CDLL | None = None
 _TRIED = False
 
 _GEOREF_SO_CANDIDATES = (
-    Path(
-        "20260316-beta/"
-        "georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/libgeoref.so"
-    ),
-    Path(
-        "20260316-beta/"
-        "georef_1.6.0-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/libgeoref.so"
-    ),
+    Path("20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-graniterapids-64/lib/libgeoref.so"),
+    Path("20260316-beta/georef_1.6.0-inteloneapi-2025.1.0_rhel-9-amd64-64/lib/libgeoref.so"),
 )
 
 
-def _find_libgeoref() -> Optional[Path]:
+def _find_libgeoref() -> Path | None:
     for p in _GEOREF_SO_CANDIDATES:
         if p.is_file():
             return p
@@ -63,7 +57,7 @@ def _find_libgeoref() -> Optional[Path]:
     return None
 
 
-def _load_lib() -> Optional[ctypes.CDLL]:
+def _load_lib() -> ctypes.CDLL | None:
     global _LIB, _TRIED
     if _TRIED:
         return _LIB
@@ -131,7 +125,7 @@ def require_zref() -> None:
         )
 
 
-def _f32_levels(levels_mb: np.ndarray) -> Tuple[np.ndarray, ctypes.POINTER(ctypes.c_float)]:
+def _f32_levels(levels_mb: np.ndarray) -> tuple[np.ndarray, ctypes.POINTER(ctypes.c_float)]:
     arr = np.ascontiguousarray(np.asarray(levels_mb, dtype=np.float32).reshape(-1))
     ptr = arr.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
     return arr, ptr
@@ -156,7 +150,7 @@ def zref_interp_pres(
     extrap_degree: str,
     extrap_guide_down: float = 0.0,
     extrap_guide_up: float = 0.0,
-    state_deriv_in_c: Optional[np.ndarray] = None,
+    state_deriv_in_c: np.ndarray | None = None,
 ) -> np.ndarray:
     """Run one ZRefInterp on LVL_PRES; return ``(n_ij, n_dst)`` float32 C-order.
 
@@ -179,14 +173,10 @@ def zref_interp_pres(
         raise ValueError(f"state n_lev {state_in.shape[1]} != src {n_src}")
 
     # Sticky OR — set once in this process
-    rc = lib.ZRefInterp_SetOption(
-        b"INTERP_DEGREE", str(interp_degree).strip().upper().encode("ascii")
-    )
+    rc = lib.ZRefInterp_SetOption(b"INTERP_DEGREE", str(interp_degree).strip().upper().encode("ascii"))
     if rc == 0:
         raise RuntimeError("ZRefInterp_SetOption INTERP_DEGREE failed")
-    rc = lib.ZRefInterp_SetOption(
-        b"EXTRAP_DEGREE", str(extrap_degree).strip().upper().encode("ascii")
-    )
+    rc = lib.ZRefInterp_SetOption(b"EXTRAP_DEGREE", str(extrap_degree).strip().upper().encode("ascii"))
     if rc == 0:
         raise RuntimeError("ZRefInterp_SetOption EXTRAP_DEGREE failed")
 

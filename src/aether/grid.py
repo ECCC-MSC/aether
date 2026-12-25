@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, Union
 
 import numpy as np
 import xarray as xr
@@ -38,11 +39,11 @@ class Grid:
     lon: np.ndarray
     lat: np.ndarray
     grtyp: str = "L"
-    attrs: Dict[str, Any] = field(default_factory=dict)
-    x_axis: Optional[np.ndarray] = None
-    y_axis: Optional[np.ndarray] = None
-    _rlat: Optional[np.ndarray] = field(default=None, init=False, repr=False, compare=False)
-    _rlon: Optional[np.ndarray] = field(default=None, init=False, repr=False, compare=False)
+    attrs: dict[str, Any] = field(default_factory=dict)
+    x_axis: np.ndarray | None = None
+    y_axis: np.ndarray | None = None
+    _rlat: np.ndarray | None = field(default=None, init=False, repr=False, compare=False)
+    _rlon: np.ndarray | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # Prefer zero-copy float64 views (same pattern as uv._as_f64) — #40.
@@ -57,9 +58,7 @@ class Grid:
         if self.lon.ndim == 1 and self.lat.ndim == 1:
             self.lon, self.lat = np.meshgrid(self.lon, self.lat, indexing="xy")
         if self.lon.shape != self.lat.shape:
-            raise GridError(
-                f"lon/lat shape mismatch: {self.lon.shape} vs {self.lat.shape}"
-            )
+            raise GridError(f"lon/lat shape mismatch: {self.lon.shape} vs {self.lat.shape}")
         if self.lon.ndim != 2:
             raise GridError(f"lon/lat must be 2D; got ndim={self.lon.ndim}")
         self.grtyp = str(self.grtyp).strip().upper() or "L"
@@ -78,7 +77,7 @@ class Grid:
         return int(self.lon.shape[1])
 
     @property
-    def shape(self) -> Tuple[int, int]:
+    def shape(self) -> tuple[int, int]:
         return self.ny, self.nx
 
     @property
@@ -99,7 +98,7 @@ class Grid:
             return pole is not None and len(pole) == 4
         return False
 
-    def _ensure_rotated_ll(self) -> Tuple[np.ndarray, np.ndarray]:
+    def _ensure_rotated_ll(self) -> tuple[np.ndarray, np.ndarray]:
         if self._rlat is not None and self._rlon is not None:
             return self._rlat, self._rlon
         if not self._e_like():
@@ -121,9 +120,7 @@ class Grid:
                     grtyp=self.grtyp,
                 )
             pole = tuple(float(v) for v in raw)
-        rlat, rlon = geographic_to_rotated_egrid(
-            pole[0], pole[1], pole[2], pole[3], self.lat, self.lon
-        )
+        rlat, rlon = geographic_to_rotated_egrid(pole[0], pole[1], pole[2], pole[3], self.lat, self.lon)
         self._rlat = np.asarray(rlat, dtype=np.float64)
         self._rlon = np.asarray(rlon, dtype=np.float64)
         return self._rlat, self._rlon
@@ -138,8 +135,8 @@ class Grid:
         """Rotated longitude for E-like grids (cached)."""
         return self._ensure_rotated_ll()[1]
 
-    def fingerprint(self) -> Dict[str, Any]:
-        fp: Dict[str, Any] = {
+    def fingerprint(self) -> dict[str, Any]:
+        fp: dict[str, Any] = {
             "grtyp": self.grtyp,
             "nx": self.nx,
             "ny": self.ny,
@@ -187,7 +184,7 @@ class Grid:
         *,
         grtyp: str = "Y",
         **attrs: Any,
-    ) -> "Grid":
+    ) -> Grid:
         return cls(lon=lon, lat=lat, grtyp=grtyp, attrs=dict(attrs))
 
     @classmethod
@@ -198,7 +195,7 @@ class Grid:
         *,
         grtyp: str = "X",
         **attrs: Any,
-    ) -> "Grid":
+    ) -> Grid:
         """Index-only grid (no geography) for POINTS neighbourhood ops."""
         nx = int(ni)
         ny = int(nj)
@@ -215,9 +212,9 @@ class Grid:
         cls,
         ds: Union[xr.Dataset, xr.DataArray],
         *,
-        lon_name: Optional[str] = None,
-        lat_name: Optional[str] = None,
-    ) -> "Grid":
+        lon_name: str | None = None,
+        lat_name: str | None = None,
+    ) -> Grid:
         """Build a Grid from CF / boreal-io Dataset coordinates.
 
         ``lon_name`` / ``lat_name`` select custom coordinate variables (e.g.
@@ -226,11 +223,11 @@ class Grid:
         are tried, then CF accessors when available.
         """
         from aether import registry
-        from aether.grids._from_dataset import harvest_cf_fst_attrs
         from aether.grids._common import (
             extract_fst_axis_e_ig,
             extract_fst_positional_axes,
         )
+        from aether.grids._from_dataset import harvest_cf_fst_attrs
 
         obj = ds if isinstance(ds, xr.Dataset) else ds.to_dataset(name="__field__")
         grtyp = str(obj.attrs.get("grtyp", "L")).strip().upper() or "L"
@@ -240,9 +237,7 @@ class Grid:
 
         lon = lat = x_from_1d = y_from_1d = None
         try:
-            lon, lat, x_from_1d, y_from_1d = extract_lon_lat(
-                obj, lon_name=lon_name, lat_name=lat_name
-            )
+            lon, lat, x_from_1d, y_from_1d = extract_lon_lat(obj, lon_name=lon_name, lat_name=lat_name)
         except GridError:
             lon = lat = None
 
@@ -260,17 +255,13 @@ class Grid:
                 y_axis = y_axis.reshape(-1)
             # open_fst often attaches CF rlon/rlat + lon/lat but drops >>/^^.
             # Still need E poles on attrs for UV2WD / ll_to_xy (#37 Z→U UV).
-            if grtyp in {"Z", "#", "E"} and not all(
-                k in attrs for k in ("xlat1", "xlon1", "xlat2", "xlon2")
-            ):
+            if grtyp in {"Z", "#", "E"} and not all(k in attrs for k in ("xlat1", "xlon1", "xlat2", "xlon2")):
                 axis_e_ig = extract_fst_axis_e_ig(obj)
                 if axis_e_ig is not None:
                     from aether.rpn_grids import decode_egrid_ig_params
 
                     ig1, ig2, ig3, ig4 = axis_e_ig
-                    xlat1, xlon1, xlat2, xlon2 = decode_egrid_ig_params(
-                        ig1, ig2, ig3, ig4
-                    )
+                    xlat1, xlon1, xlat2, xlon2 = decode_egrid_ig_params(ig1, ig2, ig3, ig4)
                     attrs.update(
                         ig1=ig1,
                         ig2=ig2,
@@ -283,12 +274,7 @@ class Grid:
                     )
         elif x_from_1d is not None and y_from_1d is not None:
             x_axis, y_axis = x_from_1d, y_from_1d
-        elif (
-            lon is not None
-            and lat is not None
-            and lon.ndim == 2
-            and looks_rectilinear(lon, lat)
-        ):
+        elif lon is not None and lat is not None and lon.ndim == 2 and looks_rectilinear(lon, lat):
             # Keep existing 2D lon/lat (already wrapped by extract_lon_lat); only
             # derive 1-D axes — remeshing was pure overhead (#40).
             x_axis = monotonic_lon_axis(lon[0, :].copy())
@@ -297,11 +283,8 @@ class Grid:
             # boreal-io sometimes leaves >>/^^ as data_vars without CF lon/lat.
             ax, ay = extract_fst_positional_axes(obj)
             if ax is not None and ay is not None:
-                has_e_poles = all(
-                    k in attrs for k in ("xlat1", "xlon1", "xlat2", "xlon2")
-                ) or any(
-                    name in obj
-                    for name in ("rotated_pole", "rotated_pole_yin", "rotated_pole_yang")
+                has_e_poles = all(k in attrs for k in ("xlat1", "xlon1", "xlat2", "xlon2")) or any(
+                    name in obj for name in ("rotated_pole", "rotated_pole_yin", "rotated_pole_yang")
                 )
                 axis_e_ig = extract_fst_axis_e_ig(obj)
                 if grtyp in {"Z", "#", "E"} and (has_e_poles or axis_e_ig is not None):
@@ -315,9 +298,7 @@ class Grid:
                         ig2 = int(attrs.get("ig2", 0) or 0)
                         ig3 = int(attrs.get("ig3", 0) or 0)
                         ig4 = int(attrs.get("ig4", 0) or 0)
-                    return registry.get(grtyp).from_rpn(
-                        ni, nj, ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ax=ax, ay=ay
-                    )
+                    return registry.get(grtyp).from_rpn(ni, nj, ig1=ig1, ig2=ig2, ig3=ig3, ig4=ig4, ax=ax, ay=ay)
                 if ax.ndim == 1 and ay.ndim == 1:
                     # Geographic positional axes (no E poles on >>).
                     x_axis = monotonic_lon_axis(ax)
@@ -340,9 +321,7 @@ class Grid:
             handler = BaseGridHandler()
             handler.grtyp = grtyp
 
-        return handler.from_dataset(
-            obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis
-        )
+        return handler.from_dataset(obj, attrs=attrs, lon=lon, lat=lat, x_axis=x_axis, y_axis=y_axis)
 
     @classmethod
     def from_rpn(
@@ -355,26 +334,26 @@ class Grid:
         ig2: int = 0,
         ig3: int = 0,
         ig4: int = 0,
-        ax: Optional[np.ndarray] = None,
-        ay: Optional[np.ndarray] = None,
+        ax: np.ndarray | None = None,
+        ay: np.ndarray | None = None,
         lon0: float = -180.0,
         lat0: float = -90.0,
         dlon: float = 0.25,
         dlat: float = 0.25,
-        clat: Optional[float] = None,
-        clon: Optional[float] = None,
-        d60: Optional[float] = None,
+        clat: float | None = None,
+        clon: float | None = None,
+        d60: float | None = None,
         dgrw: float = 0.0,
-        latin1: Optional[float] = None,
-        latin2: Optional[float] = None,
-        yaxislon: Optional[float] = None,
-        yaxislat: Optional[float] = None,
-        xlat11: Optional[float] = None,
-        xlon11: Optional[float] = None,
-        dx_km: Optional[float] = None,
-        dy_km: Optional[float] = None,
-        idx: Optional[np.ndarray] = None,
-    ) -> "Grid":
+        latin1: float | None = None,
+        latin2: float | None = None,
+        yaxislon: float | None = None,
+        yaxislat: float | None = None,
+        xlat11: float | None = None,
+        xlon11: float | None = None,
+        dx_km: float | None = None,
+        dy_km: float | None = None,
+        idx: np.ndarray | None = None,
+    ) -> Grid:
         """Construct from RPN-style descriptors via the GridHandler registry."""
         from aether import registry
 
@@ -417,7 +396,7 @@ class Grid:
 
             return BaseGridHandler().lon_periodic(self)
 
-    def ll_to_xy(self, lon: np.ndarray, lat: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Map geographic lon/lat → fractional (x, y) indices in [0, nx) × [0, ny)."""
         from aether import registry
 
@@ -428,7 +407,7 @@ class Grid:
 
             return BaseGridHandler().ll_to_xy(self, lon, lat)
 
-    def xy_to_ll(self, x: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Map fractional (x, y) indices → geographic lon/lat (degrees).
 
         Indices are 0-based in ``[0, nx) × [0, ny)``. Half-indices (``i±0.5``)
@@ -447,7 +426,7 @@ class Grid:
         """GEM ``GRD_TYP_S``: ``GU`` if longitude wraps, else ``LU``."""
         return "GU" if self.lon_periodic() else "LU"
 
-    def bounds(self) -> Tuple[float, float, float, float]:
+    def bounds(self) -> tuple[float, float, float, float]:
         """Geographic bbox ``(west, south, east, north)`` of cell **edges**.
 
         Periodic (wrap) grids match SPI ``georef limit`` + ``GRID_WRAP``:
@@ -534,12 +513,8 @@ class Grid:
         else:
             # Dateline-crossing query: sample west→180 and -180→east.
             n1 = max(2, n_edge // 2)
-            xs = np.concatenate(
-                [np.linspace(w, 180.0, n1), np.linspace(-180.0, e, n_edge - n1 + 1)]
-            )
-        lon_q = np.concatenate(
-            [xs, xs, np.full(ys.size, w), np.full(ys.size, e), [w, e, w, e]]
-        )
+            xs = np.concatenate([np.linspace(w, 180.0, n1), np.linspace(-180.0, e, n_edge - n1 + 1)])
+        lon_q = np.concatenate([xs, xs, np.full(ys.size, w), np.full(ys.size, e), [w, e, w, e]])
         lat_q = np.concatenate(
             [
                 np.full(xs.size, s),
@@ -553,14 +528,7 @@ class Grid:
             di, dj = self.ll_to_xy(lon_q + shift, lat_q)
             di = np.asarray(di, dtype=np.float64).ravel()
             dj = np.asarray(dj, dtype=np.float64).ravel()
-            ok = (
-                np.isfinite(di)
-                & np.isfinite(dj)
-                & (di >= 0.0)
-                & (di < float(nx))
-                & (dj >= 0.0)
-                & (dj < float(ny))
-            )
+            ok = np.isfinite(di) & np.isfinite(dj) & (di >= 0.0) & (di < float(nx)) & (dj >= 0.0) & (dj < float(ny))
             if np.any(ok):
                 return True
 
@@ -579,21 +547,17 @@ class Grid:
                 return True
         return False
 
-    def cell_edges_1d(self) -> Tuple[np.ndarray, np.ndarray]:
+    def cell_edges_1d(self) -> tuple[np.ndarray, np.ndarray]:
         """Rectilinear cell-edge axes ``(lon_e, lat_e)`` of length ``nx+1``, ``ny+1``."""
         from aether.conservative import cell_edges_1d
         from aether.grids._common import looks_rectilinear
 
-        if self.x_axis is None or self.y_axis is None or not looks_rectilinear(
-            self.lon, self.lat
-        ):
+        if self.x_axis is None or self.y_axis is None or not looks_rectilinear(self.lon, self.lat):
             raise GridError(
                 "cell_edges_1d requires rectilinear x_axis/y_axis",
                 grtyp=self.grtyp,
             )
-        return cell_edges_1d(self.x_axis, clamp_lat=False), cell_edges_1d(
-            self.y_axis, clamp_lat=True
-        )
+        return cell_edges_1d(self.x_axis, clamp_lat=False), cell_edges_1d(self.y_axis, clamp_lat=True)
 
     def cell_corners(self) -> np.ndarray:
         """Per-cell corners shaped ``(ny, nx, 4, 2)`` as ``(lon, lat)``.
@@ -606,9 +570,7 @@ class Grid:
         ii = np.arange(nx, dtype=np.float64)[None, :]
         jj = np.arange(ny, dtype=np.float64)[:, None]
         corners = np.empty((ny, nx, 4, 2), dtype=np.float64)
-        for k, (di, dj) in enumerate(
-            ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))
-        ):
+        for k, (di, dj) in enumerate(((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))):
             lon, lat = self.xy_to_ll(
                 np.broadcast_to(ii + di, (ny, nx)).copy(),
                 np.broadcast_to(jj + dj, (ny, nx)).copy(),
@@ -617,9 +579,7 @@ class Grid:
             corners[:, :, k, 1] = lat
         return corners
 
-    def cut(
-        self, start: Tuple[int, int], end: Tuple[int, int]
-    ) -> "Grid":
+    def cut(self, start: tuple[int, int], end: tuple[int, int]) -> Grid:
         """Inclusive 0-based index window as a new RPN subgrid (not a remap)."""
         from aether.cut import cut_grid
 
@@ -627,10 +587,10 @@ class Grid:
 
     def spacing(
         self,
-        axis: Optional[str] = None,
+        axis: str | None = None,
         *,
         difference_type: str = "centered",
-    ) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+    ) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
         """Neighbour dx/dy in metres via haversine on ``xy_to_ll``.
 
         ``dx, dy = g.spacing(difference_type="centered")`` each ``(ny, nx)``.
@@ -644,7 +604,7 @@ class Grid:
 
         return grid_spacing(self, axis=axis, difference_type=difference_type)
 
-    def fst_descriptors(self) -> Dict[str, Any]:
+    def fst_descriptors(self) -> dict[str, Any]:
         """RPN identity for FST writers: ``grtyp``, ``ig1..ig4``, ``ni``, ``nj``, ``ax``, ``ay``.
 
         Does not write FST. ``ax``/``ay`` are ``>>``/``^^`` arrays when present.
@@ -771,9 +731,7 @@ class grids:
         east_f = float(east)
         north_f = float(north)
         if sample_key == "origin":
-            xs = west_f + np.arange(w, dtype=np.float64) / float(w) * (
-                east_f - west_f
-            )
+            xs = west_f + np.arange(w, dtype=np.float64) / float(w) * (east_f - west_f)
             dlat = north_f - south_f
             if row0_key == "north":
                 ys = north_f - np.arange(h, dtype=np.float64) / float(h) * dlat
@@ -789,9 +747,7 @@ class grids:
             dx = (east_f - west_f) / float(w)
             dy = (north_f - south_f) / float(h)
             xs = west_f + dx * (np.arange(w, dtype=np.float64) + 0.5)
-            ys_s_to_n = south_f + abs(dy) * (
-                np.arange(h, dtype=np.float64) + 0.5
-            )
+            ys_s_to_n = south_f + abs(dy) * (np.arange(h, dtype=np.float64) + 0.5)
             ys = ys_s_to_n[::-1].copy() if row0_key == "north" else ys_s_to_n
         else:
             raise GridError(f"unknown sample={sample!r}")
@@ -817,7 +773,7 @@ class grids:
     def reduced_gaussian(
         name: str = "N320",
         *,
-        pl: Optional[Sequence[int]] = None,
+        pl: Sequence[int] | None = None,
     ) -> Grid:
         """ECMWF reduced Gaussian source grid (``N320``, ``O96``, …).
 

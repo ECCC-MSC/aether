@@ -35,14 +35,10 @@ def test_nearest_wms_dest_matches_containing_cell_on_checkerboard():
         np.linspace(-110.0, -50.0, 241),
         np.linspace(35.0, 65.0, 121),
     )
-    field = ((np.arange(src.ny)[:, None] + np.arange(src.nx)[None, :]) % 2).astype(
-        np.float64
-    )
+    field = ((np.arange(src.ny)[:, None] + np.arange(src.nx)[None, :]) % 2).astype(np.float64)
     field = np.where(field > 0, 25.0, 1.0)
     dst = _wms_dest(-100.0, 40.0, -60.0, 60.0, 64, 64)
-    out = np.asarray(
-        Regridder(src, dst, method="nearest", extrap="undef")(field), dtype=np.float64
-    )
+    out = np.asarray(Regridder(src, dst, method="nearest", extrap="undef")(field), dtype=np.float64)
     fx, fy = src.ll_to_xy(dst.lon, dst.lat)
     ix = np.clip(np.rint(fx), 0, src.nx - 1).astype(np.int64)
     iy = np.clip(np.rint(fy), 0, src.ny - 1).astype(np.int64)
@@ -61,9 +57,7 @@ def test_nearest_wms_dest_ninjo_bins_match_containing_cell():
     rng = np.random.default_rng(0)
     field = rng.uniform(0.0, 80.0, size=src.shape)
     dst = _wms_dest(-100.0, 40.0, -60.0, 60.0, 64, 64)
-    out = np.asarray(
-        Regridder(src, dst, method="nearest", extrap="undef")(field), dtype=np.float64
-    )
+    out = np.asarray(Regridder(src, dst, method="nearest", extrap="undef")(field), dtype=np.float64)
     fx, fy = src.ll_to_xy(dst.lon, dst.lat)
     ix = np.clip(np.rint(fx), 0, src.nx - 1).astype(np.int64)
     iy = np.clip(np.rint(fy), 0, src.ny - 1).astype(np.int64)

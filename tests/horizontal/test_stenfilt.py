@@ -9,9 +9,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from aether import stenfilt
-from aether import _mojo
-from aether.filter import facteur_table, _stenfilt_numpy
+from aether import _mojo, stenfilt
+from aether.filter import _stenfilt_numpy, facteur_table
 
 pytestmark = pytest.mark.h0
 
@@ -102,11 +101,7 @@ def test_numpy_mojo_agree():
         else:
             os.environ["AETHER_STENFILT_BACKEND"] = prev
     np.testing.assert_allclose(out_n, ref.reshape(a.shape), rtol=0, atol=0)
-    if not (
-        _mojo.available()
-        and _mojo._load() is not None
-        and hasattr(_mojo._load(), "stenfilt")
-    ):
+    if not (_mojo.available() and _mojo._load() is not None and hasattr(_mojo._load(), "stenfilt")):
         pytest.skip("Mojo stenfilt unavailable")
     os.environ["AETHER_STENFILT_BACKEND"] = "mojo"
     try:

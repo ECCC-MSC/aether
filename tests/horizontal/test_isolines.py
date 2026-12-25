@@ -144,9 +144,7 @@ def test_isolines_segments_mojo_numpy_parity():
 
 def _canon_closed_line(ds, k: int) -> np.ndarray:
     sl = slice(int(ds.offsets[k]), int(ds.offsets[k + 1]))
-    pts = np.column_stack(
-        (np.asarray(ds.i.values[sl]), np.asarray(ds.j.values[sl]))
-    )
+    pts = np.column_stack((np.asarray(ds.i.values[sl]), np.asarray(ds.j.values[sl])))
     if pts.shape[0] > 1 and np.allclose(pts[0], pts[-1]):
         pts = pts[:-1]
     if pts.shape[0] == 0:
@@ -236,5 +234,3 @@ def test_isolines_packed_stitch_matches_tuple_link():
     assert sorted(_canon_polyline(a, b, c) for a, b, c in old_w) == sorted(
         _canon_polyline(a, b, c) for a, b, c in new_w
     )
-
-

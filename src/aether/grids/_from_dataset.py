@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 import xarray as xr
 
@@ -24,11 +24,9 @@ _DATASET_ATTR_KEYS = (
 )
 
 
-def harvest_cf_fst_attrs(obj: xr.Dataset) -> Dict[str, Any]:
+def harvest_cf_fst_attrs(obj: xr.Dataset) -> dict[str, Any]:
     """Collect RPN/CF grid attrs from a Dataset (rotated_pole, polar_stereo, …)."""
-    attrs: Dict[str, Any] = {
-        k: obj.attrs[k] for k in _DATASET_ATTR_KEYS if k in obj.attrs
-    }
+    attrs: dict[str, Any] = {k: obj.attrs[k] for k in _DATASET_ATTR_KEYS if k in obj.attrs}
     for k in (
         "ps_pi",
         "ps_pj",

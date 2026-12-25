@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Dict, Mapping, Optional, Sequence, Union
+from typing import Any, Union
 
 from aether.errors import GridError
 
@@ -28,6 +29,7 @@ from .synthetic import (
 )
 
 logger = logging.getLogger(__name__)
+
 
 def _render_cross_job(
     job: Mapping[str, Any],
@@ -208,20 +210,14 @@ def _render_ops_job(
         dst_label = "aether.grids.global_latlon(dlon=2)"
     else:
         src_meta, dst_meta = pick_ops_pair(src_g, dst_g)
-        dst_ds = _open_ops_dataset(
-            Path(dst_meta["path"]), dst_meta["nomvar"], prefer_grtyp=dst_g
-        )
+        dst_ds = _open_ops_dataset(Path(dst_meta["path"]), dst_meta["nomvar"], prefer_grtyp=dst_g)
         dst = _grid_from_ops_ds(dst_ds, path=Path(dst_meta["path"]))
         # Dest U: use lon/lat grid only (field comes from src)
         if dst.grtyp == "U" and "yin_ny" not in dst.attrs and "rotated_pole_yin" in dst_ds:
-            dst.attrs["yin_ny"] = int(
-                dst_ds["rotated_pole_yin"].attrs.get("fst_y_slice_stop", dst.ny // 2)
-            )
+            dst.attrs["yin_ny"] = int(dst_ds["rotated_pole_yin"].attrs.get("fst_y_slice_stop", dst.ny // 2))
         dst_label = f"{dst_meta['product_key']} ({dst_meta['path']})"
 
-    src_ds = _open_ops_dataset(
-        Path(src_meta["path"]), src_meta["nomvar"], prefer_grtyp=src_g
-    )
+    src_ds = _open_ops_dataset(Path(src_meta["path"]), src_meta["nomvar"], prefer_grtyp=src_g)
     var = _pick_field_var(src_ds, src_meta["nomvar"])
     src = _grid_from_ops_ds(src_ds, path=Path(src_meta["path"]))
     field = _field2d(src_ds, var)
@@ -311,11 +307,11 @@ def _render_ops_job(
 def gallery_cross_regrids(
     out_dir: Union[str, Path],
     *,
-    jobs: Optional[Sequence[Mapping[str, Any]]] = None,
+    jobs: Sequence[Mapping[str, Any]] | None = None,
     methods: Sequence[str] = ("bilinear",),
     force: bool = False,
-    latest: Optional[Dict[str, dict]] = None,
-    manifest: Optional[Path] = None,
+    latest: dict[str, dict] | None = None,
+    manifest: Path | None = None,
     synthetic: bool = False,
 ) -> dict:
     """Append cross-grid panels (ops catalog by default; synthetic optional)."""
@@ -353,7 +349,7 @@ def gallery_cross_regrids(
             latest[key] = rec
             _append_manifest(manifest, rec)
             rendered += 1
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.exception("gallery cross/ops job failed key=%s", key)
             failed += 1
             rec = {

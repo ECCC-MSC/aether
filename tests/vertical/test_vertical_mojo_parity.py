@@ -19,6 +19,7 @@ pytestmark = [
     pytest.mark.skipif(not _mojo.available(), reason="Mojo kernels unavailable"),
 ]
 
+
 def test_mojo_find_pos_matches_numpy():
     rng = np.random.default_rng(0)
     for ascending in (True, False):
@@ -27,9 +28,7 @@ def test_mojo_find_pos_matches_numpy():
             levels = levels[::-1].copy()
         v_src = np.broadcast_to(levels, (4, levels.size)).copy()
         v_dst = rng.uniform(-1.0, 6.0, size=(4, 11))
-        np.testing.assert_array_equal(
-            _mojo.find_pos(v_src, v_dst), find_pos_numpy(v_src, v_dst)
-        )
+        np.testing.assert_array_equal(_mojo.find_pos(v_src, v_dst), find_pos_numpy(v_src, v_dst))
 
 
 def test_mojo_interp_linear_matches_numpy():
@@ -166,9 +165,7 @@ def test_mojo_levels_5100_matches_numpy(in_log):
     p0 = np.array([100000.0, 96000.0])
     p0_ls = np.array([98000.0, 94000.0])
     kw = dict(a=a, b=b, c=c, p0=p0, p0_ls=p0_ls, pref=pref, in_log=in_log)
-    np.testing.assert_allclose(
-        _mojo.levels(5100, **kw), levels_numpy(5100, **kw), atol=1e-12
-    )
+    np.testing.assert_allclose(_mojo.levels(5100, **kw), levels_numpy(5100, **kw), atol=1e-12)
 
 
 def test_mojo_levels_height_matches_numpy():
@@ -194,9 +191,5 @@ def test_mojo_levels_height_matches_numpy():
         hyb=np.array([1.0, 2.0, 0.0]),
         kind=np.array([21, 21, 21]),
     )
-    np.testing.assert_allclose(
-        _mojo.levels(21001, **kw), levels_numpy(21001, **kw), atol=1e-12
-    )
-    np.testing.assert_allclose(
-        _mojo.levels(21002, **kw), levels_numpy(21002, **kw), atol=1e-12
-    )
+    np.testing.assert_allclose(_mojo.levels(21001, **kw), levels_numpy(21001, **kw), atol=1e-12)
+    np.testing.assert_allclose(_mojo.levels(21002, **kw), levels_numpy(21002, **kw), atol=1e-12)

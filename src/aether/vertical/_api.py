@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple, Union
+from typing import Optional, Union
 
 import numpy as np
 
@@ -39,16 +39,13 @@ def _validate_interp1d_extrap(extrap: str) -> str:
     mode = normalize_extrap_mode(extrap)
     if mode in ("surface", "surfacewind"):
         raise MethodError(
-            "surface/surfacewind need height cubes and surface-layer fields; "
-            "use VerticalInterpolator.videfset_surface",
+            "surface/surfacewind need height cubes and surface-layer fields; use VerticalInterpolator.videfset_surface",
             method=extrap,
         )
     return mode
 
 
-def _resolve_posn(
-    v_src: np.ndarray, v_dst: np.ndarray, posn: Optional[np.ndarray]
-) -> np.ndarray:
+def _resolve_posn(v_src: np.ndarray, v_dst: np.ndarray, posn: np.ndarray | None) -> np.ndarray:
     if posn is not None:
         return np.ascontiguousarray(np.asarray(posn, dtype=np.int64))
     from aether import _mojo
@@ -138,10 +135,10 @@ def select_ab(
     ip1_m: np.ndarray,
     a_m: np.ndarray,
     b_m: np.ndarray,
-    ip1_t: Optional[np.ndarray] = None,
-    a_t: Optional[np.ndarray] = None,
-    b_t: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    ip1_t: np.ndarray | None = None,
+    a_t: np.ndarray | None = None,
+    b_t: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Resolve A/B for each ip1 (momentum first, else thermo)."""
     return select_ab_numpy(
         ip1,
@@ -161,15 +158,15 @@ def select_abc(
     a_m: np.ndarray,
     b_m: np.ndarray,
     c_m: np.ndarray,
-    ip1_t: Optional[np.ndarray] = None,
-    a_t: Optional[np.ndarray] = None,
-    b_t: Optional[np.ndarray] = None,
-    c_t: Optional[np.ndarray] = None,
-    ip1_w: Optional[np.ndarray] = None,
-    a_w: Optional[np.ndarray] = None,
-    b_w: Optional[np.ndarray] = None,
-    c_w: Optional[np.ndarray] = None,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    ip1_t: np.ndarray | None = None,
+    a_t: np.ndarray | None = None,
+    b_t: np.ndarray | None = None,
+    c_t: np.ndarray | None = None,
+    ip1_w: np.ndarray | None = None,
+    a_w: np.ndarray | None = None,
+    b_w: np.ndarray | None = None,
+    c_w: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Resolve A/B/C for each ip1 (momentum, then thermo, then w)."""
     return select_abc_numpy(
         ip1,
@@ -192,16 +189,16 @@ def levels(
     vcode: int,
     *,
     a: np.ndarray,
-    b: Optional[np.ndarray] = None,
-    c: Optional[np.ndarray] = None,
-    p0: Optional[np.ndarray] = None,
-    p0_ls: Optional[np.ndarray] = None,
-    pref: Optional[float] = None,
+    b: np.ndarray | None = None,
+    c: np.ndarray | None = None,
+    p0: np.ndarray | None = None,
+    p0_ls: np.ndarray | None = None,
+    pref: float | None = None,
     in_log: bool = True,
-    ip1: Optional[np.ndarray] = None,
-    hyb: Optional[np.ndarray] = None,
-    kind: Optional[np.ndarray] = None,
-    n_ij: Optional[int] = None,
+    ip1: np.ndarray | None = None,
+    hyb: np.ndarray | None = None,
+    kind: np.ndarray | None = None,
+    n_ij: int | None = None,
 ) -> np.ndarray:
     """Level cube ``(n_ij, n_lev)`` for pressure/height vcodes (M3/M3b)."""
     from aether import _mojo
@@ -233,16 +230,16 @@ def levels_visint_lnp_mb(
     vcode: int,
     *,
     a: np.ndarray,
-    b: Optional[np.ndarray] = None,
-    c: Optional[np.ndarray] = None,
-    p0_mb: Optional[np.ndarray] = None,
-    p0_ls_mb: Optional[np.ndarray] = None,
-    pref: Optional[float] = None,
+    b: np.ndarray | None = None,
+    c: np.ndarray | None = None,
+    p0_mb: np.ndarray | None = None,
+    p0_ls_mb: np.ndarray | None = None,
+    pref: float | None = None,
     in_log: bool = True,
-    ip1: Optional[np.ndarray] = None,
-    hyb: Optional[np.ndarray] = None,
-    kind: Optional[np.ndarray] = None,
-    n_ij: Optional[int] = None,
+    ip1: np.ndarray | None = None,
+    hyb: np.ndarray | None = None,
+    kind: np.ndarray | None = None,
+    n_ij: int | None = None,
 ) -> np.ndarray:
     """Visint-compatible pressure cubes: P0 in mb; ``in_log`` → ln(P_mb).
 
@@ -307,7 +304,7 @@ def interp_linear(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
     extrap_guide_down: float = 0.0,
@@ -320,9 +317,7 @@ def interp_linear(
 
     if _mojo.available():
         try:
-            out = _mojo.interp_linear(
-                v_src, state_src, v_dst, posn=posn_r, extrap="clamped"
-            )
+            out = _mojo.interp_linear(v_src, state_src, v_dst, posn=posn_r, extrap="clamped")
         except Exception:
             out = interp_linear_numpy(
                 v_src,
@@ -357,7 +352,7 @@ def interp_nearest(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
     extrap_guide_down: float = 0.0,
@@ -370,9 +365,7 @@ def interp_nearest(
 
     if _mojo.available():
         try:
-            out = _mojo.interp_nearest(
-                v_src, state_src, v_dst, posn=posn_r, extrap="clamped"
-            )
+            out = _mojo.interp_nearest(v_src, state_src, v_dst, posn=posn_r, extrap="clamped")
         except Exception:
             out = interp_nearest_numpy(v_src, state_src, v_dst, posn=posn_r)
     else:
@@ -393,7 +386,7 @@ def interp_cubic_lagrange(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
     extrap_guide_down: float = 0.0,
@@ -406,9 +399,7 @@ def interp_cubic_lagrange(
 
     if _mojo.available():
         try:
-            out = _mojo.interp_cubic_lagrange(
-                v_src, state_src, v_dst, posn=posn_r, extrap="clamped"
-            )
+            out = _mojo.interp_cubic_lagrange(v_src, state_src, v_dst, posn=posn_r, extrap="clamped")
         except Exception:
             out = interp_cubic_lagrange_numpy(v_src, state_src, v_dst, posn=posn_r)
     else:
@@ -430,12 +421,12 @@ def interp_cubic_with_derivs(
     state_src: np.ndarray,
     state_deriv_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     extrap: str = "clamped",
     extrap_guide_down: float = 0.0,
     extrap_guide_up: float = 0.0,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Cubic-with-derivs; returns ``(state_out, deriv_out)``.
 
     Extrap rewrites state only (librmn Extrap1D leaves derivatives alone).
@@ -455,13 +446,9 @@ def interp_cubic_with_derivs(
                 extrap="clamped",
             )
         except Exception:
-            out, dout = interp_cubic_with_derivs_numpy(
-                v_src, state_src, state_deriv_src, v_dst, posn=posn_r
-            )
+            out, dout = interp_cubic_with_derivs_numpy(v_src, state_src, state_deriv_src, v_dst, posn=posn_r)
     else:
-        out, dout = interp_cubic_with_derivs_numpy(
-            v_src, state_src, state_deriv_src, v_dst, posn=posn_r
-        )
+        out, dout = interp_cubic_with_derivs_numpy(v_src, state_src, state_deriv_src, v_dst, posn=posn_r)
     out = _after_clamp(
         v_src,
         state_src,
@@ -479,14 +466,14 @@ def interp(
     v_src: np.ndarray,
     state_src: np.ndarray,
     v_dst: np.ndarray,
-    posn: Optional[np.ndarray] = None,
+    posn: np.ndarray | None = None,
     *,
     method: str = "linear",
-    state_deriv_src: Optional[np.ndarray] = None,
+    state_deriv_src: np.ndarray | None = None,
     extrap: str = "clamped",
     extrap_guide_down: float = 0.0,
     extrap_guide_up: float = 0.0,
-) -> Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]:
+) -> Union[np.ndarray, tuple[np.ndarray, np.ndarray]]:
     """Dispatch by ezinterpv-style ``method`` string."""
     raw = str(method).strip().lower().replace("-", "").replace("_", "")
     key = _METHOD_ALIASES.get(raw)

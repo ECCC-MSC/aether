@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -72,7 +72,7 @@ class LHandler(BaseGridHandler):
         span = float(np.nanmax(lon) - np.nanmin(lon))
         return span > LON_SPAN_GLOBAL_DEG
 
-    def xy_to_ll(self, grid, x, y) -> Tuple[np.ndarray, np.ndarray]:
+    def xy_to_ll(self, grid, x, y) -> tuple[np.ndarray, np.ndarray]:
         x_a = np.asarray(x, dtype=np.float64)
         y_a = np.asarray(y, dtype=np.float64)
         if grid.x_axis is not None and grid.y_axis is not None:
@@ -85,7 +85,7 @@ class LHandler(BaseGridHandler):
             return lon, lat
         return wrap_longitude(lon), lat
 
-    def ll_to_xy(self, grid, lon, lat) -> Tuple[np.ndarray, np.ndarray]:
+    def ll_to_xy(self, grid, lon, lat) -> tuple[np.ndarray, np.ndarray]:
         lon = wrap_longitude(np.asarray(lon, dtype=np.float64))
         lat = np.asarray(lat, dtype=np.float64)
         if grid.x_axis is not None and grid.y_axis is not None:

@@ -7,7 +7,7 @@ Convention: wet = True / 1, land = False / 0. Destination cell is wet iff
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -27,8 +27,8 @@ _DJ = (0, 0, -1, 1)
 class LandOpts:
     """Normalized land / mask options (inactive when all defaults)."""
 
-    src_mask: Optional[np.ndarray]  # bool, flat or shaped; True = wet
-    dst_mask: Optional[np.ndarray]  # float/bool; wet if >= mtrsh
+    src_mask: np.ndarray | None  # bool, flat or shaped; True = wet
+    dst_mask: np.ndarray | None  # float/bool; wet if >= mtrsh
     mtrsh: float
     zland: bool
     landval: float
@@ -45,9 +45,7 @@ class LandOpts:
         )
 
 
-def effective_zland_landval(
-    zland: bool, landval: float
-) -> Tuple[bool, float]:
+def effective_zland_landval(zland: bool, landval: float) -> tuple[bool, float]:
     """Match d.cstintrp ``check_arguments`` coupling for ``zland`` / ``landval``."""
     lv = float(landval)
     zl = bool(zland)
@@ -70,17 +68,17 @@ def normalize_nsprd(nsprd: int, *, cubic: bool = False) -> int:
 
 def normalize_land_opts(
     *,
-    src_mask: Optional[np.ndarray] = None,
-    dst_mask: Optional[np.ndarray] = None,
+    src_mask: np.ndarray | None = None,
+    dst_mask: np.ndarray | None = None,
     mtrsh: float = MTRSH_DEFAULT,
     zland: bool = False,
     landval: float = LANDVAL_NOOP,
     nsprd: int = 0,
     cubic: bool = False,
-    n_src: Optional[int] = None,
-    n_dst: Optional[int] = None,
-    src_shape: Optional[Tuple[int, ...]] = None,
-    dst_shape: Optional[Tuple[int, ...]] = None,
+    n_src: int | None = None,
+    n_dst: int | None = None,
+    src_shape: tuple[int, ...] | None = None,
+    dst_shape: tuple[int, ...] | None = None,
 ) -> LandOpts:
     """Validate and normalize ctor land options."""
     zl, lv = effective_zland_landval(zland, landval)
@@ -97,12 +95,12 @@ def normalize_land_opts(
 
 
 def _as_bool_mask(
-    mask: Optional[np.ndarray],
+    mask: np.ndarray | None,
     *,
-    n: Optional[int],
-    shape: Optional[Tuple[int, ...]],
+    n: int | None,
+    shape: tuple[int, ...] | None,
     name: str,
-) -> Optional[np.ndarray]:
+) -> np.ndarray | None:
     if mask is None:
         return None
     arr = np.asarray(mask)
@@ -125,12 +123,12 @@ def _as_bool_mask(
 
 
 def _as_float_mask(
-    mask: Optional[np.ndarray],
+    mask: np.ndarray | None,
     *,
-    n: Optional[int],
-    shape: Optional[Tuple[int, ...]],
+    n: int | None,
+    shape: tuple[int, ...] | None,
     name: str,
-) -> Optional[np.ndarray]:
+) -> np.ndarray | None:
     if mask is None:
         return None
     arr = np.asarray(mask, dtype=np.float64)
@@ -153,8 +151,8 @@ def near_coast_spread(
     nsprd: int,
     *,
     nearest: bool = False,
-    bdy: Optional[Any] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    bdy: Any | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Fill dry fringe cells from wet 4-neighbors (cstintrp ``mapospread_direct``).
 
     When ``bdy`` is inactive, domain-clamps (no wrap). With ``OceanBdy``, uses
@@ -262,8 +260,8 @@ def spread_stacked_u(
     yin_ny: int,
     *,
     nearest: bool = False,
-    bdy: Optional[Any] = None,
-) -> Tuple[np.ndarray, np.ndarray]:
+    bdy: Any | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Apply :func:`near_coast_spread` independently on Yin and Yang panels.
 
     Stacked U is ``(yin_ny + yang_ny, nx)``. Spreading the stitch as one mesh
@@ -279,12 +277,8 @@ def spread_stacked_u(
             shape=getattr(field, "shape", None),
         )
     if f.ndim == 2:
-        fy, my = near_coast_spread(
-            f[:yin_ny], m[:yin_ny], nsprd, nearest=nearest, bdy=bdy
-        )
-        fa, ma = near_coast_spread(
-            f[yin_ny:], m[yin_ny:], nsprd, nearest=nearest, bdy=bdy
-        )
+        fy, my = near_coast_spread(f[:yin_ny], m[:yin_ny], nsprd, nearest=nearest, bdy=bdy)
+        fa, ma = near_coast_spread(f[yin_ny:], m[yin_ny:], nsprd, nearest=nearest, bdy=bdy)
         return np.concatenate([fy, fa], axis=0), np.concatenate([my, ma], axis=0)
     if f.ndim > 2:
         lead = f.shape[:-2]
@@ -292,9 +286,7 @@ def spread_stacked_u(
         out_flat = np.empty_like(flat)
         wet2 = None
         for i in range(flat.shape[0]):
-            fi, wet2 = spread_stacked_u(
-                flat[i], m, nsprd, yin_ny, nearest=nearest, bdy=bdy
-            )
+            fi, wet2 = spread_stacked_u(flat[i], m, nsprd, yin_ny, nearest=nearest, bdy=bdy)
             out_flat[i] = fi
         return out_flat.reshape(lead + f.shape[-2:]), wet2
     raise AetherError(
@@ -313,10 +305,10 @@ def _as_apply_float(arr: Any) -> np.ndarray:
 
 def src_valid_from_field(
     field: Any,
-    ctor_src_mask: Optional[np.ndarray],
+    ctor_src_mask: np.ndarray | None,
     *,
-    src_shape: Tuple[int, ...],
-) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+    src_shape: tuple[int, ...],
+) -> tuple[np.ndarray, np.ndarray | None]:
     """Unwrap ``numpy.ma`` / ctor mask → ``(data float32|float64, valid bool or None)``.
 
     Float32 inputs stay float32 so ``Regridder`` auto-dtype can follow them.
@@ -359,9 +351,9 @@ def src_valid_from_field(
 def dest_valid(
     touched: np.ndarray,
     *,
-    dst_mask: Optional[np.ndarray],
+    dst_mask: np.ndarray | None,
     mtrsh: float,
-    dst_shape: Tuple[int, ...],
+    dst_shape: tuple[int, ...],
 ) -> np.ndarray:
     """Wet destination cells: touched AND (optional) ``dst_mask >= mtrsh``."""
     valid = np.asarray(touched, dtype=np.bool_).reshape(dst_shape)
@@ -411,7 +403,7 @@ def apply_land_fill(
     return out
 
 
-def masks_equal(a: Optional[np.ndarray], b: Optional[np.ndarray]) -> bool:
+def masks_equal(a: np.ndarray | None, b: np.ndarray | None) -> bool:
     if a is None and b is None:
         return True
     if a is None or b is None:

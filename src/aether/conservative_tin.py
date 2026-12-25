@@ -7,8 +7,6 @@ spirit. Destination ``grtyp=M`` is not supported in this MVP.
 
 from __future__ import annotations
 
-from typing import List, Tuple
-
 import numpy as np
 
 from aether.conservative_curvilinear import (
@@ -34,9 +32,7 @@ def _unwrap_ring_lons(ring: np.ndarray) -> np.ndarray:
     """Unwrap an n-gon ``(n, 2)`` lon/lat so lon is continuous (n ≥ 3)."""
     r = np.asarray(ring, dtype=np.float64).copy()
     if r.ndim != 2 or r.shape[0] < 3 or r.shape[1] != 2:
-        raise MethodError(
-            f"ring must be (n>=3, 2), got {r.shape}", method="conservative"
-        )
+        raise MethodError(f"ring must be (n>=3, 2), got {r.shape}", method="conservative")
     r[:, 0] = _unwrap_polyline(r[:, 0])
     r[:, 1] = np.clip(r[:, 1], -90.0, 90.0)
     return r
@@ -72,7 +68,7 @@ def triangle_rings(
     node_lon: np.ndarray,
     node_lat: np.ndarray,
     idx: np.ndarray,
-) -> Tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     """Build ``(n_tri, 3, 2)`` lon/lat rings + validity mask."""
     tri = np.asarray(idx, dtype=np.int64)
     n = tri.shape[0]
@@ -109,7 +105,7 @@ def build_tin_conservative_coo(
     method: Method,
     *,
     extrap_value: float = np.nan,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     """M-source triangle overlap → dest cells; weights split to 3 nodes."""
     if method not in (
         Method.CONSERVATIVE,
@@ -129,8 +125,7 @@ def build_tin_conservative_coo(
         )
     if str(dst.grtyp).strip().upper() == "M":
         raise MethodError(
-            "conservative remapping with dest grtyp M is not supported "
-            "(use structured dest)",
+            "conservative remapping with dest grtyp M is not supported (use structured dest)",
             method=method.value,
             grtyp="M",
         )
@@ -175,9 +170,9 @@ def build_tin_conservative_coo(
         Method.IV_NORMALIZED_CONSERVATIVE,
     )
 
-    rows: List[int] = []
-    cols: List[int] = []
-    wts: List[float] = []
+    rows: list[int] = []
+    cols: list[int] = []
+    wts: list[float] = []
     row_sums = np.zeros(dst_q.shape[0], dtype=np.float64)
 
     for d in range(dst_q.shape[0]):

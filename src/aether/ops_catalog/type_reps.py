@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from aether.site_config import join as site_join
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 from aether.errors import GridError
 from aether.ops_catalog.defaults import DEFAULT_CATALOG, DEFAULT_OUT_SUITES
 from aether.ops_catalog.paths import _checkpoint_index, resolve_product_path
+from aether.site_config import join as site_join
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +32,7 @@ _FIELD_NOMVAR_RANK = (
 )
 
 # Ordered type ids for the coverage matrix.
-TYPE_REP_IDS: Tuple[str, ...] = (
+TYPE_REP_IDS: tuple[str, ...] = (
     "U_global",
     "Z_global",
     "Z_regional",
@@ -48,7 +47,7 @@ TYPE_REP_IDS: Tuple[str, ...] = (
 )
 
 # (type_id, grtyp, extent, preferred [(product_key, nomvar), ...], max_npix, min_npix)
-_TYPE_REP_SPECS: Tuple[dict, ...] = (
+_TYPE_REP_SPECS: tuple[dict, ...] = (
     {
         "id": "U_global",
         "grtyp": "U",
@@ -213,13 +212,13 @@ def _probe_type_fst(
     *,
     nomvar: str,
     grtyp: str,
-) -> Optional[str]:
+) -> str | None:
     """Return a nomvar that opens with a 2-D field + buildable Grid, else None."""
     from boreal.io import open_fst
 
     from aether.grid import Grid
 
-    def _pick_var(ds, preferred: Optional[str]) -> str:
+    def _pick_var(ds, preferred: str | None) -> str:
         """Local open helper; gallery ``_pick_field_var`` owns shared semantics."""
         if preferred:
             if preferred in ds.data_vars:
@@ -236,7 +235,7 @@ def _probe_type_fst(
                 return str(name)
         raise ValueError("no 2-D field")
 
-    candidates: List[Optional[str]] = [nomvar]
+    candidates: list[str | None] = [nomvar]
     for nv in _FIELD_NOMVAR_RANK:
         if nv not in candidates:
             candidates.append(nv)
@@ -283,7 +282,7 @@ def pick_type_rep(
     *,
     catalog: Path = DEFAULT_CATALOG,
     out_suites: Path = DEFAULT_OUT_SUITES,
-    index: Optional[Dict[str, List[str]]] = None,
+    index: dict[str, list[str]] | None = None,
 ) -> dict:
     """Resolve one representative for a type×type matrix cell.
 
@@ -357,11 +356,7 @@ def pick_type_rep(
             if not hinted.empty:
                 sub = hinted
         sub["_rank"] = (
-            sub["nomvar"]
-            .astype(str)
-            .str.strip()
-            .map({n: i for i, n in enumerate(_FIELD_NOMVAR_RANK)})
-            .fillna(99)
+            sub["nomvar"].astype(str).str.strip().map({n: i for i, n in enumerate(_FIELD_NOMVAR_RANK)}).fillna(99)
         )
         sub = sub.sort_values(["_rank", "npix"])
         seen = set()
@@ -370,9 +365,7 @@ def pick_type_rep(
             if pk in seen:
                 continue
             seen.add(pk)
-            path = resolve_product_path(
-                pk, out_suites=out_suites, index=idx, prefer_small=prefer_small
-            )
+            path = resolve_product_path(pk, out_suites=out_suites, index=idx, prefer_small=prefer_small)
             if path is None:
                 continue
             nv0 = str(row["nomvar"]).strip()
@@ -417,12 +410,12 @@ def pick_all_type_reps(
     *,
     catalog: Path = DEFAULT_CATALOG,
     out_suites: Path = DEFAULT_OUT_SUITES,
-    type_ids: Optional[Tuple[str, ...]] = None,
-) -> Dict[str, dict]:
+    type_ids: tuple[str, ...] | None = None,
+) -> dict[str, dict]:
     """Resolve all type reps; missing ones are omitted with no raise."""
     ids = type_ids or TYPE_REP_IDS
     index = _checkpoint_index(out_suites)
-    out: Dict[str, dict] = {}
+    out: dict[str, dict] = {}
     for tid in ids:
         try:
             out[tid] = pick_type_rep(tid, catalog=catalog, out_suites=out_suites, index=index)

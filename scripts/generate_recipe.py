@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -26,13 +27,23 @@ with open(PYPROJECT_PATH, "rb") as f:
 
 project_data = pyproject_data["project"]
 
-result = subprocess.run(
-    [sys.executable, "-m", "hatch", "version"],
-    capture_output=True,
-    text=True,
-    check=True,
-)
-version = result.stdout.strip()
+pretend = (
+    os.environ.get("HATCH_VCS_PRETEND_VERSION")
+    or os.environ.get("SETUPTOOLS_SCM_PRETEND_VERSION")
+    or ""
+).strip()
+if pretend:
+    version = pretend
+else:
+    result = subprocess.run(
+        [sys.executable, "-m", "hatch", "version"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    version = result.stdout.strip()
+# Conda versions must not contain PEP 440 local (+g...) segments.
+version = version.split("+", 1)[0]
 
 
 def conda_build_number(version_str: str) -> int:
@@ -75,9 +86,15 @@ def pep508_to_conda(spec: str) -> str:
     return f"{dep_name}{rest}"
 
 
+pixi_deps = pyproject_data.get("tool", {}).get("pixi", {}).get("dependencies", {})
+max_pin = pixi_deps.get("max", "").strip()
+if not max_pin:
+    raise SystemExit("ERROR: missing [tool.pixi.dependencies].max in pyproject.toml")
+max_spec = f"max {max_pin}"
+
 run_dependencies = sorted(pep508_to_conda(d) for d in project_data.get("dependencies", []))
-# Mojo .so dlopens libKGENCompilerRTShared.so from the max package (py312 already has it).
-run_dependencies = sorted(set(run_dependencies) | {"max ==26.8.0.dev2026111105"})
+# Mojo .so dlopens libKGENCompilerRTShared.so from the max package.
+run_dependencies = sorted(set(run_dependencies) | {max_spec})
 
 env = Environment(
     loader=FileSystemLoader(RECIPE_TEMPLATE_PATH),
@@ -93,7 +110,10 @@ context = {
     "summary": summary,
     "homepage": homepage,
     "license": license_str,
+    "max_spec": max_spec,
     "dependencies": run_dependencies,
+    "site_weights_db": os.environ.get("AETHER_SITE_WEIGHTS_DB", "").strip(),
+    "site_weights_miss_dir": os.environ.get("AETHER_SITE_WEIGHTS_MISS_DIR", "").strip(),
 }
 
 rendered_recipe = template.render(context)

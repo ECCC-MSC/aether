@@ -11,6 +11,7 @@ from aether.methods import Method, normalize_method
 
 pytestmark = pytest.mark.h0
 
+
 def _src_dst():
     lon = np.linspace(-180, 170, 36)
     lat = np.linspace(-90, 90, 19)
@@ -55,9 +56,10 @@ def test_normalize_aliases():
 
 
 def test_combine_and_weightindex():
-    from aether.build import combine_fields, apply_weightindex
-    from aether import Regridder, grids
     import numpy as np
+
+    from aether import Regridder, grids
+    from aether.build import apply_weightindex, combine_fields
 
     a = np.ones((2, 2))
     b = np.full((2, 2), 3.0)
@@ -89,23 +91,19 @@ def test_undef_half_cell_pole_clamps_not_nan():
     VALUE=999.9). The y 0.5-index halo clamps onto the edge pair; farther
     dests stay NaN. Non-periodic sources keep strict UNDEF (#37).
     """
-    from aether.vectorized import build_stencil_vectorized
     from aether.methods import Extrap, Method
+    from aether.vectorized import build_stencil_vectorized
 
     nx, ny = 8, 6
     fx = np.array([0.0, 3.0, 0.0], dtype=np.float64)
     # Real glbdiag poles are −0.50001 / ny−0.5+ε, not exact halves.
     fy = np.array([ny - 0.5 + 1.3e-5, -0.5 - 1.3e-5, float(ny) + 10.0], dtype=np.float64)
-    rows, _cols, wts = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.CUBIC, Extrap.UNDEF, periodic_lon=True
-    )
+    rows, _cols, wts = build_stencil_vectorized(fx, fy, nx, ny, Method.CUBIC, Extrap.UNDEF, periodic_lon=True)
     assert np.any(rows == 0) and np.any(rows == 1)
     assert not np.any(rows == 2)
     assert wts.size > 0
     # Regional / O sources: no half-cell (avoids O→L UV edge clamps).
-    rows_r, _c, _w = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.CUBIC, Extrap.UNDEF, periodic_lon=False
-    )
+    rows_r, _c, _w = build_stencil_vectorized(fx, fy, nx, ny, Method.CUBIC, Extrap.UNDEF, periodic_lon=False)
     assert rows_r.size == 0
 
 
@@ -145,14 +143,7 @@ def test_rotated_regional_extrap_undef_disjoint_dest_is_all_nan():
 
     ii = spi_round_arr(np.asarray(fx, dtype=np.float64))
     jj = spi_round_arr(np.asarray(fy, dtype=np.float64))
-    in_src = (
-        np.isfinite(fx)
-        & np.isfinite(fy)
-        & (ii >= 0)
-        & (ii < src.nx)
-        & (jj >= 0)
-        & (jj < src.ny)
-    )
+    in_src = np.isfinite(fx) & np.isfinite(fy) & (ii >= 0) & (ii < src.nx) & (jj >= 0) & (jj < src.ny)
     assert not np.any(in_src)
     out = np.asarray(
         Regridder(src, dst, method="nearest", extrap="undef")(np.ones(src.shape)),
@@ -240,12 +231,8 @@ def test_cubic_differs_from_bilinear_on_periodic_lon():
     nx, ny = 12, 10
     fx = np.array([0.25, 11.75, 5.3], dtype=np.float64)
     fy = np.array([4.1, 4.1, 4.1], dtype=np.float64)
-    bil = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.BILINEAR, Extrap.VALUE, periodic_lon=True
-    )
-    cub = build_stencil_vectorized(
-        fx, fy, nx, ny, Method.CUBIC, Extrap.VALUE, periodic_lon=True
-    )
+    bil = build_stencil_vectorized(fx, fy, nx, ny, Method.BILINEAR, Extrap.VALUE, periodic_lon=True)
+    cub = build_stencil_vectorized(fx, fy, nx, ny, Method.CUBIC, Extrap.VALUE, periodic_lon=True)
     # Cubic uses a 4×4 stencil; bilinear uses ≤4 donors.
     assert cub[0].size > bil[0].size
     # At least one wrap-around donor (col near nx−1 with fx near 0).

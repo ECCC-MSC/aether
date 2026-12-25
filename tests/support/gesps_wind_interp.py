@@ -10,9 +10,7 @@ import numpy as np
 
 from support.parity_harness import DiffReport, compare_fields
 
-DEFAULT_DATA_DIR = (
-    Path(__file__).resolve().parents[1] / "data" / "gesps_wind_interp"
-)
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "gesps_wind_interp"
 SRC_NAME = "src_wind_0_masked"
 GRID_NAME = "grid_eorca12.fst"
 GOLD_NAME = "gold_interpolated"
@@ -31,9 +29,9 @@ class FieldKey:
 
 @dataclass
 class CompareSummary:
-    reports_uu: List[DiffReport]
-    reports_vv: List[DiffReport]
-    keys: List[FieldKey]
+    reports_uu: list[DiffReport]
+    reports_vv: list[DiffReport]
+    keys: list[FieldKey]
     max_abs_uu: float
     max_abs_vv: float
     max_abs: float
@@ -48,7 +46,7 @@ class CompareSummary:
         )
 
 
-def fixture_paths(data_dir: Path) -> Dict[str, Path]:
+def fixture_paths(data_dir: Path) -> dict[str, Path]:
     return {
         "src": data_dir / SRC_NAME,
         "grid": data_dir / GRID_NAME,
@@ -62,15 +60,12 @@ def fixtures_ready(data_dir: Path = DEFAULT_DATA_DIR) -> bool:
     return all(paths[k].is_file() for k in ("src", "grid", "gold"))
 
 
-def _uv_keys(path: Path) -> List[FieldKey]:
+def _uv_keys(path: Path) -> list[FieldKey]:
     from boreal.io.xarray.headers import index_headers
 
     hdr = index_headers(str(path))
     uu = hdr[hdr.nomvar.astype(str).str.strip() == "UU"]
-    keys = [
-        FieldKey(dateo=int(r.dateo), ip1=int(r.ip1), ip2=int(r.ip2))
-        for _, r in uu.iterrows()
-    ]
+    keys = [FieldKey(dateo=int(r.dateo), ip1=int(r.ip1), ip2=int(r.ip2)) for _, r in uu.iterrows()]
     return sorted(keys, key=lambda k: (k.dateo, k.ip2, k.ip1))
 
 
@@ -108,7 +103,7 @@ def _unpack_field(path: Path, row) -> np.ndarray:
     return np.asarray(payload, dtype=np.float64).reshape(nj, ni)
 
 
-def load_uv_pair(path: Path, key: FieldKey) -> Tuple[np.ndarray, np.ndarray]:
+def load_uv_pair(path: Path, key: FieldKey) -> tuple[np.ndarray, np.ndarray]:
     from boreal.io.xarray.headers import index_headers
 
     hdr = index_headers(str(path))
@@ -153,9 +148,7 @@ def yin_yang_from_src(src_path: Path, nomvar: str = "UU"):
     from aether.gallery.io import _grid_from_ops_ds
     from aether.grid import Grid
 
-    ds = pick_open_dataset(
-        open_fst([str(src_path)], nomvars=[nomvar], chunks=False)
-    )
+    ds = pick_open_dataset(open_fst([str(src_path)], nomvars=[nomvar], chunks=False))
     gu = _grid_from_ops_ds(ds, path=src_path)
     if "yin_ny" not in gu.attrs or "yin_pole" not in gu.attrs:
         raise RuntimeError(f"{src_path}: missing yin_ny / yin_pole on U grid")
@@ -208,11 +201,11 @@ class GespsWindRegridder:
         grid_out,
         *,
         method: str = "mixt",
-        dst_mask: Optional[np.ndarray] = None,
+        dst_mask: np.ndarray | None = None,
         mtrsh: float = 0.5,
         nsprd: int = 0,
-        src_mask: Optional[np.ndarray] = None,
-        uwgdir: Optional[Path] = None,
+        src_mask: np.ndarray | None = None,
+        uwgdir: Path | None = None,
         yy_uv_cache=None,
     ) -> None:
         self.grid_in = grid_in
@@ -235,7 +228,7 @@ class GespsWindRegridder:
         vv: np.ndarray,
         *,
         mode: str = "interpuv",
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray]:
         from aether.errors import MethodError
         from aether.uv import YyUvCache, apply_uv_interpuv_yy
 
@@ -290,7 +283,7 @@ def build_regridder(
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
     yy_uv_cache=None,
 ) -> GespsWindRegridder:
     """Yin–Yang → eORCA12 UV remapper for the ops interp_forcings wind job."""
@@ -302,7 +295,7 @@ def build_regridder(
     yin, yang = yin_yang_from_src(src_path)
     lon = np.concatenate([yin.lon, yang.lon], axis=0)
     lat = np.concatenate([yin.lat, yang.lat], axis=0)
-    attrs: Dict[str, Any] = {
+    attrs: dict[str, Any] = {
         "subgrids": 2,
         "yin_ny": yin.ny,
         "yin_pole": yin.attrs["yin_pole"],
@@ -335,8 +328,8 @@ def iter_common_keys(
     src_path: Path,
     gold_path: Path,
     *,
-    limit: Optional[int] = None,
-) -> List[FieldKey]:
+    limit: int | None = None,
+) -> list[FieldKey]:
     src_keys = set(_uv_keys(src_path))
     gold_keys = set(_uv_keys(gold_path))
     common = sorted(src_keys & gold_keys, key=lambda k: (k.dateo, k.ip2, k.ip1))
@@ -354,8 +347,8 @@ def compare_one(
     key: FieldKey,
     *,
     halo: int = 2,
-    ocean_mask: Optional[np.ndarray] = None,
-) -> Tuple[DiffReport, DiffReport]:
+    ocean_mask: np.ndarray | None = None,
+) -> tuple[DiffReport, DiffReport]:
     uu_s, vv_s = load_uv_pair(src_path, key)
     uu_g, vv_g = load_uv_pair(gold_path, key)
     uu_a, vv_a = rg.apply_uv(uu_s, vv_s, mode="interpuv")
@@ -378,23 +371,20 @@ def compare_one(
 def run_compare(
     data_dir: Path = DEFAULT_DATA_DIR,
     *,
-    limit: Optional[int] = None,
+    limit: int | None = None,
     reuse_weights: bool = False,
     halo: int = 2,
     nsprd: int = 4,
     mtrsh: float = 0.5,
     use_dst_mask: bool = True,
     method: str = "mixt",
-    uwgdir: Optional[Path] = None,
+    uwgdir: Path | None = None,
     yy_uv_cache=None,
 ) -> CompareSummary:
     import time
 
     if not fixtures_ready(data_dir):
-        raise FileNotFoundError(
-            f"fixtures missing under {data_dir}; "
-            "run scripts/fetch_gesps_wind_interp_fixtures.sh"
-        )
+        raise FileNotFoundError(f"fixtures missing under {data_dir}; run scripts/fetch_gesps_wind_interp_fixtures.sh")
     paths = fixture_paths(data_dir)
     keys = iter_common_keys(paths["src"], paths["gold"], limit=limit)
     rg = build_regridder(
@@ -410,9 +400,9 @@ def run_compare(
         yy_uv_cache=yy_uv_cache,
     )
     ocean = load_btmy_mask(paths["grid"]) if use_dst_mask else None
-    reports_uu: List[DiffReport] = []
-    reports_vv: List[DiffReport] = []
-    apply_times: List[float] = []
+    reports_uu: list[DiffReport] = []
+    reports_vv: list[DiffReport] = []
+    apply_times: list[float] = []
     for key in keys:
         uu_s, vv_s = load_uv_pair(paths["src"], key)
         uu_g, vv_g = load_uv_pair(paths["gold"], key)
